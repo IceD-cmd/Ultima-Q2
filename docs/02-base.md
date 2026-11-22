@@ -1,6 +1,6 @@
 # 2. Base: apt e bloqueio da nuvem QIDI
 
-O AIO precisa de `apt` e `git` funcionando. O espelho da QIDI (`mirrors.ustc.edu.cn`) dá **404**, e o Debian 11 (bullseye) saiu de suporte em 31/08/2026, então o repositório `security` também dá 404.
+O AIO precisa de `apt` e `git` funcionando. O espelho da QIDI (`mirrors.ustc.edu.cn`) dá **404**, e o Debian 11 (bullseye) saiu de suporte em 31/08/2026 ([anúncio do Debian](https://www.debian.org/News/2026/20260831)), então o repositório `security` também dá 404.
 
 ```bash
 ssh mks@<ip-da-impressora>        # senha padrão: makerbase
@@ -24,6 +24,13 @@ deb http://deb.debian.org/debian bullseye-updates main contrib non-free
 ```bash
 sudo apt update
 sudo apt install -y git
+```
+
+Se um dia o `apt update` der 404 também no `deb.debian.org`, o bullseye foi movido para o arquivo histórico do Debian. Aí troque as duas linhas por:
+
+```
+deb http://archive.debian.org/debian bullseye main contrib non-free
+deb http://archive.debian.org/debian bullseye-updates main contrib non-free
 ```
 
 ## Bloquear nuvem / OTA da QIDI

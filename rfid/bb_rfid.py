@@ -6,6 +6,10 @@
 # config_fm17550 / fm17550_init_cb power the reader up. Nothing is ever
 # written to a tag.
 #
+# Reader register sequences follow Valve Oil's box_rfid.py
+# (github.com/thelegendtubaguy/Valve-Oil, GPLv3).
+# This file may be distributed under the terms of the GNU GPLv3 license.
+#
 # Config (one section per reader):
 #   [bb_rfid 1]
 #   cs_pin: mmu:PC6
@@ -121,7 +125,7 @@ class BBRfid:
                 ("BB_RFID_LINK", self.cmd_LINK,
                  "Link a tag to the spool mapped to a gate"),
                 ("BB_RFID_AUTO", self.cmd_AUTO,
-                 "Wait for the tag of a newly inserted spool (turn it by hand)")):
+                 "Turn a newly inserted spool past the reader and assign it")):
             gcode.register_mux_command(cmd, "READER", self.name, fn, desc=desc)
 
     def _build_config(self):

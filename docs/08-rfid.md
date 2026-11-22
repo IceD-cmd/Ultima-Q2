@@ -7,7 +7,7 @@ A box da Q2 Combo tem **2 leitores FM17550** (ISO14443A); cada um atende 2 slots
 | 1 | `mmu:PC6` | 1–2 | 0–1 |
 | 2 | `mmu:PC7` | 3–4 | 2–3 |
 
-O firmware da QIDI só lê tags no formato QIDI; com o BunnyBox, o RFID fica desligado. O projeto [Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil) lê vários formatos, mas **altera o firmware da box** (patch em endereços fixos de outra versão de box, a da Max 4/Plus 5).
+O firmware da QIDI só lê tags no formato QIDI; com o BunnyBox, o RFID fica desligado. O projeto [Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil) lê vários formatos, mas **regrava a box** com um firmware próprio, feito a partir do firmware de box USB `02.03.01.21` da Max 4/Plus 5 ([BOX_FIRMWARE.md](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/firmware/BOX_FIRMWARE.md)). A box da Q2 roda outro firmware (`KLP_MCU_MKS_V2_1.1.3`), então isso não se aplica a ela.
 
 ## Por que funciona sem mexer no firmware
 
@@ -60,7 +60,6 @@ turn_length: 600      # mm máximos de avanço (abaixo do bowden calibrado, 752.
 | `BB_RFID_LINK READER=n GATE=g` | vincula a tag ao spool que está mapeado no gate (Spoolman) |
 | `BB_RFID_ASSIGN READER=n GATE=g [CREATE=1]` | lê a tag, acha o spool no Spoolman, `MMU_GATE_MAP` |
 | `BB_RFID_AUTO READER=n GATE=g [TURN=feed\|hand]` | leitura automática (também disparada pela inserção) |
-| `BB_RFID_QIDI READER=n` | leitura pela rotina original da QIDI (diagnóstico) |
 
 ## Formatos
 
@@ -83,7 +82,7 @@ turn_length: 600      # mm máximos de avanço (abaixo do bowden calibrado, 752.
 ## Fluxo automático
 
 1. Você insere o filamento; o Happy Hare faz o **pré-carregamento normal**.
-2. Só se o pré-carregamento terminar com sucesso (gate status 1/2), o `bb_rfid` **avança o filamento** em passos de 15 mm (até `turn_length`), lendo o leitor entre passos. Puxar o filamento gira o spool — é o mesmo princípio do `READ_RFID` da QIDI, que alimenta o slot enquanto consulta o leitor.
+2. Só se o pré-carregamento terminar com sucesso (gate status 1/2), o `bb_rfid` **avança o filamento** em passos de 15 mm (até `turn_length`), lendo o leitor entre passos. Puxar o filamento gira o spool. É o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub enquanto o leitor está ligado.
 3. Achou a tag: para, **recua exatamente o que avançou** e atribui o spool ao gate.
 4. Proteções: um disparo por inserção (o sensor de pré-gate oscila ao inserir), 15 s de intervalo mínimo por gate, ignora a tag do spool do outro gate do mesmo leitor, nunca roda imprimindo, não roda com filamento carregado no extrusor.
 

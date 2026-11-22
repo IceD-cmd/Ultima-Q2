@@ -40,6 +40,11 @@ else
     echo "added [include bb_rfid.cfg] to printer.cfg (backup: printer.cfg.$STAMP.pre_bbrfid.bak)"
 fi
 
+if grep -q "<IP_DO_SPOOLMAN>" "$CFG_DIR/bb_rfid.cfg"; then
+    echo
+    echo "ATENCAO: troque <IP_DO_SPOOLMAN> em $CFG_DIR/bb_rfid.cfg pelo endereco do seu Spoolman."
+fi
+
 echo
 echo "Restart Klipper:  sudo systemctl restart klipper"
 echo "Then test:        BB_RFID_INFO READER=1   and   BB_RFID_INFO READER=2"

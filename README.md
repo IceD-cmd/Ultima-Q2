@@ -41,7 +41,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 ## Atalhos
 
 ```bash
-# na impressora (ssh mks@<ip>), depois do AIO instalado:
+# na impressora (ssh mks@<ip>), depois do AIO instalado e com acesso ao GitHub liberado:
 git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
 cd ~/Ultima-Q2
 ./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
@@ -72,4 +72,4 @@ orca/        preset de impressora do OrcaSlicer
 
 ## Licença
 
-GPLv3 (ver [LICENSE](LICENSE)). Os arquivos em `rfid/` contêm código portado do Valve Oil (GPLv3).
+GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, de onde vem parte do código e o catálogo em `rfid/`.

@@ -5,7 +5,7 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | Sintoma | Causa | Solução |
 | --- | --- | --- |
 | Firmware novo não aceita o pacote 1.1.1 por pendrive | formatos de pacote diferentes | regravar eMMC + pendrive ([01](01-downgrade-linux.md)) |
-| RKDevTool no Windows não detecta a placa | cabo/adaptador USB-C sem dados (provável) | `upgrade_tool` no Linux |
+| RKDevTool no Windows não detecta a placa | não investigado (drivers ou cabo) | `upgrade_tool` no Linux |
 | AIO falha com 404 no `apt` | espelho ustc quebrado; Debian 11 EOL | [02](02-base.md) |
 | AIO falha: `git` ausente | firmware sem git | `sudo apt install -y git` |
 | `MMU_CHECK_GATES` procura encoder; T0 purga na mesa (out/2026) | AIO antigo entregou configs genéricas do Happy Hare | configs Q2 do Wazzup77/Bunny-Box ([03](03-superuser-aio.md)) |

@@ -31,7 +31,7 @@ Reinicie o Moonraker, depois `FIRMWARE_RESTART`. Confira `http://<ip>/server/spo
 
 ## Atribuir spools aos gates
 
-Pelo console (o botão Save do Fluidd falhou para um gate):
+Pelo console (o botão Save do Fluidd falhou para um gate). Os IDs abaixo são os do autor; use os do seu Spoolman:
 
 ```
 MMU_GATE_MAP GATE=0 SPOOLID=4
