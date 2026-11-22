@@ -46,6 +46,7 @@ auto_seconds: 60      # (turn: hand) tempo para girar o spool à mão
 auto_create: True     # criar vendor/filamento/spool no Spoolman para tags de marca novas
 turn: feed            # feed = avança o filamento para girar o spool; hand = você gira
 turn_length: 600      # mm máximos de avanço (abaixo do bowden calibrado, 752.7)
+turn_speed: 40        # mm/s do avanço de leitura (10–120)
 ```
 
 (O mesmo para `[bb_rfid 2]` com `mmu:PC7` e `gates: 2,3`.)
@@ -81,27 +82,41 @@ turn_length: 600      # mm máximos de avanço (abaixo do bowden calibrado, 752.
 
 ## Fluxo automático
 
-1. Você insere o filamento; o Happy Hare faz o **pré-carregamento normal**.
-2. Só se o pré-carregamento terminar com sucesso (gate status 1/2), o `bb_rfid` **avança o filamento** em passos de 15 mm (até `turn_length`), lendo o leitor entre passos. Puxar o filamento gira o spool. É o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub enquanto o leitor está ligado.
-3. Achou a tag: para, **recua exatamente o que avançou** e atribui o spool ao gate.
-4. Proteções: um disparo por inserção (o sensor de pré-gate oscila ao inserir), 15 s de intervalo mínimo por gate, ignora a tag do spool do outro gate do mesmo leitor, nunca roda imprimindo, não roda com filamento carregado no extrusor.
+1. Você insere o filamento. O Happy Hare faz o **pré-carregamento normal**, e o `bb_rfid` lê o leitor **durante** o pré-carregamento, que já puxa filamento e gira o spool.
+2. **Se a tag passou pelo leitor nesse tempo**, o spool é atribuído ao gate na hora (`gate N <- spool X (..., during preload)`), sem nenhum movimento extra.
+3. **Se não passou** e o pré-carregamento terminou bem (gate status 1/2), o `bb_rfid` avança o filamento de forma contínua até `turn_length` (blocos de `turn_step` = 100 mm, enfileirados direto na função de movimento do Happy Hare para o motor não parar), lendo enquanto o spool gira, com progresso no console a cada ~150 mm. Achou a tag, para; no fim, **recua exatamente o que avançou**. Tirar o filamento interrompe. Puxar o filamento para girar o spool é o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub com o leitor ligado.
+4. Ao fim de cada leitura a antena do leitor é desligada.
 
-Validado em 22/11/2026: inserção → pré-carregamento → tag lida após 150 mm → recuo de 150 mm → `gate 3 <- spool 17`.
+Proteções: um disparo por inserção (o sensor de pré-gate oscila ao inserir), 15 s de intervalo mínimo por gate, nunca roda imprimindo, não roda com filamento carregado no extrusor. A tag do spool do **outro gate do mesmo leitor** (o leitor enxerga os dois) é ignorada, exceto quando aquele gate está vazio ou teve o filamento retirado desde a atribuição; assim, trocar spools entre os dois gates de um leitor funciona. Essa informação de "retirado" fica só na memória: depois de reiniciar o Klipper com spools trocados, rode `BB_RFID_AUTO READER=<n> GATE=<g>`.
+
+Validado na impressora do autor em 22/11/2026:
+- inserção → tag lida durante o avanço (150 mm) → recuo de 150 mm → `gate 3 <- spool 17`;
+- spool sem tag: leitura no pré-carregamento (14,8 s) sem tag → avanço de 600 mm em 16 s → recuo → mapeamento mantido;
+- `BB_RFID_SCAN` volta a achar a tag depois do desligamento da antena.
+
+Ainda não testado em hardware: atribuição durante o pré-carregamento e troca de spools entre os gates de um leitor (testadas só em simulação).
+
+## Uma tag em cada face do spool
+
+Cada leitor atende dois slots vizinhos (1–2 e 3–4), e só lê a tag que está na face do spool **voltada para ele**. Confirmado na impressora: a mesma tag lida no slot 4 não era lida no slot 3 sem virar o spool. Por isso os spools da Bambu têm tag nas duas faces. A posição física exata do leitor não está documentada pela QIDI.
+
+**Use duas tags por spool, uma em cada face.** O Spoolman guarda uma lista de tags por spool.
 
 ## Tags para spools sem RFID (recomendado)
 
 O chip em branco vira só um identificador; os dados ficam no Spoolman.
 
 1. Cadastre o spool no Spoolman.
-2. Cole o chip na lateral do spool **virada para dentro da box** (tags do lado oposto ao leitor nunca são lidas).
+2. Cole um chip NTAG em **cada face** do spool.
 3. Carregue o spool num gate e `MMU_GATE_MAP GATE=<g> SPOOLID=<id>`.
-4. `BB_RFID_LINK READER=<n> GATE=<g>` (uma vez).
+4. Com uma face voltada para o leitor: `BB_RFID_LINK READER=<n> GATE=<g>`. Se não achar a tag, gire o spool um pouco com a mão e repita.
+5. Vire o spool (ou leve-o ao outro slot do mesmo leitor) e repita o passo 4 para o segundo chip.
 
 Daí em diante o spool é reconhecido em qualquer slot. Para reaproveitar o chip, vincule-o a outro spool.
 
 ## Limitações conhecidas
 
-- A tag precisa ficar na face voltada para o leitor.
+- Só a tag na face voltada para o leitor é lida (por isso, duas tags por spool).
 - Com o filamento carregado, só o avanço gira o spool (com o spool solto nos roletes, girar o motor para trás também gira, segundo as observações do Valve Oil; não usado aqui).
 - Uma atualização do Klipper da QIDI apaga os `.py` de `extras/`: rode `install_rfid.sh` de novo.
 

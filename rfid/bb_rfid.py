@@ -101,17 +101,22 @@ class BBRfid:
         self.auto_seconds = config.getfloat('auto_seconds', 60., minval=5.)
         self.auto_create = config.getboolean('auto_create', True)
         # How the spool is turned past the reader during BB_RFID_AUTO:
-        #   feed: advance the gate's filament up to turn_length mm in turn_step
+        #   feed: advance the gate's filament up to turn_length mm, queued in
+        #         turn_step chunks so the gear runs continuously while the
+        #         reader is polled
         #         pieces (pulling the spool round), reading between pieces, then
         #         retract the same distance (QIDI's own READ_RFID feeds the slot)
         #   hand: the operator turns the spool for auto_seconds
         self.turn = config.getchoice('turn', {'feed': 'feed', 'hand': 'hand'}, 'feed')
         self.turn_length = config.getfloat('turn_length', 600., minval=50., maxval=700.)
-        self.turn_step = config.getfloat('turn_step', 15., minval=5., maxval=40.)
+        self.turn_step = config.getfloat('turn_step', 100., minval=10., maxval=200.)
         self.turn_speed = config.getfloat('turn_speed', 40., minval=10., maxval=120.)
         self.prev_sensor = {}
         self.busy = False
         self.pending = set()        # gates with a queued BB_RFID_AUTO
+        self.stale = {}             # gate -> spool id mapped when its filament was removed
+        self.early = {}             # gate -> result of the read during Happy Hare's preload
+        self.users = 0              # reader operations running (antenna on)
         self.cooldown = {}          # gate -> time before which inserts are ignored
         self.printer.register_event_handler("klippy:ready", self._ready)
         gcode = self.printer.lookup_object('gcode')
@@ -126,7 +131,29 @@ class BBRfid:
                  "Link a tag to the spool mapped to a gate"),
                 ("BB_RFID_AUTO", self.cmd_AUTO,
                  "Turn a newly inserted spool past the reader and assign it")):
-            gcode.register_mux_command(cmd, "READER", self.name, fn, desc=desc)
+            gcode.register_mux_command(cmd, "READER", self.name,
+                                       self._with_field_off(fn), desc=desc)
+
+    def _with_field_off(self, fn):
+        def wrapped(gcmd):
+            self.users += 1
+            try:
+                return fn(gcmd)
+            finally:
+                self._release()
+        return wrapped
+
+    def _release(self):
+        """End of one reader operation: when no other operation of this
+        reader is still running, switch its antenna drivers off (the field
+        stays on otherwise until the next Klipper restart)."""
+        self.users = max(0, self.users - 1)
+        if self.users == 0:
+            try:
+                self.antenna_off()
+            except Exception:
+                logging.exception("bb_rfid %s: cannot switch the antenna off",
+                                  self.name)
 
     def _build_config(self):
         self.fm_init_cmd = self.mcu.lookup_query_command(
@@ -158,16 +185,63 @@ class BBRfid:
             now = self._sensor(gate, eventtime)
             before = self.prev_sensor.get(gate)
             self.prev_sensor[gate] = now
+            if before is True and now is False:
+                # the spool left this gate: its mapping no longer proves which
+                # spool is next to the reader (see _neighbor_spools)
+                self.stale[gate] = self._gate_spool(gate)
             if before is False and now is True and not self.busy \
                     and gate not in self.pending \
                     and eventtime >= self.cooldown.get(gate, 0.) \
                     and not self._printing(eventtime):
                 logging.info("bb_rfid %s: filament inserted in gate %d", self.name, gate)
                 self.pending.add(gate)
-                cmd = "BB_RFID_AUTO READER=%s GATE=%d" % (self.name, gate)
+                self.busy = True
                 self.reactor.register_callback(
-                    lambda e, c=cmd: self.gcode.run_script(c))
+                    lambda e, g=gate: self._early_scan(g))
         return eventtime + 0.5
+
+    def _early_scan(self, gate):
+        """Read the reader while Happy Hare preloads the new filament: the
+        preload already turns the spool. BB_RFID_AUTO then only turns the
+        spool itself when no tag was seen here."""
+        found, start, settled = None, self.reactor.monotonic(), None
+        self.users += 1
+        try:
+            neighbors, ignored = self._neighbor_spools(gate), set()
+            self.init_reader()
+            while True:
+                now = self.reactor.monotonic()
+                if self._sensor(gate, now) is False or now - start > 60.:
+                    break
+                found = self._poll_new(None, neighbors, ignored)
+                if found is not None:
+                    break
+                mmu = self.printer.lookup_object('mmu', None)
+                st = mmu.get_status(now) if mmu else {}
+                gs = st.get('gate_status') or []
+                done = (gate < len(gs) and gs[gate] in (1, 2)
+                        and st.get('action') in (None, 'Idle'))
+                if done and now - start > 2.:
+                    settled = settled or now
+                    if now - settled > 1.:      # preload finished
+                        break
+                else:
+                    settled = None
+                self._pause(0.1)
+        except Exception:
+            logging.exception("bb_rfid %s: read during preload failed", self.name)
+        finally:
+            self._release()
+            self.busy = False
+            self.early[gate] = found
+            logging.info("bb_rfid %s: gate %d read during preload: %s (%.1fs)",
+                         self.name, gate, "tag" if found else "no tag",
+                         self.reactor.monotonic() - start)
+        try:
+            self.gcode.run_script("BB_RFID_AUTO READER=%s GATE=%d" % (self.name, gate))
+        except Exception:
+            logging.exception("bb_rfid %s: BB_RFID_AUTO failed", self.name)
+            self.pending.discard(gate)
 
     def _cat(self):
         if self.catalog is None:
@@ -224,6 +298,9 @@ class BBRfid:
         if tx != 0x83 and ask != 0x40:
             raise RfidError("reader not responding (TxControl=%02x TxASK=%02x)"
                             % (tx, ask))
+
+    def antenna_off(self):
+        self._clr(TxControlReg, 0x03)
 
     def transceive(self, data, last_bits=0):
         self._w(CommandReg, CMD_IDLE)
@@ -625,6 +702,14 @@ class BBRfid:
     def map_gate(self, gate, spool_id):
         self.gcode.run_script_from_command(
             "MMU_GATE_MAP GATE=%d SPOOLID=%d QUIET=1" % (gate, spool_id))
+        self.stale.pop(gate, None)
+
+    def _gate_spool(self, gate):
+        mmu = self.printer.lookup_object('mmu', None)
+        if mmu is None:
+            return None
+        ids = mmu.get_status(self.reactor.monotonic()).get('gate_spool_id') or []
+        return ids[gate] if gate < len(ids) else None
 
     def cmd_ASSIGN(self, gcmd):
         gate = self._gate(gcmd)
@@ -644,12 +729,27 @@ class BBRfid:
                           % (self.name, gate, spool_id, how))
 
     def _neighbor_spools(self, gate):
+        """Spools that the other gate(s) of this reader really hold. Their tags
+        are in the reader's field too and must not be taken for this gate's.
+        A neighbour is skipped when its gate is empty or when its filament was
+        removed since that spool was mapped (e.g. spools swapped between the
+        two gates of a reader)."""
         mmu = self.printer.lookup_object('mmu', None)
         if mmu is None:
             return set()
-        ids = mmu.get_status(self.reactor.monotonic()).get('gate_spool_id') or []
-        return set(ids[g] for g in self.gates
-                   if g != gate and g < len(ids) and ids[g] and ids[g] > 0)
+        st = mmu.get_status(self.reactor.monotonic())
+        ids = st.get('gate_spool_id') or []
+        gs = st.get('gate_status') or []
+        out = set()
+        for g in self.gates:
+            if g == gate or g >= len(ids) or not ids[g] or ids[g] <= 0:
+                continue
+            if g < len(gs) and gs[g] not in (1, 2):
+                continue
+            if g in self.stale and self.stale[g] == ids[g]:
+                continue
+            out.add(ids[g])
+        return out
 
     def _poll_new(self, gcmd, neighbors, ignored):
         """One reader poll: a read tag that is not the neighbour gate's spool
@@ -679,18 +779,51 @@ class BBRfid:
                             % (st.get('filament'), st.get('action')))
         run = self.gcode.run_script_from_command
         run("MMU_SELECT GATE=%d" % gate)
-        moved, found = 0., None
+        # MMU_TEST_MOVE always waits for its move (Happy Hare restores the gear
+        # sync state at the end), so the feed is queued through Happy Hare's
+        # own move function without waiting and the reader is polled while
+        # the gear runs. Without that function: MMU_TEST_MOVE in short steps.
+        direct = getattr(mmu, 'trace_filament_move', None) if mmu else None
+        speed = self.turn_speed
+        chunk = self.turn_step if direct else 15.
+        moved, found, report = 0., None, 150.
+        queued_until = self.reactor.monotonic()
         try:
             found = self._poll_new(gcmd, neighbors, ignored)
-            while found is None and moved < self.turn_length:
-                step = min(self.turn_step, self.turn_length - moved)
-                run("MMU_TEST_MOVE MOVE=%.1f SPEED=%.1f" % (step, self.turn_speed))
-                moved += step
+            while found is None and (moved < self.turn_length
+                                     or self.reactor.monotonic() < queued_until):
+                now = self.reactor.monotonic()
+                if self._sensor(gate, now) is False:
+                    gcmd.respond_info("bb_rfid %s: gate %d filament removed, scan "
+                                      "stopped" % (self.name, gate))
+                    break
+                if moved < self.turn_length and now >= queued_until - 0.3:
+                    step = min(chunk, self.turn_length - moved)
+                    if direct:
+                        sel = getattr(mmu, 'selector', None)
+                        if sel is not None:
+                            sel.filament_drive()
+                        direct("bb_rfid scan", step, speed=speed, motor="gear",
+                               wait=False)
+                    else:
+                        run("MMU_TEST_MOVE MOVE=%.1f SPEED=%.1f" % (step, speed))
+                    moved += step
+                    after = self.reactor.monotonic()
+                    if after - now > 0.7 * step / speed:
+                        # the move blocked: keep steps short so no tag is skipped
+                        chunk = 15.
+                    queued_until = max(queued_until, after) + step / speed
                 found = self._poll_new(gcmd, neighbors, ignored)
+                if found is None and moved >= report:
+                    gcmd.respond_info("bb_rfid %s: gate %d - %dmm fed, no tag yet"
+                                      % (self.name, gate, moved))
+                    report += 150.
         finally:
             if moved:
-                run("MMU_TEST_MOVE MOVE=-%.1f SPEED=%.1f" % (moved, self.turn_speed))
-        if found is None:
+                # queued after the feed; returns when both are done and puts
+                # Happy Hare's gear sync state back
+                run("MMU_TEST_MOVE MOVE=-%.1f SPEED=%.1f" % (moved, speed))
+        if found is None and moved:
             # the retract turns the spool back once more: read while it settles
             found = self._poll_new(gcmd, neighbors, ignored)
         return found, moved
@@ -718,6 +851,12 @@ class BBRfid:
         if self._printing(self.reactor.monotonic()):
             gcmd.respond_info("bb_rfid: printing, automatic tag read skipped")
             return
+        had_early = gate in self.early
+        early = self.early.pop(gate, None)
+        if early is not None:
+            # the tag passed the reader while Happy Hare preloaded the gate
+            self._apply(gcmd, gate, early, "during preload")
+            return
         if mode == 'feed':
             # Only after Happy Hare preloaded the gate successfully: the feed
             # pulls the parked filament (and so turns the spool)
@@ -737,8 +876,10 @@ class BBRfid:
             neighbors, ignored = self._neighbor_spools(gate), set()
             self.init_reader()
             if mode == 'feed':
-                gcmd.respond_info("bb_rfid %s: gate %d - feeding up to %dmm to turn the "
-                                  "spool past the reader" % (self.name, gate, self.turn_length))
+                gcmd.respond_info("bb_rfid %s: gate %d - %sfeeding up to %dmm to turn the "
+                                  "spool past the reader"
+                                  % (self.name, gate, "no tag during preload; "
+                                     if had_early else "", self.turn_length))
                 found, moved = self._scan_feed(gcmd, gate, neighbors, ignored)
                 what = "after %dmm of feed" % moved
             else:
@@ -750,18 +891,21 @@ class BBRfid:
                 gcmd.respond_info("bb_rfid %s: no new tag for gate %d %s; gate mapping "
                                   "unchanged" % (self.name, gate, what))
                 return
-            res, spool_id, how = found
-            gcmd.respond_info("bb_rfid %s: %s" % (self.name, self.summary(res)))
-            if spool_id is None:
-                gcmd.respond_info("bb_rfid %s: gate %d unchanged - %s" % (self.name, gate, how))
-                return
-            self.map_gate(gate, spool_id)
-            gcmd.respond_info("bb_rfid %s: gate %d <- spool %d (%s)"
-                              % (self.name, gate, spool_id, how))
+            self._apply(gcmd, gate, found, what)
         except RfidError as e:
             gcmd.respond_info("bb_rfid %s: automatic read failed: %s" % (self.name, e))
         finally:
             self.busy = False
+
+    def _apply(self, gcmd, gate, found, when):
+        res, spool_id, how = found
+        gcmd.respond_info("bb_rfid %s: %s" % (self.name, self.summary(res)))
+        if spool_id is None:
+            gcmd.respond_info("bb_rfid %s: gate %d unchanged - %s" % (self.name, gate, how))
+            return
+        self.map_gate(gate, spool_id)
+        gcmd.respond_info("bb_rfid %s: gate %d <- spool %d (%s, %s)"
+                          % (self.name, gate, spool_id, how, when))
 
     def cmd_LINK(self, gcmd):
         gate = self._gate(gcmd)

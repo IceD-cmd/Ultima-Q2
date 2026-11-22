@@ -124,8 +124,8 @@ sudo systemctl restart klipper
 ```
 
 - [ ] **Console**: `BB_RFID_INFO READER=1` e `READER=2` → `Version=a1 TxControl=83`.
-- [ ] Para cada spool sem tag de fábrica: cole um chip NTAG na face virada para o leitor, carregue o spool, `MMU_GATE_MAP GATE=<g> SPOOLID=<id>`, e `BB_RFID_LINK READER=<n> GATE=<g>` uma vez.
-- [ ] Teste: tire e recoloque um spool. Depois do pré-carregamento, a box avança o filamento, lê a tag, recua e atribui o spool ao gate.
+- [ ] Para cada spool sem tag de fábrica: cole **um chip NTAG em cada face** (o leitor só lê a face voltada para ele), carregue o spool, `MMU_GATE_MAP GATE=<g> SPOOLID=<id>`, e `BB_RFID_LINK READER=<n> GATE=<g>` uma vez para cada chip (vire o spool entre um e outro).
+- [ ] Teste: tire e recoloque um spool com tag. A tag é lida durante o pré-carregamento; se não passar pelo leitor, a box avança o filamento (até 600 mm), lê, recua e atribui o spool ao gate.
 
 Reinstale com o mesmo script depois de qualquer atualização do Klipper da QIDI.
 
