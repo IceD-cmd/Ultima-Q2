@@ -291,5 +291,5 @@
         "Auto Lift"
     ],
     "z_offset": "0",
-    "print_host": "192.168.0.134"
+    "print_host": ""
 }

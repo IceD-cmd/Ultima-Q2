@@ -22,7 +22,7 @@ Tudo aqui foi executado e validado na impressora do autor entre 26/10 e 22/11/20
 | Mod | Qidi-Q2-superuser AIO **RC3.04**, opção 1 (BunnyBox = Happy Hare 3.4.2 fork) + HelixScreen 1.0.10 + Mainsail |
 | Spoolman | 0.27.0 (docker), modo `push` |
 | Slicer | OrcaSlicer 2.5.2, Printer Agent **Moonraker** |
-| IPs do autor | impressora `192.168.0.134`, servidor Spoolman `192.168.0.166:7912` (troque pelos seus) |
+| Endereços | `<IP_DA_IMPRESSORA>` e `<IP_DO_SPOOLMAN>:7912` nos arquivos: troque pelos da sua rede |
 
 ## Ordem de execução
 

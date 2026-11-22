@@ -39,7 +39,7 @@ Edite `spoolman_url` em `~/printer_data/config/bb_rfid.cfg` para o seu servidor.
 [bb_rfid 1]
 cs_pin: mmu:PC6
 gates: 0,1
-spoolman_url: http://192.168.0.166:7912
+spoolman_url: http://<IP_DO_SPOOLMAN>:7912
 catalog: ~/printer_data/config/bb_rfid_catalog.json
 auto: True            # ler sozinho ao inserir filamento
 auto_seconds: 60      # (turn: hand) tempo para girar o spool à mão

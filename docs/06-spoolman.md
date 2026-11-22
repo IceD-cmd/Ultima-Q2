@@ -8,7 +8,7 @@ Spoolman 0.27.0 em `/opt/stacks/spoolman` no servidor. Para o Fluidd/Mainsail co
 
 ```yaml
     environment:
-      - SPOOLMAN_CORS_ORIGIN=http://192.168.0.166:8092,http://192.168.0.134,http://192.168.0.134:100
+      - SPOOLMAN_CORS_ORIGIN=http://<IP_DO_SPOOLMAN>:8092,http://<IP_DA_IMPRESSORA>,http://<IP_DA_IMPRESSORA>:100
 ```
 
 ## Impressora
@@ -17,7 +17,7 @@ Final de `~/printer_data/config/moonraker.conf`:
 
 ```ini
 [spoolman]
-server: http://192.168.0.166:7912
+server: http://<IP_DO_SPOOLMAN>:7912
 sync_rate: 5
 ```
 

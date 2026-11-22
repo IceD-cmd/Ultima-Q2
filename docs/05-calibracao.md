@@ -19,6 +19,6 @@ LED da box: branco piscando = slot vazio; vermelho piscando após inserir = fila
 | Z tilt | `Z_TILT_ADJUST` | desvio final 0.048 (< 0.05) |
 | Malha | `BED_MESH_CALIBRATE` → `SAVE_CONFIG` | 6×6, amplitude 0.70 mm |
 | PID mesa | `PID_CALIBRATE HEATER=heater_bed TARGET=<temp>` → `SAVE_CONFIG` | kp 68.594 / ki 0.709 / kd 1659.109 |
-| PID bico | `PID_CALIBRATE HEATER=extruder TARGET=200` → `SAVE_CONFIG` | pendente no momento da escrita |
+| PID bico | `PID_CALIBRATE HEATER=extruder TARGET=200` → `SAVE_CONFIG` | kp 37.826 / ki 5.482 / kd 65.250 |
 
 Próximo: [06-spoolman.md](06-spoolman.md).
