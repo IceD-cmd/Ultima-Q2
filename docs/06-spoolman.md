@@ -1,0 +1,47 @@
+# 6. Spoolman
+
+Modo **`push`**: o mapa de gates vive na impressora; o Happy Hare avisa o Spoolman qual spool está em cada gate e qual está ativo (consumo descontado do spool certo).
+
+## Servidor (docker)
+
+Spoolman 0.27.0 em `/opt/stacks/spoolman` no servidor. Para o Fluidd/Mainsail conseguirem falar com ele, liberar CORS no `docker-compose.yml` (ajuste os IPs) e recriar o container:
+
+```yaml
+    environment:
+      - SPOOLMAN_CORS_ORIGIN=http://192.168.0.166:8092,http://192.168.0.134,http://192.168.0.134:100
+```
+
+## Impressora
+
+Final de `~/printer_data/config/moonraker.conf`:
+
+```ini
+[spoolman]
+server: http://192.168.0.166:7912
+sync_rate: 5
+```
+
+Em `~/printer_data/config/mmu/base/mmu_parameters.cfg`:
+
+```ini
+spoolman_support: push
+```
+
+Reinicie o Moonraker, depois `FIRMWARE_RESTART`. Confira `http://<ip>/server/spoolman/status` → `spoolman_connected: true`.
+
+## Atribuir spools aos gates
+
+Pelo console (o botão Save do Fluidd falhou para um gate):
+
+```
+MMU_GATE_MAP GATE=0 SPOOLID=4
+MMU_GATE_MAP GATE=1 SPOOLID=12
+MMU_GATE_MAP GATE=2 SPOOLID=10
+MMU_GATE_MAP GATE=3 SPOOLID=17
+```
+
+Com o [patch B](04-patches.md), o `lane_data` (o que o Orca lê) fica correto sozinho. Para conferir: `http://<ip>/server/database/item?namespace=lane_data` — cada `laneN` precisa ter `material` e `color`.
+
+Com o [RFID](08-rfid.md), essa atribuição passa a ser automática.
+
+Próximo: [07-orcaslicer.md](07-orcaslicer.md).

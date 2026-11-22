@@ -1,0 +1,75 @@
+# Ultima-Q2
+
+Guia completo e arquivos para levar uma **QIDI Q2 Combo** do firmware novo da QIDI até:
+
+- firmware oficial **1.1.1** (downgrade feito por **Linux**, sem Windows);
+- **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO);
+- **Spoolman** com troca automática de spool ativo;
+- **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
+- **leitura RFID na QIDI Box** (Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D, OpenSpool e tags em branco vinculadas ao Spoolman), **sem alterar o firmware da box**.
+
+Tudo aqui foi executado e validado na impressora do autor entre 26/10 e 22/11/2026. O que **não** foi testado com hardware real está marcado como tal.
+
+> **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
+
+## Estado final validado
+
+| Item | Valor |
+| --- | --- |
+| Impressora | QIDI Q2 Combo, firmware oficial **1.1.1** (layout `legacy_mks`, usuário `mks`) |
+| Sistema | Debian 11 bullseye, Python 3.9.2 (klippy-env) |
+| Box | MCU STM32F401, firmware `KLP_MCU_MKS_V2_1.1.3` (stock), 2 leitores FM17550 |
+| Mod | Qidi-Q2-superuser AIO **RC3.04**, opção 1 (BunnyBox = Happy Hare 3.4.2 fork) + HelixScreen 1.0.10 + Mainsail |
+| Spoolman | 0.27.0 (docker), modo `push` |
+| Slicer | OrcaSlicer 2.5.2, Printer Agent **Moonraker** |
+| IPs do autor | impressora `192.168.0.134`, servidor Spoolman `192.168.0.166:7912` (troque pelos seus) |
+
+## Ordem de execução
+
+| # | Fase | Documento |
+| --- | --- | --- |
+| 1 | Downgrade para 1.1.1 por Linux (eMMC + pendrive) | [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md) |
+| 2 | Base: apt (Debian EOL) e bloqueio da nuvem QIDI | [docs/02-base.md](docs/02-base.md) |
+| 3 | Instalar o AIO do superuser (BunnyBox + HelixScreen + Mainsail) | [docs/03-superuser-aio.md](docs/03-superuser-aio.md) |
+| 4 | **Patches obrigatórios** (Happy Hare e Klipper da QIDI) | [docs/04-patches.md](docs/04-patches.md) |
+| 5 | Calibração | [docs/05-calibracao.md](docs/05-calibracao.md) |
+| 6 | Spoolman | [docs/06-spoolman.md](docs/06-spoolman.md) |
+| 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
+| 8 | RFID na QIDI Box | [docs/08-rfid.md](docs/08-rfid.md) |
+| — | Problemas encontrados e soluções | [docs/09-problemas.md](docs/09-problemas.md) |
+
+## Atalhos
+
+```bash
+# na impressora (ssh mks@<ip>), depois do AIO instalado:
+git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
+cd ~/Ultima-Q2
+./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
+./scripts/install_rfid.sh      # módulo RFID + include no printer.cfg
+sudo systemctl restart klipper
+```
+
+## Conteúdo do repositório
+
+```
+docs/        guias passo a passo (PT-BR)
+scripts/     apply_patches.sh, install_rfid.sh, check.sh
+rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg
+orca/        preset de impressora do OrcaSlicer
+```
+
+## Créditos
+
+- [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO
+- [Wazzup77/Happy-Hare (branch bunnybox)](https://github.com/Wazzup77/Happy-Hare) e [moggieuk/Happy-Hare](https://github.com/moggieuk/Happy-Hare)
+- [thelegendtubaguy/Valve-Oil](https://github.com/thelegendtubaguy/Valve-Oil) — decodificadores de tags, catálogo de códigos e observações de hardware da QIDI Box (GPLv3)
+- [Bambu-Research-Group/RFID-Tag-Guide](https://github.com/Bambu-Research-Group/RFID-Tag-Guide) — layout das tags Bambu
+- [spuder/OpenSpool](https://github.com/spuder/OpenSpool) — formato OpenSpool
+- [Donkie/Spoolman](https://github.com/Donkie/Spoolman) — API de tags (0.27)
+- [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) — agentes Moonraker/Qidi
+- [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2) — firmware e pacote 1.1.1
+- [qidi-community/q2-wiki](https://github.com/qidi-community/q2-wiki) e [wiki QIDI](https://wiki.qidi3d.com/en/Memo/flash-emmc)
+
+## Licença
+
+GPLv3 (ver [LICENSE](LICENSE)). Os arquivos em `rfid/` contêm código portado do Valve Oil (GPLv3).

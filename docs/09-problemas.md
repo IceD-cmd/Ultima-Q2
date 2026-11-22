@@ -1,0 +1,46 @@
+# 9. Problemas encontrados e soluções
+
+Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem trocar pinos ou configs antes de confirmar.
+
+| Sintoma | Causa | Solução |
+| --- | --- | --- |
+| Firmware novo não aceita o pacote 1.1.1 por pendrive | formatos de pacote diferentes | regravar eMMC + pendrive ([01](01-downgrade-linux.md)) |
+| RKDevTool no Windows não detecta a placa | cabo/adaptador USB-C sem dados (provável) | `upgrade_tool` no Linux |
+| AIO falha com 404 no `apt` | espelho ustc quebrado; Debian 11 EOL | [02](02-base.md) |
+| AIO falha: `git` ausente | firmware sem git | `sudo apt install -y git` |
+| `MMU_CHECK_GATES` procura encoder; T0 purga na mesa (out/2026) | AIO antigo entregou configs genéricas do Happy Hare | configs Q2 do Wazzup77/Bunny-Box ([03](03-superuser-aio.md)) |
+| Sensor do hub parecia travado | instalação anterior ruim | Revert + reinstalação limpa; pino original `^!mmu:PB1` funciona |
+| Revert deixou T0–T3 comentados | bug do Revert RC3.04 | remover `## AIO_DISABLED: ` ([03](03-superuser-aio.md)) |
+| `MMU_SENSORS` derruba o Klipper | bug no BunnyBox | [patch A](04-patches.md) |
+| Orca: gate `UNKNOWN`/sem cor | `lane_data` gravado antes dos dados do Spoolman | [patch B](04-patches.md) |
+| Orca: "Failed to send the print job", erro 0 | Klipper da QIDI só abre `.temp/` | [patch C](04-patches.md) |
+| Orca: sincronizar não faz nada | nenhuma impressora na aba Device, ou agente `qidi` | [07](07-orcaslicer.md) |
+| Orca pede access code | agente Qidi/Bambu | agente Moonraker, code em branco |
+| Fluidd não fala com Spoolman | CORS | [06](06-spoolman.md) |
+| Push para Spoolman com erro logo após configurar | Moonraker não reiniciado | reiniciar Moonraker + `FIRMWARE_RESTART` |
+| Klipper do QIDI aceita comando inexistente em silêncio | comportamento do fork QIDI | conferir com `/printer/gcode/help` |
+| Klipper não sobe: `Option 'auto' is not valid in section 'bb_rfid 1'` | `bb_rfid.cfg` novo com `bb_rfid.py` antigo | copiar o `.py` novo para `extras/` |
+| Leitores RFID respondem `0xFF` | leitor desligado sem `config_fm17550`/`fm17550_init_cb` | já tratado no `bb_rfid.py` |
+| RFID: várias leituras seguidas ao inserir | sensor de pré-gate oscila na inserção | disparo único + intervalo (já no código) |
+| RFID rodou após pré-carregamento falho | faltava checagem | só roda com gate status 1/2 (já no código) |
+| Gate gira mas não traciona (eject 1500 mm sem soltar o pré-gate; preload 5×1500 mm sem chegar ao hub) | filamento fora do aperto engrenagem/rolete (causa não confirmada) | reencaixar o filamento; testar `MMU_TEST_MOVE MOVE=30` |
+
+## Verificação rápida
+
+- [ ] `http://<ip>/printer/info` → `state: ready`
+- [ ] `MMU_SENSORS` responde sem derrubar o Klipper
+- [ ] `http://<ip>/server/spoolman/status` → `spoolman_connected: true`
+- [ ] `lane_data` com material e cor nos 4 lanes
+- [ ] `BB_RFID_INFO READER=1` e `READER=2` → `Version=a1 TxControl=83`
+- [ ] Orca: Device conectado; sincronização traz A1–A4 com as cores certas
+- [ ] Orca: envio inicia a impressão
+
+Ou rode `./scripts/check.sh` na impressora.
+
+## Backups na impressora
+
+- `/etc/apt/sources.list.bak`, `/etc/hosts.bak`
+- `~/Happy-Hare/extras/mmu/*.bak`
+- `~/klipper/klippy/extras/virtual_sdcard.py.*bak`
+- `~/printer_data/config/moonraker.conf.pre_spoolman.bak`, `mmu/base/mmu_parameters.cfg.pre_spoolman.bak`
+- `~/printer_data/config/printer.cfg.pre_bbrfid.bak`

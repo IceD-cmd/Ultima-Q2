@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Ultima-Q2: read-only health check (run on the printer).
+set -u
+HH_DIR="$HOME/Happy-Hare/extras/mmu"
+KL_DIR="$HOME/klipper/klippy/extras"
+CFG_DIR="$HOME/printer_data/config"
+API="http://127.0.0.1:7125"
+curl -s -m 3 "$API/server/info" >/dev/null 2>&1 || API="http://127.0.0.1"
+
+mark() { if [ "$1" -eq 0 ]; then echo "  [ok] $2"; else echo "  [--] $2"; fi; }
+
+echo "Patches"
+grep -q 'self\.get_all_sensors(inactive=True)' "$HH_DIR/mmu_sensor_manager.py" 2>/dev/null; mark $? "A  MMU_SENSORS"
+grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "B  lane_data"
+grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_sdcard.py" 2>/dev/null; mark $? "C  virtual_sdcard"
+
+echo "RFID"
+[ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ]; mark $? "module in klippy/extras"
+grep -q '^\[include bb_rfid.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "include in printer.cfg"
+
+echo "Services"
+if command -v curl >/dev/null; then
+    st=$(curl -s "$API/printer/info" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["state"])' 2>/dev/null)
+    [ "$st" = "ready" ]; mark $? "Klipper state: ${st:-unknown}"
+    sm=$(curl -s "$API/server/spoolman/status" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["spoolman_connected"])' 2>/dev/null)
+    [ "$sm" = "True" ]; mark $? "Spoolman connected: ${sm:-unknown}"
+    curl -s "$API/server/database/item?namespace=lane_data" | python3 -c '
+import sys, json
+v = json.load(sys.stdin)["result"]["value"]
+for k in sorted(v):
+    l = v[k]
+    print("  %s  %-6s %-9s %-8s spool %s" % (k, l.get("material"), l.get("color"), (l.get("name") or "")[:8], l.get("spool_id")))
+' 2>/dev/null || echo "  [--] lane_data not readable"
+fi

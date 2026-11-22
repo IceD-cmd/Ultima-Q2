@@ -1,0 +1,60 @@
+# 3. Qidi-Q2-superuser AIO (BunnyBox + HelixScreen + Mainsail)
+
+Fonte oficial: [Q2 Install Guide](https://github.com/Camden-Winder/Qidi-Q2-superuser/wiki/Q2-Install-Guide). Versão usada: **RC3.04**.
+
+## Regras
+
+- Instale a partir de um estado limpo e **não mexa em configs antes de terminar**. Os diagnósticos devem partir do estado que o desenvolvedor previu.
+- Tire o filamento da box e do hotend antes de instalar.
+- Rode como `mks`, **sem `sudo`** (o script pede sudo quando precisa).
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser/main/Q2/aio_menu.sh)
+```
+
+## Opções usadas
+
+| Opção | O que faz | Observação |
+| --- | --- | --- |
+| **1** Install BunnyBox & HelixScreen | Happy Hare (fork BunnyBox) + HelixScreen; desativa o `qidi-client` (sem QIDI Studio/nuvem) | só funciona em `legacy_mks` (1.1.1) |
+| **7** Mainsail | interface web na **porta 100** (Fluidd continua na 80) | no prompt do ustreamer o autor respondeu **N** |
+| **9** Health Check | verificadores | rode no fim |
+
+Depois: `FIRMWARE_RESTART` no console.
+
+### Câmera no Mainsail (sem ustreamer)
+
+URLs absolutas na configuração da câmera:
+
+- stream: `http://<ip>/webcam/?action=stream`
+- snapshot: `http://<ip>/webcam/?action=snapshot`
+
+## Arquivos criados
+
+- `~/printer_data/config/mmu/base/mmu_hardware.cfg` — pinos (gate `^!mmu:PB1`, pre-gates, extruder `!THR:PA1`)
+- `~/printer_data/config/mmu/base/mmu_parameters.cfg` — `gate_homing_endstop: mmu_gate`
+- código em `~/Happy-Hare/`
+
+## Cuidado com a opção 5 (Revert)
+
+Na RC3.04 o Revert:
+
+- restaura um snapshot **antigo** (`~/aio_config_backup`, tirado na primeira execução);
+- deixa as macros T0–T3 de `box1.cfg` e linhas do `KAMP_Settings.cfg` **comentadas** com o prefixo `## AIO_DISABLED: `.
+
+Correção usada (com backup):
+
+```bash
+cd ~/printer_data/config
+cp box1.cfg box1.cfg.aio_disabled.bak
+cp KAMP_Settings.cfg KAMP_Settings.cfg.aio_disabled.bak
+sed -i 's/^## AIO_DISABLED: //' box1.cfg KAMP_Settings.cfg
+```
+
+Se precisar reinstalar: Revert → conferir esses prefixos → instalação completa de novo.
+
+## Histórico (instalação de outubro, versão anterior do AIO)
+
+Na primeira instalação (26/10/2026), o instalador entregou `mmu_parameters.cfg` e `mmu_macro_vars.cfg` genéricos do Happy Hare (`gate_homing_endstop: encoder` e posição de corte errada), o que fazia `MMU_CHECK_GATES` falhar e o T0 purgar na mesa. A correção foi substituir pelos arquivos Q2 do repositório [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box). **Na RC3.04 (21/11) isso não aconteceu** — confira mesmo assim: `grep gate_homing_endstop ~/printer_data/config/mmu/base/mmu_parameters.cfg` deve dar `mmu_gate`.
+
+Próximo: [04-patches.md](04-patches.md) (obrigatório).

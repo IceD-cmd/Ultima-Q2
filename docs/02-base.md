@@ -1,0 +1,46 @@
+# 2. Base: apt e bloqueio da nuvem QIDI
+
+O AIO precisa de `apt` e `git` funcionando. O espelho da QIDI (`mirrors.ustc.edu.cn`) dá **404**, e o Debian 11 (bullseye) saiu de suporte em 31/08/2026, então o repositório `security` também dá 404.
+
+```bash
+ssh mks@<ip-da-impressora>        # senha padrão: makerbase
+```
+
+## apt
+
+```bash
+sudo cp /etc/apt/sources.list /etc/apt/sources.list.bak
+sudo nano /etc/apt/sources.list
+```
+
+Conteúdo final:
+
+```
+deb http://deb.debian.org/debian bullseye main contrib non-free
+deb http://deb.debian.org/debian bullseye-updates main contrib non-free
+# deb http://security.debian.org/debian-security bullseye-security main contrib non-free
+```
+
+```bash
+sudo apt update
+sudo apt install -y git
+```
+
+## Bloquear nuvem / OTA da QIDI
+
+```bash
+sudo cp /etc/hosts /etc/hosts.bak
+sudo nano /etc/hosts
+```
+
+Acrescentar:
+
+```
+0.0.0.0 api.qidi3dprinter.com
+0.0.0.0 download_aws.qidi3dprinter.com
+0.0.0.0 us-mqtt.qidimaker.com
+```
+
+O bloqueio no roteador (feito antes do downgrade) continua valendo; se você mantiver, libere temporariamente o acesso ao GitHub enquanto instala o AIO.
+
+Próximo: [03-superuser-aio.md](03-superuser-aio.md).
