@@ -26,12 +26,14 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 
 ## Ordem de execução
 
+**Comece pelo [PASSO-A-PASSO.md](PASSO-A-PASSO.md)**: o roteiro em checklist, com o momento exato de aplicar os patches. A tabela abaixo leva aos detalhes de cada fase.
+
 | # | Fase | Documento |
 | --- | --- | --- |
 | 1 | Downgrade para 1.1.1 por Linux (eMMC + pendrive) | [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md) |
 | 2 | Base: apt (Debian EOL) e bloqueio da nuvem QIDI | [docs/02-base.md](docs/02-base.md) |
 | 3 | Instalar o AIO do superuser (BunnyBox + HelixScreen + Mainsail) | [docs/03-superuser-aio.md](docs/03-superuser-aio.md) |
-| 4 | **Patches obrigatórios** (Happy Hare e Klipper da QIDI) | [docs/04-patches.md](docs/04-patches.md) |
+| 4 | **Patches obrigatórios** — logo após o AIO, antes de calibrar | [docs/04-patches.md](docs/04-patches.md) |
 | 5 | Calibração | [docs/05-calibracao.md](docs/05-calibracao.md) |
 | 6 | Spoolman | [docs/06-spoolman.md](docs/06-spoolman.md) |
 | 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
