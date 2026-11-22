@@ -1,14 +1,14 @@
 # Ultima-Q2
 
-Guia completo e arquivos para levar uma **QIDI Q2 Combo** do firmware novo da QIDI até:
+Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** saiu do firmware novo da QIDI (01.01.02+, usuário `qidi`) e chegou a:
 
 - firmware oficial **1.1.1** (downgrade feito por **Linux**, sem Windows);
-- **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO);
+- **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO RC3.04), com 3 correções locais;
 - **Spoolman** com troca automática de spool ativo;
 - **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
-- **leitura RFID na QIDI Box** (Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D, OpenSpool e tags em branco vinculadas ao Spoolman), **sem alterar o firmware da box**.
+- **leitura RFID na QIDI Box**, **sem alterar o firmware da box**: validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
 
-Tudo aqui foi executado e validado na impressora do autor entre 26/10 e 22/11/2026. O que **não** foi testado com hardware real está marcado como tal.
+É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 22/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
 
 > **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
 
