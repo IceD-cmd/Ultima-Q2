@@ -13,6 +13,7 @@ echo "Patches"
 grep -q 'self\.get_all_sensors(inactive=True)' "$HH_DIR/mmu_sensor_manager.py" 2>/dev/null; mark $? "A  MMU_SENSORS"
 grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "B  lane_data"
 grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_sdcard.py" 2>/dev/null; mark $? "C  virtual_sdcard"
+grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "D  runout_use_remaining (opcional)"
 
 echo "RFID"
 [ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ]; mark $? "module in klippy/extras"
