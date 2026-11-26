@@ -26,6 +26,7 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | RFID: spool sem tag girava ~75 s | avanço em passos de 15 mm com `MMU_TEST_MOVE`, que sempre espera o movimento | leitura durante o pré-carregamento + avanço contínuo (já no código) |
 | RFID: spool trocado de gate não era reconhecido | tag ignorada como se fosse do spool do gate vizinho (mapeamento antigo) | vizinho vazio ou retirado não conta mais (já no código) |
 | RFID: tag lida num slot e não no outro do mesmo leitor | só a face voltada para o leitor é lida | uma tag em cada face do spool |
+| Fim de spool: pausa no pré-gate e ~80 cm ficam presos no bowden; Unload bloqueado, a box não puxa de volta | Happy Hare trata o runout no pré-gate; a ponta já passou da engrenagem da box | [patch D](10-runout.md); à mão: empurrar pelo bico devagar (`G1 E100 F120`) ou cortar no toolhead e puxar ([10](10-runout.md)) |
 | Gate gira mas não traciona (eject 1500 mm sem soltar o pré-gate; preload 5×1500 mm sem chegar ao hub) | filamento fora do aperto engrenagem/rolete (causa não confirmada) | reencaixar o filamento; testar `MMU_TEST_MOVE MOVE=30` |
 
 ## Verificação rápida

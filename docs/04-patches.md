@@ -67,6 +67,10 @@ Trecho resultante em `_load_file()`:
 
 Validação feita: `SDCARD_PRINT_FILE` com nome com espaço → imprime; `/printer/print/start` → continua funcionando; reenvio de versão nova com mesmo nome → imprime a nova.
 
+## Patch D — opcional
+
+O patch D (`runout_use_remaining`: imprimir a sobra do tubo quando o spool acaba) não é obrigatório e tem script próprio: [10-runout.md](10-runout.md). Ele também se perde em qualquer atualização do Happy Hare.
+
 ## Desfazer
 
 Cada patch deixa um `.bak` (manual) ou `.<data>.bak` (script) ao lado do arquivo. Copie de volta e `sudo systemctl restart klipper`.

@@ -6,6 +6,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 - **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO RC3.04), com 3 correções locais;
 - **Spoolman** com troca automática de spool ativo;
 - **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
+- **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Instalado, ainda não testado em impressão real**;
 - **leitura RFID na QIDI Box**, **sem alterar o firmware da box**: validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
 
 É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 22/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
@@ -38,6 +39,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 | 6 | Spoolman | [docs/06-spoolman.md](docs/06-spoolman.md) |
 | 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
 | 8 | RFID na QIDI Box | [docs/08-rfid.md](docs/08-rfid.md) |
+| 9 | Fim de spool: imprimir a sobra do tubo (opcional) | [docs/10-runout.md](docs/10-runout.md) |
 | — | Problemas encontrados e soluções | [docs/09-problemas.md](docs/09-problemas.md) |
 
 ## Atalhos
@@ -48,6 +50,7 @@ git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
 cd ~/Ultima-Q2
 ./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
 ./scripts/install_rfid.sh      # módulo RFID + include no printer.cfg
+./scripts/install_runout.sh    # patch D (opcional): imprimir a sobra do tubo no fim do spool
 sudo systemctl restart klipper
 ```
 
@@ -55,13 +58,15 @@ sudo systemctl restart klipper
 
 ```
 docs/        guias passo a passo (PT-BR)
-scripts/     apply_patches.sh, install_rfid.sh, check.sh
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg
+runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 orca/        preset de impressora do OrcaSlicer
 ```
 
 ## Créditos
 
+- [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload) — `runout_use_remaining` (patch 0009), base do patch D
 - [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO
 - [Wazzup77/Happy-Hare (branch bunnybox)](https://github.com/Wazzup77/Happy-Hare) e [moggieuk/Happy-Hare](https://github.com/moggieuk/Happy-Hare)
 - [thelegendtubaguy/Valve-Oil](https://github.com/thelegendtubaguy/Valve-Oil) — decodificadores de tags, catálogo de códigos e observações de hardware da QIDI Box (GPLv3)

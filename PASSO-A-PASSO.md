@@ -131,11 +131,29 @@ Reinstale com o mesmo script depois de qualquer atualização do Klipper da QIDI
 
 Detalhes: [docs/08-rfid.md](docs/08-rfid.md).
 
-## Etapa 10 — Fechamento
+## Etapa 10 — Fim de spool: imprimir a sobra do tubo (opcional)
+
+Sem isso, quando um spool acaba a impressão pausa e ~80 cm de filamento ficam presos no tubo.
+
+- [ ] **SSH** (fora de impressão):
+
+```bash
+cd ~/Ultima-Q2
+./scripts/install_runout.sh
+sudo systemctl restart klipper
+```
+
+- [ ] Teste numa peça simples cortando o filamento antes da entrada da box.
+
+Reaplique depois de qualquer atualização do Happy Hare. Com o patch perdido e os parâmetros ainda no `[mmu]`, o Klipper não sobe.
+
+Detalhes: [docs/10-runout.md](docs/10-runout.md).
+
+## Etapa 11 — Fechamento
 
 - [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]`.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
-- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID).
+- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, e a 10, se usar o patch D).
 
 Deu problema? [docs/09-problemas.md](docs/09-problemas.md).
