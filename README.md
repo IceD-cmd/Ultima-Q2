@@ -6,11 +6,11 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 - **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO RC3.04), com 3 correções locais;
 - **Spoolman** com troca automática de spool ativo;
 - **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
-- **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Instalado, ainda não testado em impressão real**;
-- **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, filamento fica no bico no fim do print (padrão) e duas correções no `gcode_macro.cfg` do AIO. **Testado fora da impressora, ainda não numa impressão real**;
-- **leitura RFID na QIDI Box**, **sem alterar o firmware da box**: validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
+- **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Validado numa impressão real em 28/11/2026**;
+- **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, filamento fica no bico no fim do print (padrão) e duas correções no `gcode_macro.cfg` do AIO. **`adaptive` e leave-in-head validados num print real em 28/11/2026; `saved` e `full` ainda não**;
+- **leitura RFID na QIDI Box**, **sem alterar o firmware da box**, feita durante o pré-carregamento (sem giro extra desde 28/11/2026, ainda não testado assim): validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
 
-É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 22/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
+É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 28/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
 
 > **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
 

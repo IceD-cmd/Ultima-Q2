@@ -1,6 +1,6 @@
 # 10. Fim de spool: imprimir a sobra do tubo (patch D, opcional)
 
-> **Estado: instalado em 25/11/2026, ainda não testado numa impressão real.** O patch foi aplicado e compilado no código do fork BunnyBox (Happy Hare 3.4.2), e o revert foi conferido byte a byte. O comportamento descrito abaixo é o projetado. Assim que houver teste, atualize esta nota.
+> **Estado: instalado em 25/11/2026 e validado numa impressão real em 28/11/2026** (fim de um spool de PLA no gate 3, sem outro gate no grupo do EndlessSpool). Ver [Teste de 28/11/2026](#teste-de-28112026).
 
 ## O problema
 
@@ -17,7 +17,7 @@ Com `runout_use_remaining: 1` em `[mmu]`:
 3. Depois disso:
    - se outro gate do **mesmo grupo do EndlessSpool** tiver filamento, ele é carregado e a impressão continua sozinha;
    - se não tiver, a impressão **pausa com o caminho limpo**.
-4. Para retomar: spool novo no gate → **Load** na tela (ou `MMU_CHANGE_TOOL TOOL=n`) → **Resume**.
+4. Para retomar, ver [Retomar depois da pausa](#retomar-depois-da-pausa).
 
 Uma troca de ferramenta ou um `MMU_UNLOAD` com sobra no caminho empurra a sobra pelo bico do mesmo jeito, **sem cortar**. Fora de impressão, a cabeça vai para a calha com `_MMU_RUNOUT_REMAINS_PARK`, que chama `BOX_MOVE_TO_TRASH`.
 
@@ -63,6 +63,32 @@ Confira com `./scripts/check.sh`: a linha `D  runout_use_remaining` deve sair `[
 - **Atualizar o Happy Hare desfaz o patch.** Com o patch desfeito e os 3 parâmetros ainda no `[mmu]`, o Klipper **não sobe** (opção desconhecida). Reaplique com `./scripts/install_runout.sh` ou tire as linhas.
 - O sensor do extrusor fica ~6 mm antes das engrenagens. Se a pausa demorar a fazer efeito, a ponta pode passar das engrenagens: alguns milímetros de subextrusão na peça. O q2-offload documenta o mesmo limite.
 - Requer sensor de entrada do extrusor e nenhum encoder (é o caso da Q2).
+
+## Retomar depois da pausa
+
+A pausa aparece ao mesmo tempo no Fluidd (botões Unlock/Resume) e na tela da impressora (Unlock/Recover). É o mesmo aviso: responda em um só.
+
+1. **Spool novo no gate.** Tire o carretel vazio e empurre a ponta no slot até a box puxar sozinha. O Happy Hare faz o pré-carregamento e estaciona (`Filament detected and parked in gate n`). O RFID **não** lê com o print pausado; atribua o spool à mão (tela, ou `MMU_GATE_MAP GATE=n SPOOLID=id`), senão o consumo continua indo para o spool vazio.
+2. **Unlock** (ou `MMU_UNLOCK`). O aquecedor do bico é desligado 10 min depois da pausa; o Unlock volta à temperatura salva no momento da pausa. Espere chegar nela.
+3. **Load** do gate (tela, ou `MMU_CHANGE_TOOL TOOL=n`). Carrega ~930 mm até o bico com a cabeça estacionada na calha. **Não use Recover**: ele só reconstrói o estado a partir dos sensores.
+4. **Cor diferente?** O Happy Hare trata como troca Tn → Tn e purga só ~2 mm. Se a cor importar, extrude 80–100 mm na calha (`M83` e `G1 E100 F180`) antes de retomar.
+5. **Resume.** A cabeça volta à posição salva na pausa (X, Y e Z) e a impressão continua.
+
+A altura Z não se perde: a posição é salva na pausa e os motores continuam energizados. Ela só se perderia se os motores fossem desligados durante a pausa (`M84`, ou idle timeout, que aqui é de 12 h).
+
+## Teste de 28/11/2026
+
+Do `mmu.log` (horas em UTC):
+
+| Hora | Evento |
+| --- | --- |
+| 17:38:03 | pré-gate 3 vazio → `Printing the filament left in the path before handling the runout` |
+| 17:42:44 | hub (`mmu_gate`) vazio, impressão continua |
+| 17:45:56 | sensor do extrusor vazio → estaciona na calha, empurra o resto pelo bico |
+| 17:46:08 | pausa com o caminho limpo (`UNLOADED`) |
+| 17:48:58 | spool novo inserido, pré-carregado e estacionado no gate 3 |
+| 17:56:33 | Load de 934,4 mm até o bico |
+| ~17:59 | Resume; impressão continuou sem perder Z |
 
 ## Testar
 
