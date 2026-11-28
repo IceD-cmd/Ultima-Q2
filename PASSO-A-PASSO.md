@@ -149,11 +149,30 @@ Reaplique depois de qualquer atualização do Happy Hare. Com o patch perdido e 
 
 Detalhes: [docs/10-runout.md](docs/10-runout.md).
 
-## Etapa 11 — Fechamento
+## Etapa 11 — Print start (opcional)
+
+Malha `adaptive`/`saved`/`full` por print, filamento fica no bico no fim do print (padrão), e correção do exaustor no idle shutdown.
+
+- [ ] **SSH** (fora de impressão):
+
+```bash
+cd ~/Ultima-Q2
+./scripts/install_printstart.sh
+sudo systemctl restart klipper
+```
+
+- [ ] **Console**: `ULTIMA_PRINT_OPTS` → mostra as opções atuais.
+- [ ] Mesa na temperatura de uso por ~10 min, depois `G29 MESH=full` para ter uma malha `default` atual.
+
+Reaplique depois de reinstalar o AIO.
+
+Detalhes: [docs/11-print-start.md](docs/11-print-start.md).
+
+## Etapa 12 — Fechamento
 
 - [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]`.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
-- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, e a 10, se usar o patch D).
+- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, e a 11, se usar o patch E).
 
 Deu problema? [docs/09-problemas.md](docs/09-problemas.md).
