@@ -15,7 +15,10 @@ With this patch it uses:
 The Spoolman temperature is still stored and shown, but never used to heat.
 While printing, Happy Hare keeps using the slicer's current temperature, as before.
 
-Usage on the printer:  python3 hh_orca_temp.py [--revert] [path/to/mmu.py]
+Usage on the printer:  python3 hh_orca_temp.py [--revert | --restore-backup] [path/to/mmu.py]
+
+Modifies Happy Hare (github.com/moggieuk/Happy-Hare, fork github.com/Wazzup77/Happy-Hare,
+GPLv3); this file may be distributed under the terms of the GNU GPLv3 license.
 """
 import os, shutil, sys, warnings
 warnings.simplefilter("ignore", SyntaxWarning)  # pre-existing escape warnings in Happy Hare
@@ -78,13 +81,33 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else DEFAULT
     backup = path + BACKUP_SUFFIX
-    if "--revert" in sys.argv:
+    if "--restore-backup" in sys.argv:
+        # Last resort: whole-file restore. Also drops patches applied after this one.
         if not os.path.exists(backup):
             sys.exit("No backup %s" % backup)
         shutil.copy2(backup, path)
         print("Restored %s from %s" % (path, backup))
         return
     src = open(path).read()
+    if "--revert" in sys.argv:
+        # Undo only the code this patch wrote, so other patches stay (order-independent)
+        if MARK not in src:
+            print("Not patched (%s)" % path)
+            return
+        for i, (old, new) in enumerate(EDITS, 1):
+            new = new.replace("@MARK@", MARK)
+            n = src.count(new)
+            if n != 1:
+                sys.exit("Revert edit %d: patched code found %d times (expected 1). Nothing written. "
+                         "Use --restore-backup to restore %s" % (i, n, backup))
+            src = src.replace(new, old)
+        if MARK in src:
+            sys.exit("Revert left patch markers behind. Nothing written.")
+        compile(src, path, "exec")
+        with open(path, "w") as f:
+            f.write(src)
+        print("Reverted %s (%d edits)" % (path, len(EDITS)))
+        return
     if MARK in src:
         sys.exit("Already patched (%s)" % path)
     if "VERSION = 3.42" not in src:
@@ -96,7 +119,8 @@ def main():
             sys.exit("Edit %d: anchor found %d times (expected 1). Nothing written." % (i, n))
         src = src.replace(old, new)
     compile(src, path, "exec")
-    shutil.copy2(path, backup)
+    if not os.path.exists(backup):
+        shutil.copy2(path, backup)
     with open(path, "w") as f:
         f.write(src)
     print("Patched %s (%d edits). Backup: %s" % (path, len(EDITS), backup))

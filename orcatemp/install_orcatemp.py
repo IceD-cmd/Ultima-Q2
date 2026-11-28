@@ -2,7 +2,7 @@
 # Ultima-Q2 patch F (docs/12-temperatura-orca.md): Happy Hare heats with the last OrcaSlicer
 # temperature of the gate, else default_extruder_temp; Spoolman's temperature is never used.
 #   install:  patches ~/Happy-Hare/extras/mmu/mmu.py and sets default_extruder_temp in mmu_parameters.cfg
-#   --revert: restores both from their *.pre_orcatemp.bak
+#   --revert: undoes only this patch's code and puts default_extruder_temp back (other patches stay)
 # Idempotent. Backups made before the first change.
 import os, re, shutil, subprocess, sys
 H = os.path.expanduser("~")
@@ -19,9 +19,20 @@ patch = [sys.executable, os.path.join(D, "hh_orca_temp.py")]
 if "--revert" in sys.argv:
     r = subprocess.run(patch + ["--revert"], capture_output=True, text=True)
     print(r.stdout.strip() or r.stderr.strip())
+    if r.returncode != 0:
+        die("revert do patch do Happy Hare falhou")
+    # Put back only default_extruder_temp (the value before this patch, else Happy Hare's 200),
+    # never the whole file: other patches may have changed it since.
+    before = 200
     if os.path.exists(PARAMS + BAK):
-        shutil.copy2(PARAMS + BAK, PARAMS)
-        print("mmu_parameters.cfg restaurado de", PARAMS + BAK)
+        m = re.search(r"^default_extruder_temp\s*:\s*(\d+)", open(PARAMS + BAK).read(), re.M)
+        if m: before = int(m.group(1))
+    txt = open(PARAMS).read()
+    m = re.search(r"^default_extruder_temp\s*:\s*(\d+)", txt, re.M)
+    if m and int(m.group(1)) != before:
+        txt = txt[:m.start(1)] + str(before) + txt[m.end(1):]
+        open(PARAMS, "w").write(txt)
+        print("default_extruder_temp: %s -> %d" % (m.group(1), before))
     print("\nOK. Reinicie o Klipper:  sudo systemctl restart klipper")
     sys.exit(0)
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # Installs runout_use_remaining on the Q2 (BunnyBox / Happy Hare 3.4.2). Backups for every file touched.
+# --revert: removes the parameters, the include and the patch's own code (other patches stay).
 import os, re, shutil, subprocess, sys
 H = os.path.expanduser("~")
 D = os.path.dirname(os.path.abspath(__file__))
@@ -16,6 +17,27 @@ def die(msg): sys.exit("ERRO: " + msg + "\nNada mais foi alterado depois deste p
 
 for p in (PRINTER, PARAMS):
     if not os.path.isfile(p): die("nao encontrei %s" % p)
+
+if "--revert" in sys.argv:
+    # Undo in reverse order: parameters, include, then the Python patch (only its own edits)
+    txt = open(PARAMS).read()
+    new = re.sub(r"^runout_(use_remaining|remains_speed|remains_chunk)\s*:.*\n", "", txt, flags=re.M)
+    if new != txt:
+        shutil.copy2(PARAMS, PARAMS + ".pre_runoutrevert.bak")
+        open(PARAMS, "w").write(new)
+        print("Parametros runout_* removidos do mmu_parameters.cfg (backup .pre_runoutrevert.bak)")
+    txt = open(PRINTER).read()
+    new = re.sub(r"^" + re.escape(INCLUDE) + r"\n\n?", "", txt, flags=re.M)
+    if new != txt:
+        shutil.copy2(PRINTER, PRINTER + ".pre_runoutrevert.bak")
+        open(PRINTER, "w").write(new)
+        print("Include removido do printer.cfg (backup .pre_runoutrevert.bak)")
+    r = subprocess.run([sys.executable, os.path.join(D, "hh_runout_remaining.py"), "--revert"], capture_output=True, text=True)
+    print(r.stdout.strip() or r.stderr.strip())
+    if r.returncode != 0:
+        die("revert do patch do Happy Hare falhou (config ja revertida; veja a mensagem acima)")
+    print("\nOK. Agora reinicie o Klipper:  sudo systemctl restart klipper")
+    sys.exit(0)
 
 # 1) Python patch
 r = subprocess.run([sys.executable, os.path.join(D, "hh_runout_remaining.py")], capture_output=True, text=True)

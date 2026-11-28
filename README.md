@@ -34,6 +34,18 @@ O custo é ficar sem as correções da QIDI lançadas depois da 1.1.1, sem o app
 2. **[PASSO-A-PASSO.md](PASSO-A-PASSO.md)**: o manual de instalação, em checklist, na ordem certa.
 3. **[docs/13-uso-diario.md](docs/13-uso-diario.md)**: o manual de uso: imprimir, trocar spool, fim de spool, pausas, manutenção.
 
+## Instalador
+
+Depois do downgrade para a 1.1.1, o resto da instalação é feito pelo **`ultima.sh`**, na impressora, como `mks`:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)
+```
+
+Menu com diagnóstico, base do sistema, AIO do superuser (baixado da fonte original), patches, RFID, Spoolman, reaplicação depois de atualizações, backup e restauração. Antes de mudar qualquer coisa, ele confere o firmware, o usuário, as permissões e se a impressora está imprimindo, e faz um backup. Sem menu: `./ultima.sh help`. Detalhes: **[docs/14-instalador.md](docs/14-instalador.md)**.
+
+Enquanto o repositório for privado, o `curl` acima não funciona: copie a pasta pelo PC (`scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/`) e rode `~/Ultima-Q2/ultima.sh`.
+
 ## Estado final validado
 
 | Item | Valor |
@@ -64,9 +76,12 @@ O custo é ficar sem as correções da QIDI lançadas depois da 1.1.1, sem o app
 | 10 | Print start: malha e fim de print (patch E, opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
 | 11 | Temperatura só do OrcaSlicer (patch F, opcional) | [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md) |
 | — | Uso no dia a dia e manutenção | [docs/13-uso-diario.md](docs/13-uso-diario.md) |
+| — | O instalador `ultima.sh` | [docs/14-instalador.md](docs/14-instalador.md) |
 | — | Problemas encontrados e soluções | [docs/09-problemas.md](docs/09-problemas.md) |
 
-## Atalhos
+## Atalhos (scripts avulsos, sem o instalador)
+
+O `ultima.sh` chama estes mesmos scripts; eles continuam funcionando sozinhos.
 
 ```bash
 # na impressora (ssh mks@<ip>), depois do AIO instalado e com acesso ao GitHub liberado:
@@ -83,9 +98,11 @@ sudo systemctl restart klipper
 ## Conteúdo do repositório
 
 ```
-docs/        guias (PT-BR): 00 por que a 1.1.1, 01–12 instalação, 13 uso no dia a dia
-scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, check.sh
-rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg
+ultima.sh    o instalador (menu e comandos)
+install.sh   bootstrap: baixa o Ultima-Q2 em ~/Ultima-Q2 e abre o ultima.sh
+docs/        guias (PT-BR): 00 por que a 1.1.1, 01–12 instalação, 13 uso no dia a dia, 14 instalador
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, spoolman_config.py, check.sh
+rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg, rfid_config.py
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
 orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
@@ -108,4 +125,6 @@ orca/        preset de impressora do OrcaSlicer
 
 ## Licença
 
-GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, de onde vem parte do código e o catálogo em `rfid/`.
+GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, de onde vem parte do código e o catálogo em `rfid/`. O Ultima-Q2 distribui só o próprio código; o que é de terceiros é baixado da fonte original na instalação. Licença de cada componente, o que foi portado e de onde: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Projeto independente: não é feito, endossado nem suportado pela QIDI nem pelos autores dos projetos citados.

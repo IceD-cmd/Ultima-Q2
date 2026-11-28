@@ -75,7 +75,11 @@ Mais casos: [09-problemas.md](09-problemas.md).
 
 ## Manutenção
 
-Rode `~/Ultima-Q2/scripts/check.sh` (SSH) depois de qualquer mudança: patches, RFID, serviços, Spoolman e o mapa de gates.
+Rode `~/Ultima-Q2/ultima.sh status` (SSH) depois de qualquer mudança: módulos, serviços, Spoolman e o mapa de gates.
+
+**Com o instalador**, depois de qualquer item da tabela abaixo: `~/Ultima-Q2/ultima.sh reapply`. Ele sabe o que você instalou (o `status` marca com `*`) e reinstala só isso, com backup antes. Para atualizar o próprio Ultima-Q2: `ultima.sh update`.
+
+Sem o instalador, à mão:
 
 | Depois de… | Reaplique |
 | --- | --- |
@@ -86,5 +90,7 @@ Rode `~/Ultima-Q2/scripts/check.sh` (SSH) depois de qualquer mudança: patches, 
 | atualizar o firmware da QIDI | não faça; ver [00-por-que-1.1.1.md](00-por-que-1.1.1.md) |
 
 Patch em Python (A, B, C, D, F, RFID) → `sudo systemctl restart klipper`. Só config (E, `bb_rfid.cfg`, `mmu_parameters.cfg`) → `FIRMWARE_RESTART` basta.
+
+Backups: o instalador guarda os 10 mais recentes em `~/ultima-backups` e restaura com `ultima.sh restore`.
 
 Limpeza ocasional (SSH, em `~/printer_data/config`): o `SAVE_CONFIG_QD` cria um `printer-AAAAMMDD_HHMMSS.cfg` por print. Para manter só os 3 mais recentes: `ls -1t printer-2026*.cfg | tail -n +4 | xargs -r rm` (confira antes com `ls -1t printer-2026*.cfg`).

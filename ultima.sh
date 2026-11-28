@@ -1,0 +1,775 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  Ultima-Q2 - instalador para a QIDI Q2 (firmware 1.1.1, layout legacy_mks)
+#
+#  Distribui só o código deste repositório. Tudo o que é de terceiros (o AIO
+#  do Qidi-Q2-superuser, e por ele o Happy Hare/BunnyBox, a HelixScreen etc.)
+#  é baixado da fonte original na hora da instalação.
+#
+#  Uso:  ./ultima.sh                 menu
+#        ./ultima.sh help            todos os comandos
+#
+#  Licença: GPL-3.0-only (ver LICENSE). Créditos: README.md, THIRD_PARTY_NOTICES.md
+# =============================================================================
+set -Eeuo pipefail
+shopt -s nullglob
+
+ULTIMA_VERSION="1.0.0"
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
+CFG_DIR="$HOME/printer_data/config"
+HH_DIR="$HOME/Happy-Hare/extras/mmu"
+KL_DIR="$HOME/klipper/klippy/extras"
+STATE_DIR="$HOME/.ultima-q2"
+STATE_FILE="$STATE_DIR/modules"
+BACKUP_DIR="$HOME/ultima-backups"
+LOG_DIR="$BACKUP_DIR/logs"
+MOONRAKER="${ULTIMA_MOONRAKER:-http://127.0.0.1:7125}"
+EXPECT_USER="${ULTIMA_EXPECT_USER:-mks}"
+ISO_FILE="${ULTIMA_ISO_FILE:-$HOME/iso_version.txt}"
+QIDI_HOME="${ULTIMA_QIDI_HOME:-/home/qidi}"
+SUDO="${ULTIMA_SUDO:-sudo}"
+KEEP_BACKUPS=10
+
+AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
+AIO_REF="${AIO_REPO_REF:-main}"
+
+MODULES=(core rfid runout printstart orcatemp)
+RECOMMENDED=(core printstart orcatemp)
+
+# --- estado da execução --------------------------------------------------------
+ASSUME_YES=0
+NO_RESTART=0
+NEED_KLIPPER=0
+NEED_FIRMWARE=0
+NEED_MOONRAKER=0
+CHANGED=0
+LOG=""
+STAMP="$(date +%Y%m%d-%H%M%S)"
+
+# --- saída ---------------------------------------------------------------------
+if [ -t 1 ]; then
+    C_R=$'\e[31m'; C_G=$'\e[32m'; C_Y=$'\e[33m'; C_B=$'\e[34m'; C_C=$'\e[36m'
+    C_BOLD=$'\e[1m'; C_DIM=$'\e[2m'; C_0=$'\e[0m'
+else
+    C_R=""; C_G=""; C_Y=""; C_B=""; C_C=""; C_BOLD=""; C_DIM=""; C_0=""
+fi
+
+_log() { [ -n "$LOG" ] && printf '%s\n' "$*" | sed 's/\x1b\[[0-9;]*m//g' >> "$LOG" || true; }
+say()   { printf '%s\n' "$*"; _log "$*"; }
+info()  { say "${C_C}::${C_0} $*"; }
+ok()    { say "  ${C_G}[ok]${C_0} $*"; }
+warn()  { say "  ${C_Y}[!!]${C_0} $*"; }
+bad()   { say "  ${C_R}[xx]${C_0} $*"; }
+dim()   { say "  ${C_DIM}$*${C_0}"; }
+step()  { say ""; say "${C_BOLD}${C_B}==> $*${C_0}"; }
+die()   { say "${C_R}${C_BOLD}ERRO:${C_0} $*"; [ -n "$LOG" ] && say "Log: $LOG"; exit 1; }
+
+on_error() {
+    local code=$? line=$1
+    say "${C_R}${C_BOLD}Falha inesperada (linha $line, código $code).${C_0} Nada mais foi feito depois deste ponto."
+    [ -n "$LOG" ] && say "Log: $LOG"
+    exit "$code"
+}
+trap 'on_error $LINENO' ERR
+
+# Pergunta sim/não. $1 = texto, $2 = padrão (s|n). Com --yes, responde o padrão "s".
+ask() {
+    local q=$1 def=${2:-s} ans
+    if [ "$ASSUME_YES" -eq 1 ]; then _log "$q -> sim (--yes)"; return 0; fi
+    if [ ! -t 0 ]; then [ "$def" = s ]; return; fi
+    local hint="[S/n]"; [ "$def" = n ] && hint="[s/N]"
+    read -r -p "$(printf '%s %s ' "$q" "$hint")" ans || ans=""
+    ans=${ans:-$def}
+    _log "$q -> $ans"
+    [[ "$ans" =~ ^[sSyY] ]]
+}
+
+pause() { [ -t 0 ] && [ "$ASSUME_YES" -eq 0 ] && read -r -p "Enter para continuar..." _ || true; }
+
+# Roda um comando mostrando e registrando a saída ao vivo; devolve o código dele.
+run() {
+    _log "\$ $*"
+    local rcf rc
+    rcf=$(mktemp)
+    { "$@" && echo 0 > "$rcf" || echo $? > "$rcf"; } 2>&1 | while IFS= read -r l; do say "     $l"; done
+    rc=$(cat "$rcf" 2>/dev/null || echo 1); rm -f "$rcf"
+    return "${rc:-1}"
+}
+
+# Arquivos de backup deste instalador, do mais recente para o mais antigo (nada se não houver)
+list_backups() {
+    local all=("$BACKUP_DIR"/backup-*.tar.gz)
+    [ "${#all[@]}" -gt 0 ] || return 0
+    ls -1t -- "${all[@]}"
+}
+
+start_log() {
+    mkdir -p "$LOG_DIR"
+    LOG="$LOG_DIR/ultima-$STAMP.log"
+    : > "$LOG"
+    _log "Ultima-Q2 $ULTIMA_VERSION - $(date) - $*"
+}
+
+# --- consultas à impressora ------------------------------------------------------
+mr_py() { # $1 caminho da API, $2 expressão python sobre d (JSON)
+    local out
+    out=$(curl -s -m 3 "$MOONRAKER$1" 2>/dev/null) || return 1
+    [ -n "$out" ] || return 1
+    printf '%s' "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); print($2)" 2>/dev/null
+}
+klipper_state() { mr_py /printer/info 'd["result"]["state"]' || echo "sem resposta"; }
+print_state()   { mr_py "/printer/objects/query?print_stats" 'd["result"]["status"]["print_stats"]["state"]' || echo "desconhecido"; }
+is_busy()       { case "$(print_state)" in printing|paused) return 0;; *) return 1;; esac; }
+
+layout() {
+    if [ -d "$QIDI_HOME" ] || systemctl cat qidi-client.service >/dev/null 2>&1; then echo qidi
+    elif [ -d "$CFG_DIR" ]; then echo legacy_mks
+    else echo unknown; fi
+}
+hh_version() { grep -m1 -oE 'VERSION = [0-9.]+' "$HH_DIR/mmu.py" 2>/dev/null | awk '{print $3}' || true; }
+fw_is_111()  { grep -q 'System_1.1.1' "$ISO_FILE" 2>/dev/null; }
+
+# --- módulos ---------------------------------------------------------------------
+mod_title() {
+    case $1 in
+        core)       echo "Patches A, B, C (obrigatórios): MMU_SENSORS, lane_data, virtual_sdcard" ;;
+        rfid)       echo "RFID na QIDI Box (bb_rfid)" ;;
+        runout)     echo "Patch D: fim de spool imprime a sobra do tubo" ;;
+        printstart) echo "Patch E: print start (malha adaptive/saved/full, leave-in-head)" ;;
+        orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
+    esac
+}
+mod_doc() {
+    case $1 in
+        core) echo docs/04-patches.md ;; rfid) echo docs/08-rfid.md ;; runout) echo docs/10-runout.md ;;
+        printstart) echo docs/11-print-start.md ;; orcatemp) echo docs/12-temperatura-orca.md ;;
+    esac
+}
+# 0 = instalado, 1 = não instalado, 2 = parcial
+mod_state() {
+    local n=0 t=0
+    case $1 in
+        core)
+            t=3
+            grep -q 'self\.get_all_sensors(inactive=True)' "$HH_DIR/mmu_sensor_manager.py" 2>/dev/null && n=$((n+1))
+            grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
+            grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_sdcard.py" 2>/dev/null && n=$((n+1)) ;;
+        rfid)
+            t=2
+            [ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ] && n=$((n+1))
+            grep -q '^\[include bb_rfid.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1)) ;;
+        runout)
+            t=3
+            grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
+            grep -q '^\[include mmu/addons/runout_remains.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1))
+            grep -qE '^runout_use_remaining\s*:' "$CFG_DIR/mmu/base/mmu_parameters.cfg" 2>/dev/null && n=$((n+1)) ;;
+        printstart)
+            t=2
+            grep -q '^\[include ultima_print_start.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1))
+            [ -f "$CFG_DIR/ultima_print_start.cfg" ] && n=$((n+1)) ;;
+        orcatemp)
+            t=2
+            grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
+            grep -qE '^default_extruder_temp\s*:\s*215\b' "$CFG_DIR/mmu/base/mmu_parameters.cfg" 2>/dev/null && n=$((n+1)) ;;
+    esac
+    if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
+}
+mod_state_label() {
+    local rc=0; mod_state "$1" || rc=$?
+    case $rc in 0) printf '%s' "${C_G}instalado${C_0}";; 1) printf '%s' "${C_DIM}não instalado${C_0}";; *) printf '%s' "${C_Y}parcial${C_0}";; esac
+}
+# Lista do que o usuário escolheu instalar (sobrevive a atualizações que apagam os patches)
+state_has() { grep -qx "$1" "$STATE_FILE" 2>/dev/null; }
+state_add() { mkdir -p "$STATE_DIR"; state_has "$1" || echo "$1" >> "$STATE_FILE"; }
+state_del() {
+    if [ -f "$STATE_FILE" ]; then
+        grep -vx "$1" "$STATE_FILE" > "$STATE_FILE.tmp" || true
+        mv "$STATE_FILE.tmp" "$STATE_FILE"
+    fi
+    return 0
+}
+
+valid_module() { local m; for m in "${MODULES[@]}"; do [ "$m" = "$1" ] && return 0; done; return 1; }
+
+# --- pré-requisitos -----------------------------------------------------------------
+# Para qualquer comando que muda a impressora.
+require_safe() {
+    [ "$(id -u)" -ne 0 ] || die "não rode como root nem com sudo: rode como '$EXPECT_USER' (o script pede o sudo quando precisa)."
+    [ "$(id -un)" = "$EXPECT_USER" ] || die "rode como o usuário '$EXPECT_USER' (agora: $(id -un))."
+    case $(layout) in
+        qidi) die "firmware com layout 'qidi' (1.1.2 ou mais novo). O Ultima-Q2 é só para a 1.1.1: ver docs/00-por-que-1.1.1.md e docs/01-downgrade-linux.md." ;;
+        unknown) die "não achei $CFG_DIR: isto não parece uma QIDI Q2 com firmware 1.1.1." ;;
+    esac
+    fw_is_111 || warn "não confirmei a 1.1.1 em $ISO_FILE (sigo, mas confira na tela: Configurações → Sistema)."
+    if is_busy; then die "a impressora está $(print_state). Espere terminar (ou cancele) antes de mudar qualquer coisa."; fi
+    command -v python3 >/dev/null || die "python3 não encontrado."
+}
+require_hh() {
+    [ -f "$HH_DIR/mmu.py" ] || die "Happy Hare não encontrado em $HH_DIR. Instale o AIO primeiro (opção 'aio' / docs/03-superuser-aio.md)."
+    [ "$(hh_version)" = "3.42" ] || die "Happy Hare $(hh_version) em $HH_DIR; os patches foram feitos para o 3.42 (fork BunnyBox do AIO RC3.04)."
+}
+
+# --- backup ---------------------------------------------------------------------------
+do_backup() {
+    local why=${1:-manual} f
+    mkdir -p "$BACKUP_DIR"
+    f="$BACKUP_DIR/backup-$STAMP-$why.tar.gz"
+    [ -f "$f" ] && { dim "backup desta execução já existe: $f"; return 0; }
+    local items=()
+    for p in printer_data/config Happy-Hare/extras/mmu klipper/klippy/extras/virtual_sdcard.py \
+             klipper/klippy/extras/bb_rfid.py klipper/klippy/extras/bb_rfid_formats.py .ultima-q2; do
+        [ -e "$HOME/$p" ] && items+=("$p")
+    done
+    [ "${#items[@]}" -gt 0 ] || { warn "nada para copiar no backup"; return 0; }
+    tar -czf "$f" -C "$HOME" --exclude='printer_data/config/printer-2*.cfg' --exclude="*.bak" --exclude="__pycache__" "${items[@]}" 2>/dev/null \
+        || die "o backup falhou ($f); nada foi alterado."
+    ok "backup: $f ($(du -h "$f" | cut -f1))"
+    # mantém só os $KEEP_BACKUPS mais recentes criados por este instalador (backup-*.tar.gz em $BACKUP_DIR)
+    local list o; mapfile -t list < <(list_backups)
+    if [ "${#list[@]}" -gt "$KEEP_BACKUPS" ]; then
+        for o in "${list[@]:$KEEP_BACKUPS}"; do
+            case $o in "$BACKUP_DIR"/backup-*.tar.gz) rm -f -- "$o"; dim "backup antigo removido: $(basename "$o")" ;; esac
+        done
+    fi
+}
+
+cmd_restore() {
+    require_safe
+    local f=${1:-}
+    if [ -z "$f" ]; then
+        local list; mapfile -t list < <(list_backups)
+        [ "${#list[@]}" -gt 0 ] || die "nenhum backup em $BACKUP_DIR."
+        step "Backups disponíveis (mais recente primeiro)"
+        local i=1
+        for b in "${list[@]}"; do say "  $i) $(basename "$b")  $(du -h "$b" | cut -f1)"; i=$((i+1)); done
+        [ -t 0 ] || die "passe o arquivo: ultima.sh restore <arquivo>"
+        local n; read -r -p "Número do backup (Enter cancela): " n
+        [[ "$n" =~ ^[0-9]+$ ]] && [ "$n" -ge 1 ] && [ "$n" -le "${#list[@]}" ] || { info "cancelado"; return 0; }
+        f=${list[$((n-1))]}
+    fi
+    [ -f "$f" ] || die "não achei $f"
+    step "Restaurar $(basename "$f")"
+    say "Isto sobrescreve as configs, o código do Happy Hare (extras/mmu) e os arquivos do Klipper que estão no backup."
+    ask "Restaurar?" n || { info "cancelado"; return 0; }
+    STAMP="$(date +%Y%m%d-%H%M%S)"
+    do_backup pre-restore
+    tar -xzf "$f" -C "$HOME" || die "a restauração falhou no meio; o backup de agora está em $BACKUP_DIR."
+    ok "restaurado"
+    NEED_KLIPPER=1; NEED_MOONRAKER=1; CHANGED=1
+}
+
+# --- instalação / remoção de módulos ------------------------------------------------------
+install_module() {
+    local m=$1 rc=0
+    step "Instalar: $(mod_title "$m")"
+    case $m in
+        core)
+            require_hh
+            run bash "$REPO_DIR/scripts/apply_patches.sh" || rc=$?
+            NEED_KLIPPER=1 ;;
+        rfid)
+            require_hh
+            run bash "$REPO_DIR/scripts/install_rfid.sh" || rc=$?
+            if [ "$rc" -eq 0 ]; then
+                if url=$(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null); then
+                    run python3 "$REPO_DIR/rfid/rfid_config.py" set-spoolman "$url" || rc=$?
+                elif grep -q '<IP_DO_SPOOLMAN>' "$CFG_DIR/bb_rfid.cfg" 2>/dev/null; then
+                    warn "Spoolman não configurado no moonraker.conf: rode 'ultima.sh spoolman http://<IP>:7912' e depois 'ultima.sh install rfid' de novo."
+                fi
+            fi
+            NEED_KLIPPER=1 ;;
+        runout)
+            require_hh
+            run bash "$REPO_DIR/scripts/install_runout.sh" || rc=$?
+            NEED_KLIPPER=1 ;;
+        printstart)
+            [ -f "$CFG_DIR/gcode_macro.cfg" ] || die "não achei $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
+            run bash "$REPO_DIR/scripts/install_printstart.sh" || rc=$?
+            NEED_FIRMWARE=1 ;;
+        orcatemp)
+            require_hh
+            run bash "$REPO_DIR/scripts/install_orcatemp.sh" || rc=$?
+            NEED_KLIPPER=1 ;;
+    esac
+    CHANGED=1
+    local st=0; mod_state "$m" || st=$?
+    if [ "$rc" -eq 0 ] && [ "$st" -eq 0 ]; then
+        state_add "$m"; ok "$(mod_title "$m"): instalado"
+        return 0
+    fi
+    bad "$(mod_title "$m"): não ficou completo (código $rc). Veja as mensagens acima e $(mod_doc "$m")."
+    return 1
+}
+
+revert_module() {
+    local m=$1 rc=0
+    step "Remover: $(mod_title "$m")"
+    case $m in
+        core)
+            warn "os patches A, B e C não têm remoção: sem eles o MMU_SENSORS derruba o Klipper e o Orca não imprime."
+            dim "Para voltar ao código original: reinstale o AIO, ou use 'ultima.sh restore'."
+            return 1 ;;
+        rfid)
+            mkdir -p "$BACKUP_DIR"
+            run python3 "$REPO_DIR/rfid/rfid_config.py" revert "$BACKUP_DIR/rfid-removido-$STAMP" || rc=$?
+            NEED_KLIPPER=1 ;;
+        runout)
+            run python3 "$REPO_DIR/runout/install_runout.py" --revert || rc=$?
+            NEED_KLIPPER=1 ;;
+        printstart)
+            run bash "$REPO_DIR/scripts/install_printstart.sh" --revert || rc=$?
+            NEED_FIRMWARE=1 ;;
+        orcatemp)
+            run bash "$REPO_DIR/scripts/install_orcatemp.sh" --revert || rc=$?
+            NEED_KLIPPER=1 ;;
+    esac
+    CHANGED=1
+    local st=0; mod_state "$m" || st=$?
+    if [ "$rc" -eq 0 ] && [ "$st" -eq 1 ]; then
+        state_del "$m"; ok "$(mod_title "$m"): removido"
+        return 0
+    fi
+    bad "remoção incompleta (código $rc). Veja as mensagens acima; 'ultima.sh restore' volta um backup inteiro."
+    return 1
+}
+
+# Transforma "recommended"/"all" em nomes, na ordem canônica, sem repetir. Preenche SELECTED.
+SELECTED=()
+select_modules() {
+    local out=() a
+    SELECTED=()
+    for a in "$@"; do
+        case $a in
+            recommended|recomendado) out+=("${RECOMMENDED[@]}") ;;
+            all|tudo) out+=("${MODULES[@]}") ;;
+            *) valid_module "$a" || die "módulo desconhecido: '$a' (use: ${MODULES[*]}, recommended, all)"; out+=("$a") ;;
+        esac
+    done
+    # sem repetição, na ordem canônica
+    local m
+    for m in "${MODULES[@]}"; do
+        for a in "${out[@]}"; do
+            if [ "$a" = "$m" ]; then SELECTED+=("$m"); break; fi
+        done
+    done
+    return 0
+}
+
+# Pré-requisitos de todos os módulos escolhidos, antes de mexer em qualquer coisa
+preflight_modules() {
+    local m f bad_files=()
+    local targets=("$CFG_DIR/printer.cfg" "$CFG_DIR")
+    for m in "$@"; do
+        case $m in
+            core) targets+=("$HH_DIR/mmu.py" "$HH_DIR/mmu_sensor_manager.py" "$KL_DIR/virtual_sdcard.py") ;;
+            rfid) targets+=("$KL_DIR") ;;
+            runout) targets+=("$HH_DIR/mmu.py" "$CFG_DIR/mmu/base/mmu_parameters.cfg" "$CFG_DIR/mmu") ;;
+            printstart) targets+=("$CFG_DIR/gcode_macro.cfg") ;;
+            orcatemp) targets+=("$HH_DIR/mmu.py" "$HH_DIR" "$CFG_DIR/mmu/base/mmu_parameters.cfg") ;;
+        esac
+    done
+    for f in "${targets[@]}"; do
+        [ -e "$f" ] && [ ! -w "$f" ] && bad_files+=("$f")
+    done
+    if [ "${#bad_files[@]}" -gt 0 ]; then
+        for f in "${bad_files[@]}"; do bad "sem permissão de escrita: $f ($(stat -c '%U:%G %a' "$f"))"; done
+        die "corrija o dono/permissão (ex.: sudo chown $EXPECT_USER:$EXPECT_USER <arquivo>) e rode de novo. Nada foi alterado."
+    fi
+    for m in "$@"; do
+        case $m in
+            core|rfid|runout|orcatemp) require_hh ;;
+            printstart)
+                if ! grep -qs '^\[gcode_macro G29\]' "$CFG_DIR/gcode_macro.cfg"; then
+                    die "não achei o [gcode_macro G29] do AIO em $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
+                fi ;;
+        esac
+    done
+}
+
+cmd_install() {
+    [ "$#" -gt 0 ] || die "diga o que instalar: ${MODULES[*]}, recommended ou all"
+    select_modules "$@"; local mods=("${SELECTED[@]}")
+    require_safe
+    preflight_modules "${mods[@]}"
+    step "Plano"
+    local m; for m in "${mods[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
+    ask "Continuar?" s || { info "cancelado"; return 0; }
+    do_backup install
+    local fails=0
+    for m in "${mods[@]}"; do install_module "$m" || fails=$((fails+1)); done
+    [ "$fails" -eq 0 ] || warn "$fails módulo(s) com problema."
+}
+
+cmd_revert() {
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp"
+    select_modules "$@"; local mods=("${SELECTED[@]}")
+    require_safe
+    step "Plano"
+    local m; for m in "${mods[@]}"; do say "  - remover $(mod_title "$m")  [$(mod_state_label "$m")]"; done
+    ask "Continuar?" n || { info "cancelado"; return 0; }
+    do_backup revert
+    # remove na ordem inversa da instalação
+    local i
+    for (( i=${#mods[@]}-1; i>=0; i-- )); do revert_module "${mods[$i]}" || true; done
+}
+
+cmd_reapply() {
+    require_safe
+    local mods=() m
+    for m in "${MODULES[@]}"; do
+        local st=0; mod_state "$m" || st=$?
+        if state_has "$m" || [ "$st" -ne 1 ]; then mods+=("$m"); fi
+    done
+    [ "${#mods[@]}" -gt 0 ] || { info "nada instalado para reaplicar. Use 'install'."; return 0; }
+    preflight_modules "${mods[@]}"
+    step "Reaplicar o que estava instalado"
+    for m in "${mods[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
+    ask "Continuar?" s || { info "cancelado"; return 0; }
+    do_backup reapply
+    for m in "${mods[@]}"; do install_module "$m" || true; done
+}
+
+cmd_update() {
+    require_safe
+    step "Atualizar o Ultima-Q2"
+    git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1 \
+        || die "$REPO_DIR não é um clone git (copiado por scp?). Atualize copiando a pasta nova por cima."
+    [ -z "$(git -C "$REPO_DIR" status --porcelain)" ] \
+        || die "há mudanças locais em $REPO_DIR (git status). Guarde ou descarte antes de atualizar."
+    local before; before=$(git -C "$REPO_DIR" rev-parse --short HEAD)
+    run git -C "$REPO_DIR" pull --ff-only || die "git pull falhou (sem acesso ao GitHub? repositório privado?)."
+    local after; after=$(git -C "$REPO_DIR" rev-parse --short HEAD)
+    if [ "$before" = "$after" ]; then ok "já está na versão mais recente ($after)"; return 0; fi
+    ok "atualizado: $before -> $after"
+    dim "o instalador mudou: rodando a versão nova para reaplicar"
+    exec "$REPO_DIR/ultima.sh" reapply "$([ "$ASSUME_YES" -eq 1 ] && echo --yes || echo --)"
+}
+
+# --- base do sistema -----------------------------------------------------------------------
+cmd_base() {
+    require_safe
+    step "Base do sistema (docs/02-base.md)"
+    say "  - /etc/apt/sources.list para deb.debian.org (o espelho da QIDI dá 404; Debian 11 fora de suporte)"
+    say "  - bloqueio da nuvem/OTA da QIDI no /etc/hosts"
+    ask "Continuar? (vai pedir a senha do sudo)" s || { info "cancelado"; return 0; }
+    local src=/etc/apt/sources.list tmp
+    if grep -qE '^deb http://(deb|archive)\.debian\.org/debian bullseye main' "$src" 2>/dev/null; then
+        ok "sources.list já usa o Debian oficial"
+    else
+        tmp=$(mktemp)
+        cat > "$tmp" <<'EOF'
+deb http://deb.debian.org/debian bullseye main contrib non-free
+deb http://deb.debian.org/debian bullseye-updates main contrib non-free
+# deb http://security.debian.org/debian-security bullseye-security main contrib non-free
+EOF
+        $SUDO cp -p "$src" "$src.ultima-$STAMP.bak"
+        $SUDO cp "$tmp" "$src"; rm -f "$tmp"
+        ok "sources.list trocado (backup $src.ultima-$STAMP.bak)"
+    fi
+    if run $SUDO apt-get update; then ok "apt update"; else
+        warn "apt update falhou; se for 404 no deb.debian.org, o bullseye foi para o archive.debian.org (docs/02-base.md)."
+    fi
+    if command -v git >/dev/null; then ok "git presente"; else run $SUDO apt-get install -y git && ok "git instalado"; fi
+    local h=/etc/hosts added=0
+    for host in api.qidi3dprinter.com download_aws.qidi3dprinter.com us-mqtt.qidimaker.com; do
+        if grep -qE "^[0-9.]+[[:space:]]+$host\b" "$h"; then continue; fi
+        [ "$added" -eq 0 ] && $SUDO cp -p "$h" "$h.ultima-$STAMP.bak"
+        echo "0.0.0.0 $host" | $SUDO tee -a "$h" >/dev/null
+        added=1
+    done
+    if [ "$added" -eq 1 ]; then ok "nuvem da QIDI bloqueada no /etc/hosts (backup $h.ultima-$STAMP.bak)"; else ok "nuvem da QIDI já bloqueada"; fi
+    CHANGED=1
+}
+
+# --- AIO do superuser (baixado da fonte original) ------------------------------------------
+cmd_aio() {
+    require_safe
+    step "AIO do Qidi-Q2-superuser (BunnyBox + HelixScreen + Mainsail)"
+    say "Baixado agora de: $AIO_URL_BASE/$AIO_REF/Q2/aio_menu.sh"
+    say "(projeto de Camden Winder, GPLv3: https://github.com/Camden-Winder/Qidi-Q2-superuser)"
+    say ""
+    say "${C_BOLD}Antes:${C_0} tire o filamento da box e do hotend (docs/03-superuser-aio.md)."
+    say "${C_BOLD}No menu do AIO, nesta ordem:${C_0}"
+    say "   1  Install BunnyBox & HelixScreen"
+    say "   7  Mainsail (no prompt do ustreamer o autor respondeu N)"
+    say "   9  Health Check"
+    say "   0  sair - e volte aqui para os patches"
+    ask "Baixar e abrir o AIO?" s || { info "cancelado"; return 0; }
+    local f; f=$(mktemp /tmp/aio_menu.XXXXXX.sh)
+    curl -fsSL "$AIO_URL_BASE/$AIO_REF/Q2/aio_menu.sh" -o "$f" || die "não consegui baixar o AIO (internet / GitHub liberado no roteador?)."
+    head -1 "$f" | grep -q '^#!' || die "o arquivo baixado não parece um script; nada foi executado."
+    dim "sha256 $(sha256sum "$f" | cut -c1-16)…  versão $(grep -m1 -oE "AIO_VERSION='[^']+'" "$f" || echo '?')"
+    _log "abrindo o AIO ($f)"
+    AIO_REPO_REF="$AIO_REF" bash "$f" || warn "o AIO terminou com código $? (veja a tela dele)."
+    rm -f "$f"
+    step "Depois do AIO"
+    cmd_doctor_quiet
+    say ""
+    say "Próximo passo: ${C_BOLD}./ultima.sh install recommended${C_0} (patches obrigatórios + E + F)"
+    NEED_FIRMWARE=1; CHANGED=1
+}
+
+cmd_aio_fix() {
+    require_safe
+    step "Desfazer prefixos '## AIO_DISABLED: ' (bug do Revert do AIO RC3.04)"
+    local files=() f
+    for f in "$CFG_DIR/box1.cfg" "$CFG_DIR/KAMP_Settings.cfg"; do
+        [ -f "$f" ] && grep -q '^## AIO_DISABLED: ' "$f" && files+=("$f")
+    done
+    [ "${#files[@]}" -gt 0 ] || { ok "nenhum prefixo encontrado"; return 0; }
+    for f in "${files[@]}"; do say "  - $f ($(grep -c '^## AIO_DISABLED: ' "$f") linha(s))"; done
+    ask "Remover os prefixos?" s || return 0
+    for f in "${files[@]}"; do cp -p "$f" "$f.aio_disabled.bak"; sed -i 's/^## AIO_DISABLED: //' "$f"; ok "$f"; done
+    NEED_FIRMWARE=1; CHANGED=1
+}
+
+cmd_spoolman() {
+    local url=${1:-}
+    require_safe
+    if [ -z "$url" ]; then
+        [ -t 0 ] || die "uso: ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912"
+        url=$(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null || true)
+        read -r -p "URL do Spoolman [${url:-http://<IP>:7912}]: " u; url=${u:-$url}
+    fi
+    [ -n "$url" ] || die "sem URL."
+    url=${url%/}
+    [[ "$url" =~ ^https?://[^[:space:]/]+(:[0-9]+)?$ ]] || die "endereço inválido: '$url' (esperado: http://<IP_DO_SPOOLMAN>:7912). Nada foi alterado."
+    step "Spoolman: $url"
+    if curl -s -m 4 "$url/api/v1/health" >/dev/null 2>&1; then ok "Spoolman responde"; else warn "o Spoolman não respondeu em $url/api/v1/health (sigo; confira o endereço)."; fi
+    do_backup spoolman
+    run python3 "$REPO_DIR/scripts/spoolman_config.py" "$url" || die "falhou; nada além do que aparece acima foi alterado."
+    # endereço escolhido explicitamente: o RFID passa a usar o mesmo
+    if [ -f "$CFG_DIR/bb_rfid.cfg" ]; then run python3 "$REPO_DIR/rfid/rfid_config.py" set-spoolman "$url" --force || true; fi
+    NEED_MOONRAKER=1; NEED_KLIPPER=1; CHANGED=1
+}
+
+# --- diagnóstico ---------------------------------------------------------------------------------
+cmd_doctor() {
+    step "Diagnóstico (somente leitura)"
+    local u; u=$(id -un)
+    if [ "$(id -u)" -eq 0 ]; then bad "rodando como root: rode como '$EXPECT_USER'"; elif [ "$u" = "$EXPECT_USER" ]; then ok "usuário $u"; else bad "usuário $u (esperado: $EXPECT_USER)"; fi
+    case $(layout) in
+        legacy_mks) ok "layout legacy_mks (firmware 1.1.1)" ;;
+        qidi) bad "layout 'qidi' (firmware 1.1.2+): fora do escopo; ver docs/00-por-que-1.1.1.md" ;;
+        *) bad "não achei $CFG_DIR" ;;
+    esac
+    if fw_is_111; then ok "1.1.1 registrada em $(basename "$ISO_FILE")"; else warn "1.1.1 não encontrada em $ISO_FILE (confira na tela)"; fi
+    cmd_doctor_quiet
+    local free; free=$(df -Pm "$HOME" | awk 'NR==2{print $4}')
+    if [ "${free:-0}" -ge 200 ]; then ok "espaço livre: ${free} MB"; else warn "pouco espaço livre: ${free} MB"; fi
+    if curl -s -m 4 -o /dev/null https://raw.githubusercontent.com 2>/dev/null; then ok "acesso ao GitHub (para 'aio' e 'update')"; else warn "sem acesso ao GitHub: 'aio' e 'update' não vão funcionar (libere no roteador enquanto instala)"; fi
+    if git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1; then
+        ok "Ultima-Q2 $ULTIMA_VERSION em $REPO_DIR ($(git -C "$REPO_DIR" rev-parse --short HEAD))"
+    else
+        ok "Ultima-Q2 $ULTIMA_VERSION em $REPO_DIR (cópia sem git)"
+    fi
+}
+cmd_doctor_quiet() {
+    local ks ps; ks=$(klipper_state); ps=$(print_state)
+    if [ "$ks" = ready ]; then ok "Klipper: ready"; else warn "Klipper: $ks"; fi
+    case $ps in printing|paused) warn "impressora: $ps (nada será alterado enquanto isso)";; *) ok "impressora: $ps";; esac
+    if [ -f "$HH_DIR/mmu.py" ]; then
+        if [ "$(hh_version)" = "3.42" ]; then ok "Happy Hare 3.42 (BunnyBox)"; else warn "Happy Hare $(hh_version): os patches são para o 3.42"; fi
+    else
+        warn "Happy Hare não instalado (rode 'aio')"
+    fi
+    local p="$CFG_DIR/mmu/base/mmu_parameters.cfg"
+    if [ -f "$p" ]; then
+        if grep -qE '^gate_homing_endstop\s*:\s*mmu_gate' "$p"; then ok "gate_homing_endstop: mmu_gate"; else warn "gate_homing_endstop não é mmu_gate (docs/03-superuser-aio.md)"; fi
+        local ss; ss=$(grep -m1 -oE '^spoolman_support\s*:\s*\w+' "$p" | awk -F: '{gsub(/ /,"",$2);print $2}')
+        if [ "$ss" = push ]; then ok "spoolman_support: push"; else warn "spoolman_support: ${ss:-?} (use 'spoolman <URL>')"; fi
+    fi
+    if grep -qs '^## AIO_DISABLED: ' "$CFG_DIR/box1.cfg" "$CFG_DIR/KAMP_Settings.cfg"; then warn "há linhas '## AIO_DISABLED: ' (rode 'aio-fix')"; fi
+    if grep -qs '^\[update_manager happy-hare\]' "$CFG_DIR/moonraker.conf"; then
+        warn "o Fluidd/Mainsail oferece atualizar o Happy Hare: NÃO atualize (troca o fork BunnyBox e apaga os patches)"
+    fi
+}
+
+# --- status ------------------------------------------------------------------------------------------
+cmd_status() {
+    step "Ultima-Q2 $ULTIMA_VERSION"
+    say "  Klipper: $(klipper_state)   Impressora: $(print_state)   Happy Hare: $(hh_version || true)"
+    step "Módulos"
+    local m mark
+    for m in "${MODULES[@]}"; do
+        mark=" "; state_has "$m" && mark="*"
+        printf -v line '  %-11s %s %-24s %s' "$m" "$mark" "$(mod_state_label "$m")" "$(mod_title "$m")"
+        say "$line"
+    done
+    dim "* = escolhido por você (é o que 'reapply' reinstala depois de uma atualização)"
+    local s; s=$(grep -E '^ultima_(mesh|unload)|^mmu_ultima_orca_gate_temp' "$CFG_DIR/saved_variables.cfg" 2>/dev/null | tr '\n' ' ' || true)
+    [ -n "$s" ] && dim "opções gravadas: $s"
+    step "Serviços e gates"
+    bash "$REPO_DIR/scripts/check.sh" 2>/dev/null | sed -n '/^Services/,$p' | tail -n +2 | while IFS= read -r l; do say "$l"; done || true
+}
+
+# --- reinício --------------------------------------------------------------------------------------
+wait_ready() {
+    local i
+    for i in $(seq 1 45); do
+        [ "$(klipper_state)" = ready ] && { ok "Klipper: ready"; return 0; }
+        sleep 2
+    done
+    warn "o Klipper não ficou 'ready' em 90 s: veja o Fluidd/Mainsail e ~/printer_data/logs/klippy.log"
+    return 1
+}
+
+finish() {
+    [ "$CHANGED" -eq 1 ] || return 0
+    local what=""
+    [ "$NEED_MOONRAKER" -eq 1 ] && what="Moonraker + "
+    if [ "$NEED_KLIPPER" -eq 1 ]; then what="${what}Klipper (serviço)"
+    elif [ "$NEED_FIRMWARE" -eq 1 ]; then what="${what}Klipper (FIRMWARE_RESTART)"
+    else what=${what% + }; fi
+    [ -n "$what" ] || return 0
+    step "Reinício necessário: $what"
+    if [ "$NO_RESTART" -eq 1 ]; then dim "--no-restart: reinicie você mesmo."; return 0; fi
+    if is_busy; then warn "a impressora está $(print_state): não vou reiniciar agora."; return 0; fi
+    ask "Reiniciar agora?" s || { dim "reinicie antes de imprimir."; return 0; }
+    if [ "$NEED_MOONRAKER" -eq 1 ]; then run $SUDO systemctl restart moonraker || warn "falhou o restart do Moonraker"; sleep 3; fi
+    if [ "$NEED_KLIPPER" -eq 1 ]; then
+        run $SUDO systemctl restart klipper || { warn "falhou o restart do Klipper"; return 0; }
+    else
+        curl -s -m 5 -X POST "$MOONRAKER/printer/firmware_restart" >/dev/null || warn "falhou o FIRMWARE_RESTART pela API"
+    fi
+    wait_ready || true
+}
+
+# --- menu ------------------------------------------------------------------------------------------------
+modules_menu() {
+    while true; do
+        step "Módulos"
+        local i=1 m
+        for m in "${MODULES[@]}"; do say "  $i) $(mod_title "$m")  [$(mod_state_label "$m")]"; i=$((i+1)); done
+        say "  0) voltar"
+        local n; read -r -p "Número do módulo: " n || return 0
+        [[ "$n" =~ ^[0-9]+$ ]] || continue
+        [ "$n" -eq 0 ] && return 0
+        [ "$n" -le "${#MODULES[@]}" ] || continue
+        m=${MODULES[$((n-1))]}
+        local st=0; mod_state "$m" || st=$?
+        if [ "$st" -eq 0 ]; then cmd_revert "$m"; else cmd_install "$m"; fi
+        finish; NEED_KLIPPER=0; NEED_FIRMWARE=0; NEED_MOONRAKER=0; CHANGED=0
+    done
+}
+
+menu() {
+    while true; do
+        say ""
+        say "${C_BOLD}Ultima-Q2 $ULTIMA_VERSION${C_0} - QIDI Q2 (1.1.1)    Klipper: $(klipper_state)    Impressora: $(print_state)"
+        say "  1) Diagnóstico                       6) Configurar o Spoolman"
+        say "  2) Base do sistema (apt + nuvem)      7) Reaplicar o que estava instalado"
+        say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 e reaplicar"
+        say "  4) Instalar o recomendado (A-C, E, F) 9) Backup agora / restaurar"
+        say "  5) Instalar ou remover módulos        s) Status    0) Sair"
+        local c; read -r -p "> " c || exit 0
+        case $c in
+            1) cmd_doctor ;;
+            2) cmd_base ;;
+            3) cmd_aio ;;
+            4) cmd_install recommended ;;
+            5) modules_menu ;;
+            6) cmd_spoolman ;;
+            7) cmd_reapply ;;
+            8) cmd_update ;;
+            9) if ask "Restaurar um backup? (não = só criar um backup agora)" n; then cmd_restore; else require_safe; do_backup manual; fi ;;
+            s|S) cmd_status ;;
+            0|q|Q) exit 0 ;;
+            *) continue ;;
+        esac
+        finish; NEED_KLIPPER=0; NEED_FIRMWARE=0; NEED_MOONRAKER=0; CHANGED=0
+        STAMP="$(date +%Y%m%d-%H%M%S)"
+        pause
+    done
+}
+
+usage() {
+    cat <<EOF
+Ultima-Q2 $ULTIMA_VERSION - instalador para a QIDI Q2 no firmware 1.1.1
+
+Uso: ./ultima.sh [comando] [opções]
+
+  (sem comando)            menu
+  doctor                   diagnóstico, não muda nada
+  status                   módulos, serviços e gates, não muda nada
+  base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
+  aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
+  aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
+  install MÓDULOS          instala: core rfid runout printstart orcatemp | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp
+  reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
+  update                   git pull do Ultima-Q2 + reapply
+  spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
+  backup                   cria um backup agora (~/ultima-backups)
+  restore [ARQUIVO]        restaura um backup
+  version                  versão
+
+Módulos:
+  core        patches A, B, C (obrigatórios)            docs/04-patches.md
+  rfid        leitura RFID na box                       docs/08-rfid.md
+  runout      patch D: imprimir a sobra do tubo         docs/10-runout.md
+  printstart  patch E: print start                      docs/11-print-start.md
+  orcatemp    patch F: temperatura só do OrcaSlicer     docs/12-temperatura-orca.md
+  recommended = core printstart orcatemp     all = todos
+
+Opções:
+  -y, --yes       responde sim às perguntas (vale também para revert e restore: use com cuidado)
+  --no-restart    não reinicia o Klipper/Moonraker no fim
+  --ref BRANCH    branch do AIO (padrão: main)
+
+Antes de qualquer mudança: checa usuário, firmware e se a impressora está imprimindo,
+e faz um backup em ~/ultima-backups (os $KEEP_BACKUPS mais recentes ficam). Log de cada execução em ~/ultima-backups/logs.
+EOF
+}
+
+# --- main -----------------------------------------------------------------------------------------------
+main() {
+    local args=() a
+    while [ "$#" -gt 0 ]; do
+        a=$1; shift
+        case $a in
+            -y|--yes) ASSUME_YES=1 ;;
+            --no-restart) NO_RESTART=1 ;;
+            --ref) [ "$#" -gt 0 ] || die "--ref precisa de um valor"; AIO_REF=$1; shift ;;
+            --) ;;
+            -h|--help) usage; exit 0 ;;
+            *) args+=("$a") ;;
+        esac
+    done
+    set -- "${args[@]+"${args[@]}"}"
+    local cmd=${1:-menu}; [ "$#" -gt 0 ] && shift
+
+    case $cmd in
+        help) usage; exit 0 ;;
+        version) echo "Ultima-Q2 $ULTIMA_VERSION"; exit 0 ;;
+        doctor) cmd_doctor; exit 0 ;;
+        status) cmd_status; exit 0 ;;
+    esac
+
+    mkdir -p "$STATE_DIR"
+    exec 9>"$STATE_DIR/lock"
+    flock -n 9 || die "outra execução do Ultima-Q2 está rodando."
+    start_log "$cmd $*"
+
+    case $cmd in
+        menu) [ -t 0 ] || die "o menu precisa de um terminal; use 'ultima.sh help'."; menu ;;
+        base) cmd_base ;;
+        aio) cmd_aio ;;
+        aio-fix) cmd_aio_fix ;;
+        install) cmd_install "$@" ;;
+        revert|remove) cmd_revert "$@" ;;
+        reapply) cmd_reapply ;;
+        update) cmd_update ;;
+        spoolman) cmd_spoolman "$@" ;;
+        backup) require_safe; do_backup manual ;;
+        restore) cmd_restore "$@" ;;
+        *) usage; die "comando desconhecido: $cmd" ;;
+    esac
+    finish
+    say ""
+    say "Log desta execução: $LOG"
+}
+
+main "$@"

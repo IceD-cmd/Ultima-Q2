@@ -16,6 +16,13 @@ Antes de começar, leia [docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md): o 
 
 Etapas obrigatórias: 1 a 8. Opcionais: 9 a 12, em qualquer ordem, depois da 8.
 
+**Com o instalador** ([docs/14-instalador.md](docs/14-instalador.md)): depois da etapa 2, as etapas 3, 4, 5, 7 e 9–12 viram comandos do `ultima.sh` (indicados em cada etapa como **Instalador**). As checagens manuais de cada etapa continuam valendo.
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)   # repositório público
+# repositório privado: scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/  e depois  ~/Ultima-Q2/ultima.sh
+```
+
 Onde cada comando roda:
 - **PC** = o computador Linux usado no flash;
 - **SSH** = terminal na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`);
@@ -46,6 +53,8 @@ Detalhes: [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 4�
 
 ## Etapa 3 — Base do sistema
 
+**Instalador:** `ultima.sh base` (menu 2).
+
 - [ ] **SSH**: corrija o `/etc/apt/sources.list` e rode `sudo apt update && sudo apt install -y git`.
 - [ ] **SSH**: bloqueie a nuvem da QIDI no `/etc/hosts`.
 - [ ] Libere temporariamente o acesso da impressora ao GitHub no roteador (precisa até o fim da etapa 5).
@@ -53,6 +62,8 @@ Detalhes: [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 4�
 Detalhes: [docs/02-base.md](docs/02-base.md).
 
 ## Etapa 4 — AIO do superuser
+
+**Instalador:** `ultima.sh aio` (menu 3): baixa o AIO da fonte original e abre o menu dele; depois, `ultima.sh doctor`.
 
 - [ ] Tire o filamento da box e do hotend.
 - [ ] **SSH** (como `mks`, sem `sudo`): `bash <(curl -fsSL https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser/main/Q2/aio_menu.sh)`
@@ -63,6 +74,8 @@ Detalhes: [docs/02-base.md](docs/02-base.md).
 Detalhes: [docs/03-superuser-aio.md](docs/03-superuser-aio.md).
 
 ## Etapa 5 — ⚠️ Patches (agora, antes de calibrar)
+
+**Instalador:** `ultima.sh install core` (ou `install recommended`, que já inclui E e F).
 
 **Momento certo:** logo depois do AIO e **antes** de qualquer calibração, Spoolman ou Orca. Motivo:
 
@@ -106,6 +119,8 @@ Valores de referência: [docs/05-calibracao.md](docs/05-calibracao.md).
 
 ## Etapa 7 — Spoolman
 
+**Instalador:** `ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912` (menu 6) faz a parte da impressora; o servidor e o CORS continuam à mão.
+
 - [ ] Suba o Spoolman (0.27+) num servidor e libere o CORS.
 - [ ] **SSH**: acrescente `[spoolman]` ao `moonraker.conf` e `spoolman_support: push` ao `mmu_parameters.cfg`.
 - [ ] **SSH**: `sudo systemctl restart moonraker` → **Console**: `FIRMWARE_RESTART`.
@@ -125,6 +140,8 @@ Detalhes: [docs/06-spoolman.md](docs/06-spoolman.md).
 Detalhes: [docs/07-orcaslicer.md](docs/07-orcaslicer.md).
 
 ## Etapa 9 — RFID (opcional)
+
+**Instalador:** `ultima.sh install rfid` (menu 5); o endereço do Spoolman é preenchido sozinho a partir do `moonraker.conf`.
 
 Pré-requisitos: etapas 6–8 funcionando (pré-carregamento OK em todos os gates, Spoolman conectado).
 
@@ -147,6 +164,8 @@ Detalhes: [docs/08-rfid.md](docs/08-rfid.md).
 
 ## Etapa 10 — Fim de spool: imprimir a sobra do tubo (opcional)
 
+**Instalador:** `ultima.sh install runout` (menu 5).
+
 Sem isso, quando um spool acaba a impressão pausa e ~80 cm de filamento ficam presos no tubo.
 
 - [ ] **SSH** (fora de impressão):
@@ -164,6 +183,8 @@ Reaplique depois de qualquer atualização do Happy Hare. Com o patch perdido e 
 Detalhes: [docs/10-runout.md](docs/10-runout.md).
 
 ## Etapa 11 — Print start (opcional)
+
+**Instalador:** `ultima.sh install printstart` (menu 5).
 
 Malha `adaptive`/`saved`/`full` por print, filamento fica no bico no fim do print (padrão), e correção do exaustor no idle shutdown.
 
@@ -184,6 +205,8 @@ Detalhes: [docs/11-print-start.md](docs/11-print-start.md).
 
 ## Etapa 12 — Temperatura só do OrcaSlicer (opcional)
 
+**Instalador:** `ultima.sh install orcatemp` (menu 5).
+
 Quando o Happy Hare aquece o bico sozinho (load/unload pela tela com o bico frio), usa a última temperatura do Orca para aquele gate, ou 215 °C; nunca a do Spoolman.
 
 - [ ] **SSH** (fora de impressão):
@@ -200,7 +223,7 @@ Detalhes: [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md).
 
 ## Etapa 13 — Fechamento
 
-- [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]` (as linhas dos patches opcionais que você não instalou saem `[--]`).
+- [ ] **SSH**: `~/Ultima-Q2/ultima.sh status` (ou `scripts/check.sh`) → os módulos escolhidos `instalado`, Klipper `ready`, Spoolman conectado.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
 - [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F).
