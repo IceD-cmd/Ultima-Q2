@@ -29,7 +29,7 @@ O que isso mostra:
    - Sai o `G4 P5000` antes do `SAVE_CONFIG_QD`.
    - **Corrige um bug do G29 do AIO:** com `G32` e sem malha `default`, ele chamava `BED_MESH_CALIBRATE PROFILE=default`, que o KAMP reduz à área das peças. A `default` ficava parcial. O modo `full` usa `_BED_MESH_CALIBRATE`, a versão original sem o KAMP.
 2. **`ULTIMA_PRINT_OPTS`**, para escolher os modos sem editar arquivo (gravado em `saved_variables.cfg`).
-3. **Leave-in-head:** `ULTIMA_PRINT_OPTS UNLOAD=0` deixa o filamento no bico no fim do print. Ele muda `unload_tool` do `_MMU_SOFTWARE_VARS` em tempo de execução e reaplica no boot, sem editar o `mmu_macro_vars.cfg`.
+3. **Leave-in-head como padrão:** no fim do print o filamento fica no bico. Sem descarga, sem corte e sem reaquecimento. Com PLA a 210 °C, o `WIPE` do `PRINT_END` esfria o bico para alvo − 35 = 175 °C, exatamente o `min_extrude_temp`, e o Happy Hare reaquecia a 200 °C para cortar a ponta (alerta "Automatically heating extruder to mmu default temp" em 28/11/2026). O próximo print só troca o filamento se começar com outra ferramenta, já com o bico na temperatura do Orca. Para voltar a descarregar: `ULTIMA_PRINT_OPTS UNLOAD=1`. O patch muda `unload_tool` do `_MMU_SOFTWARE_VARS` no boot e em tempo de execução, sem editar o `mmu_macro_vars.cfg`.
 4. **Duas correções no `gcode_macro.cfg` do AIO:**
    - `_IDLE_SHUTDOWN`: `M206 P3 S0` → `M106 P3 S0`. O exaustor da câmara não desligava no idle shutdown. O upstream corrigiu em 04/11/2026 (commit `8f01483`), mas a instalação de 21/11 veio sem a correção. O Klipper da QIDI aceita o comando errado em silêncio.
    - `PRINT_START`: a mensagem "Printer ready for printing" usava `action_respond_info`, que roda quando a macro é montada, então saía no **início** do print. Agora é `RESPOND`, que sai no fim.
@@ -71,8 +71,8 @@ ULTIMA_PRINT_OPTS                     ; mostra as opções atuais
 ULTIMA_PRINT_OPTS MESH=adaptive       ; padrão de todos os prints (já é o padrão)
 ULTIMA_PRINT_OPTS MESH=saved          ; padrão: sempre carregar a malha salva
 ULTIMA_PRINT_OPTS MESH=saved ONCE=1   ; só no próximo print
-ULTIMA_PRINT_OPTS UNLOAD=0            ; deixar o filamento no bico no fim
-ULTIMA_PRINT_OPTS UNLOAD=1            ; voltar a descarregar (padrão do Happy Hare)
+ULTIMA_PRINT_OPTS UNLOAD=1            ; descarregar no fim do print (comportamento original do Happy Hare)
+ULTIMA_PRINT_OPTS UNLOAD=0            ; deixar o filamento no bico no fim (padrão)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 

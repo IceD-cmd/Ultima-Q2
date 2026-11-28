@@ -151,7 +151,7 @@ Detalhes: [docs/10-runout.md](docs/10-runout.md).
 
 ## Etapa 11 — Print start (opcional)
 
-Malha `adaptive`/`saved`/`full` por print, opção de deixar o filamento no bico, e correção do exaustor no idle shutdown.
+Malha `adaptive`/`saved`/`full` por print, filamento fica no bico no fim do print (padrão), e correção do exaustor no idle shutdown.
 
 - [ ] **SSH** (fora de impressão):
 

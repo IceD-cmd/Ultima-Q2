@@ -7,7 +7,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 - **Spoolman** com troca automática de spool ativo;
 - **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
 - **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Instalado, ainda não testado em impressão real**;
-- **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, opção de deixar o filamento no bico e duas correções no `gcode_macro.cfg` do AIO. **Testado fora da impressora, ainda não numa impressão real**;
+- **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, filamento fica no bico no fim do print (padrão) e duas correções no `gcode_macro.cfg` do AIO. **Testado fora da impressora, ainda não numa impressão real**;
 - **leitura RFID na QIDI Box**, **sem alterar o firmware da box**: validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
 
 É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 22/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
