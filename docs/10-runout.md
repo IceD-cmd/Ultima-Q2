@@ -107,7 +107,7 @@ Se algo sair diferente, guarde o `~/printer_data/logs/mmu.log`.
 python3 ~/Ultima-Q2/runout/hh_runout_remaining.py --revert
 ```
 
-Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
+Isso também desfaz o [patch F](12-temperatura-orca.md), se instalado depois; reaplique-o. Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
 
 ## Esvaziar o tubo à mão (sem o patch, ou se ele falhar)
 

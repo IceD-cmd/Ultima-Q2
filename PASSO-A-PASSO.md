@@ -168,11 +168,27 @@ Reaplique depois de reinstalar o AIO.
 
 Detalhes: [docs/11-print-start.md](docs/11-print-start.md).
 
-## Etapa 12 — Fechamento
+## Etapa 12 — Temperatura só do OrcaSlicer (opcional)
+
+Quando o Happy Hare aquece o bico sozinho (load/unload pela tela com o bico frio), usa a última temperatura do Orca para aquele gate, ou 215 °C; nunca a do Spoolman.
+
+- [ ] **SSH** (fora de impressão):
+
+```bash
+cd ~/Ultima-Q2
+./scripts/install_orcatemp.sh
+sudo systemctl restart klipper
+```
+
+Reaplique depois de qualquer atualização do Happy Hare e depois de um revert do patch D.
+
+Detalhes: [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md).
+
+## Etapa 13 — Fechamento
 
 - [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]`.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
-- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, e a 11, se usar o patch E).
+- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F).
 
 Deu problema? [docs/09-problemas.md](docs/09-problemas.md).

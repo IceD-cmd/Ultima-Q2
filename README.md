@@ -8,6 +8,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 - **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
 - **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Validado numa impressão real em 28/11/2026**;
 - **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, filamento fica no bico no fim do print (padrão) e duas correções no `gcode_macro.cfg` do AIO. **`adaptive` e leave-in-head validados num print real em 28/11/2026; `saved` e `full` ainda não**;
+- **temperatura só do OrcaSlicer** (patch F, opcional): quando o Happy Hare aquece sozinho, usa a última temperatura do Orca para o gate, ou 215 °C; nunca a do Spoolman. **Testado fora da impressora**;
 - **leitura RFID na QIDI Box**, **sem alterar o firmware da box**, feita durante o pré-carregamento (sem giro extra desde 28/11/2026, ainda não testado assim): validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
 
 É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 28/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
@@ -42,6 +43,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 | 8 | RFID na QIDI Box | [docs/08-rfid.md](docs/08-rfid.md) |
 | 9 | Fim de spool: imprimir a sobra do tubo (opcional) | [docs/10-runout.md](docs/10-runout.md) |
 | 10 | Print start: malha e fim de print (opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
+| 11 | Temperatura só do OrcaSlicer (opcional) | [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md) |
 | — | Problemas encontrados e soluções | [docs/09-problemas.md](docs/09-problemas.md) |
 
 ## Atalhos
@@ -54,6 +56,7 @@ cd ~/Ultima-Q2
 ./scripts/install_rfid.sh      # módulo RFID + include no printer.cfg
 ./scripts/install_runout.sh    # patch D (opcional): imprimir a sobra do tubo no fim do spool
 ./scripts/install_printstart.sh  # patch E (opcional): print start (malha, leave-in-head, 2 correções)
+./scripts/install_orcatemp.sh    # patch F (opcional): Happy Hare aquece com a temperatura do Orca, nunca a do Spoolman
 sudo systemctl restart klipper
 ```
 
@@ -61,10 +64,11 @@ sudo systemctl restart klipper
 
 ```
 docs/        guias passo a passo (PT-BR)
-scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, check.sh
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
+orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
 orca/        preset de impressora do OrcaSlicer
 ```
 
