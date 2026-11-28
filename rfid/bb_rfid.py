@@ -27,9 +27,11 @@
 #        link the tag, then MMU_GATE_MAP GATE=g SPOOLID=id
 #   BB_RFID_LINK   READER=n GATE=g [TRIES=]
 #        link the tag to the spool currently mapped to GATE in Happy Hare
-#   BB_RFID_AUTO   READER=n GATE=g [TURN=feed|hand] [SECONDS=60]
-#        wait for a new tag (spool turned by hand) and assign it to GATE; queued
-#        automatically when a pre-gate sensor sees new filament while idle
+#   BB_RFID_AUTO   READER=n GATE=g [TURN=none|feed|hand] [SECONDS=60]
+#        read a new tag and assign it to GATE; queued automatically when a
+#        pre-gate sensor sees new filament while idle, after the read done
+#        during Happy Hare's preload. TURN=none (default) relies only on that
+#        read; feed/hand turn the spool again if it found no tag
 #        (options: auto, auto_create, turn, turn_length, turn_step,
 #         turn_speed, auto_seconds)
 #
@@ -100,14 +102,15 @@ class BBRfid:
         self.auto = config.getboolean('auto', True)
         self.auto_seconds = config.getfloat('auto_seconds', 60., minval=5.)
         self.auto_create = config.getboolean('auto_create', True)
-        # How the spool is turned past the reader during BB_RFID_AUTO:
+        # What BB_RFID_AUTO does when no tag was read during the preload:
+        #   none: nothing; the preload turn is the only read (default)
         #   feed: advance the gate's filament up to turn_length mm, queued in
         #         turn_step chunks so the gear runs continuously while the
-        #         reader is polled
-        #         pieces (pulling the spool round), reading between pieces, then
-        #         retract the same distance (QIDI's own READ_RFID feeds the slot)
+        #         reader is polled, then retract the same distance (QIDI's own
+        #         READ_RFID feeds the slot)
         #   hand: the operator turns the spool for auto_seconds
-        self.turn = config.getchoice('turn', {'feed': 'feed', 'hand': 'hand'}, 'feed')
+        self.turn = config.getchoice(
+            'turn', {'none': 'none', 'feed': 'feed', 'hand': 'hand'}, 'none')
         self.turn_length = config.getfloat('turn_length', 600., minval=50., maxval=700.)
         self.turn_step = config.getfloat('turn_step', 100., minval=10., maxval=200.)
         self.turn_speed = config.getfloat('turn_speed', 40., minval=10., maxval=120.)
@@ -203,7 +206,7 @@ class BBRfid:
     def _early_scan(self, gate):
         """Read the reader while Happy Hare preloads the new filament: the
         preload already turns the spool. BB_RFID_AUTO then only turns the
-        spool itself when no tag was seen here."""
+        spool itself when no tag was seen here and turn is feed or hand."""
         found, start, settled = None, self.reactor.monotonic(), None
         self.users += 1
         try:
@@ -840,6 +843,8 @@ class BBRfid:
     def cmd_AUTO(self, gcmd):
         gate = self._gate(gcmd)
         mode = gcmd.get('TURN', self.turn).lower()
+        if mode not in ('none', 'feed', 'hand'):
+            raise gcmd.error("bb_rfid: TURN must be none, feed or hand")
         secs = gcmd.get_float('SECONDS', self.auto_seconds, minval=5., maxval=300.)
         try:
             self._auto(gcmd, gate, mode, secs)
@@ -856,6 +861,12 @@ class BBRfid:
         if early is not None:
             # the tag passed the reader while Happy Hare preloaded the gate
             self._apply(gcmd, gate, early, "during preload")
+            return
+        if mode == 'none' and had_early:
+            gcmd.respond_info("bb_rfid %s: no tag read for gate %d during the preload; "
+                              "gate mapping unchanged (to turn the spool and read again: "
+                              "BB_RFID_AUTO READER=%s GATE=%d TURN=feed)"
+                              % (self.name, gate, self.name, gate))
             return
         if mode == 'feed':
             # Only after Happy Hare preloaded the gate successfully: the feed
@@ -882,11 +893,16 @@ class BBRfid:
                                      if had_early else "", self.turn_length))
                 found, moved = self._scan_feed(gcmd, gate, neighbors, ignored)
                 what = "after %dmm of feed" % moved
-            else:
+            elif mode == 'hand':
                 gcmd.respond_info("bb_rfid %s: gate %d - turn the spool slowly by hand "
                                   "for up to %ds" % (self.name, gate, secs))
                 found = self._scan_hand(gcmd, secs, neighbors, ignored)
                 what = "in %ds" % secs
+            else:
+                # TURN=none run by hand (no preload read): read what is in front
+                # of the reader now, without moving anything
+                found = self._scan_hand(gcmd, 3., neighbors, ignored)
+                what = "without turning the spool"
             if found is None:
                 gcmd.respond_info("bb_rfid %s: no new tag for gate %d %s; gate mapping "
                                   "unchanged" % (self.name, gate, what))
