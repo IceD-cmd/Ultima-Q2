@@ -15,6 +15,15 @@ grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/n
 grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_sdcard.py" 2>/dev/null; mark $? "C  virtual_sdcard"
 grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "D  runout_use_remaining (opcional)"
 
+echo "Print start (patch E, opcional)"
+grep -q '^\[include ultima_print_start.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "E  include ultima_print_start.cfg"
+[ -f "$CFG_DIR/ultima_print_start.cfg" ]; mark $? "E  ultima_print_start.cfg em printer_data/config"
+! grep -qE '^\s*M206 P3 S0' "$CFG_DIR/gcode_macro.cfg" 2>/dev/null; mark $? "E  _IDLE_SHUTDOWN desliga o exaustor (M106)"
+opts=$(grep -E '^ultima_(mesh|unload)' "$CFG_DIR/saved_variables.cfg" 2>/dev/null | tr '\n' ' ')
+echo "       opcoes gravadas: ${opts:-nenhuma (padrao: malha adaptive, descarregar no fim)}"
+n=$(ls "$CFG_DIR"/printer-2*.cfg 2>/dev/null | wc -l)
+echo "       backups printer-AAAAMMDD_*.cfg criados pelo SAVE_CONFIG_QD: $n"
+
 echo "RFID"
 [ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ]; mark $? "module in klippy/extras"
 grep -q '^\[include bb_rfid.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "include in printer.cfg"

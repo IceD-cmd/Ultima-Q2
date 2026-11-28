@@ -27,6 +27,10 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | RFID: spool trocado de gate não era reconhecido | tag ignorada como se fosse do spool do gate vizinho (mapeamento antigo) | vizinho vazio ou retirado não conta mais (já no código) |
 | RFID: tag lida num slot e não no outro do mesmo leitor | só a face voltada para o leitor é lida | uma tag em cada face do spool |
 | Fim de spool: pausa no pré-gate e ~80 cm ficam presos no bowden; Unload bloqueado, a box não puxa de volta | Happy Hare trata o runout no pré-gate; a ponta já passou da engrenagem da box | [patch D](10-runout.md); à mão: empurrar pelo bico devagar (`G1 E100 F120`) ou cortar no toolhead e puxar ([10](10-runout.md)) |
+| Exaustor da câmara continua ligado depois do idle shutdown | `M206 P3 S0` no `_IDLE_SHUTDOWN` do `gcode_macro.cfg` do AIO (corrigido no upstream em 04/11/2026) | [patch E](11-print-start.md) troca por `M106 P3 S0` |
+| "PRINT_START: Printer ready for printing" aparece logo no início do print | `action_respond_info` roda quando a macro é montada | [patch E](11-print-start.md) troca por `RESPOND` |
+| Print start demorado (~4–9 min) | aquecimento (35–325 s) + malha com célula de carga (~5 s/ponto, ~155 s em 6×5); o KAMP funciona, mas peças grandes quase não reduzem a área | modo `saved` do [patch E](11-print-start.md); [sonda mais rápida](11-print-start.md#opcional-sonda-mais-rápida) é teste opcional |
+| Uma `printer-AAAAMMDD_HHMMSS.cfg` nova a cada print | `G29` salva a malha `kamp` com `SAVE_CONFIG_QD` (necessário para o power-loss resume) | normal; apague os antigos à mão |
 | Gate gira mas não traciona (eject 1500 mm sem soltar o pré-gate; preload 5×1500 mm sem chegar ao hub) | filamento fora do aperto engrenagem/rolete (causa não confirmada) | reencaixar o filamento; testar `MMU_TEST_MOVE MOVE=30` |
 
 ## Verificação rápida
