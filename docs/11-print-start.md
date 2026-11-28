@@ -1,6 +1,6 @@
 # 11. Print start (patch E, opcional)
 
-> **Estado:** escrito em 28/11/2026 e testado fora da impressora: as macros foram renderizadas com o Jinja do Klipper em 7 cenários, o instalador foi rodado duas vezes e revertido numa cópia das configs reais, e a árvore de includes foi lida com o `configfile.py` da 1.1.1. **Ainda não rodou numa impressão real.** Atualize esta nota depois do primeiro teste.
+> **Estado:** instalado em 28/11/2026. Antes, testado fora da impressora: as macros foram renderizadas com o Jinja do Klipper em 7 cenários, o instalador foi rodado duas vezes e revertido numa cópia das configs reais, e a árvore de includes foi lida com o `configfile.py` da 1.1.1. **Em impressão real (28/11/2026):** modo `adaptive` validado (malha KAMP 3×3 numa peça pequena, salva normalmente) e leave-in-head validado (sem descarga no fim). Os modos `saved` e `full` ainda não rodaram num print.
 
 ## Onde vai o tempo do print start
 
