@@ -44,9 +44,9 @@ catalog: ~/printer_data/config/bb_rfid_catalog.json
 auto: True            # ler sozinho ao inserir filamento
 auto_seconds: 60      # (turn: hand) tempo para girar o spool à mão
 auto_create: True     # criar vendor/filamento/spool no Spoolman para tags de marca novas
-turn: feed            # feed = avança o filamento para girar o spool; hand = você gira
-turn_length: 600      # mm máximos de avanço (abaixo do bowden calibrado, 752.7)
-turn_speed: 40        # mm/s do avanço de leitura (10–120)
+turn: none            # sem tag no pré-carregamento: none = nada (padrão); feed = avança o filamento para girar o spool; hand = você gira
+turn_length: 600      # (TURN=feed) mm máximos de avanço (abaixo do bowden calibrado, 752.7)
+turn_speed: 40        # (TURN=feed) mm/s do avanço de leitura (10–120)
 ```
 
 (O mesmo para `[bb_rfid 2]` com `mmu:PC7` e `gates: 2,3`.)
@@ -60,7 +60,7 @@ turn_speed: 40        # mm/s do avanço de leitura (10–120)
 | `BB_RFID_READ READER=n [TRIES=]` | lê e decodifica; salva `bb_rfid_<UID>_<hora>.json` em logs |
 | `BB_RFID_LINK READER=n GATE=g` | vincula a tag ao spool que está mapeado no gate (Spoolman) |
 | `BB_RFID_ASSIGN READER=n GATE=g [CREATE=1]` | lê a tag, acha o spool no Spoolman, `MMU_GATE_MAP` |
-| `BB_RFID_AUTO READER=n GATE=g [TURN=feed\|hand]` | leitura automática (também disparada pela inserção) |
+| `BB_RFID_AUTO READER=n GATE=g [TURN=none\|feed\|hand]` | leitura automática (também disparada pela inserção); à mão, `TURN=feed` gira o spool de novo e `TURN=none` só lê o que está na frente do leitor (3 s) |
 
 ## Formatos
 
@@ -84,7 +84,8 @@ turn_speed: 40        # mm/s do avanço de leitura (10–120)
 
 1. Você insere o filamento. O Happy Hare faz o **pré-carregamento normal**, e o `bb_rfid` lê o leitor **durante** o pré-carregamento, que já puxa filamento e gira o spool.
 2. **Se a tag passou pelo leitor nesse tempo**, o spool é atribuído ao gate na hora (`gate N <- spool X (..., during preload)`), sem nenhum movimento extra.
-3. **Se não passou** e o pré-carregamento terminou bem (gate status 1/2), o `bb_rfid` avança o filamento de forma contínua até `turn_length` (blocos de `turn_step` = 100 mm, enfileirados direto na função de movimento do Happy Hare para o motor não parar), lendo enquanto o spool gira, com progresso no console a cada ~150 mm. Achou a tag, para; no fim, **recua exatamente o que avançou**. Tirar o filamento interrompe. Puxar o filamento para girar o spool é o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub com o leitor ligado.
+3. **Se não passou**, com `turn: none` (padrão desde 28/11/2026) nada mais se move: o console mostra `no tag read for gate N during the preload; gate mapping unchanged` e o mapeamento fica como estava. Para tentar de novo girando o spool: `BB_RFID_AUTO READER=<n> GATE=<g> TURN=feed`.
+   Com `turn: feed` (o padrão até 28/11/2026), se o pré-carregamento terminou bem (gate status 1/2), o `bb_rfid` avança o filamento de forma contínua até `turn_length` (blocos de `turn_step` = 100 mm, enfileirados direto na função de movimento do Happy Hare para o motor não parar), lendo enquanto o spool gira, com progresso no console a cada ~150 mm. Achou a tag, para; no fim, **recua exatamente o que avançou**. Tirar o filamento interrompe. Puxar o filamento para girar o spool é o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub com o leitor ligado.
 4. Ao fim de cada leitura a antena do leitor é desligada.
 
 Proteções: um disparo por inserção (o sensor de pré-gate oscila ao inserir), 15 s de intervalo mínimo por gate, nunca roda imprimindo, não roda com filamento carregado no extrusor. A tag do spool do **outro gate do mesmo leitor** (o leitor enxerga os dois) é ignorada, exceto quando aquele gate está vazio ou teve o filamento retirado desde a atribuição; assim, trocar spools entre os dois gates de um leitor funciona. Essa informação de "retirado" fica só na memória: depois de reiniciar o Klipper com spools trocados, rode `BB_RFID_AUTO READER=<n> GATE=<g>`.
