@@ -1,6 +1,6 @@
 # 12. Temperatura só do OrcaSlicer (patch F, opcional)
 
-> **Estado:** escrito em 28/11/2026 e testado fora da impressora (patch aplicado, reaplicado e revertido numa cópia do `mmu.py` real, byte a byte; funções novas testadas isoladas). **Ainda não instalado nem testado na impressora.** Atualize esta nota depois do primeiro uso.
+> **Estado:** escrito em 28/11/2026 e testado fora da impressora (patch aplicado, reaplicado e revertido numa cópia do `mmu.py` real, byte a byte; funções novas testadas isoladas). **Instalado na impressora em 28/11/2026** (Klipper subiu sem erro); falta confirmar a gravação das temperaturas no primeiro print. Atualize esta nota depois disso.
 
 ## Regra
 

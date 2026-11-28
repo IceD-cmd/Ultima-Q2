@@ -1,6 +1,20 @@
-# Passo a passo
+# Passo a passo (manual de instalação)
 
-Roteiro na ordem certa, do firmware novo da QIDI até o RFID. Cada etapa aponta para o documento com os detalhes. **Não pule etapas e não mude configs fora do roteiro**: os problemas deste projeto quase sempre vieram de mexer antes da hora.
+Roteiro na ordem certa, do firmware novo da QIDI até a impressora pronta para uso. Cada etapa aponta para o documento com os detalhes. **Não pule etapas e não mude configs fora do roteiro**: os problemas deste projeto quase sempre vieram de mexer antes da hora.
+
+Antes de começar, leia [docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md): o que se ganha, o que se perde e por que a impressora fica na 1.1.1. Depois da instalação, o uso diário está em [docs/13-uso-diario.md](docs/13-uso-diario.md).
+
+## O que você vai precisar
+
+- Um **PC com Linux** para o flash da eMMC (o autor usou Ubuntu; o RKDevTool do Windows não detectou a placa) e um **cabo USB-A → USB-C de dados**.
+- Um **pendrive** que possa ser formatado em FAT32.
+- Acesso ao **roteador**, para bloquear a internet da impressora e fixar o IP dela.
+- Um **servidor com Docker** na rede local para o Spoolman (0.27+).
+- **OrcaSlicer 2.5.2** no computador onde você fatia.
+- Opcional, para o RFID: tags NTAG215 (duas por spool sem tag de fábrica).
+- Tempo: o downgrade e o AIO levam algumas horas; a calibração, mais uma tarde.
+
+Etapas obrigatórias: 1 a 8. Opcionais: 9 a 12, em qualquer ordem, depois da 8.
 
 Onde cada comando roda:
 - **PC** = o computador Linux usado no flash;
@@ -186,9 +200,11 @@ Detalhes: [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md).
 
 ## Etapa 13 — Fechamento
 
-- [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]`.
+- [ ] **SSH**: `~/Ultima-Q2/scripts/check.sh` → tudo `[ok]` (as linhas dos patches opcionais que você não instalou saem `[--]`).
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
 - [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F).
+
+Pronto para usar: [docs/13-uso-diario.md](docs/13-uso-diario.md) (imprimir, trocar spool, fim de spool, pausas, o que reaplicar depois de cada atualização).
 
 Deu problema? [docs/09-problemas.md](docs/09-problemas.md).

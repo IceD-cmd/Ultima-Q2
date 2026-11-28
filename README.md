@@ -1,19 +1,38 @@
 # Ultima-Q2
 
-Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** saiu do firmware novo da QIDI (01.01.02+, usuário `qidi`) e chegou a:
+Instalação documentada, passo a passo e com os arquivos usados, de uma **QIDI Q2 Combo** com a box controlada pelo Klipper (Happy Hare), organizada no Spoolman e fatiada no OrcaSlicer, sem nuvem. A impressora fica no firmware oficial **1.1.1** de propósito.
 
-- firmware oficial **1.1.1** (downgrade feito por **Linux**, sem Windows);
-- **BunnyBox / Happy Hare** + **HelixScreen** + **Mainsail** (Qidi-Q2-superuser AIO RC3.04), com 3 correções locais;
-- **Spoolman** com troca automática de spool ativo;
-- **OrcaSlicer 2.5.2** sincronizando os 4 gates e enviando/imprimindo direto;
-- **fim de spool como no firmware da QIDI** (patch D, opcional): a impressão continua com a sobra do tubo e só trata o runout no sensor do extrusor, empurrando o resto pelo bico na calha. **Validado numa impressão real em 28/11/2026**;
-- **print start revisado** (patch E, opcional): modos de malha `adaptive`/`saved`/`full`, filamento fica no bico no fim do print (padrão) e duas correções no `gcode_macro.cfg` do AIO. **`adaptive` e leave-in-head validados num print real em 28/11/2026; `saved` e `full` ainda não**;
-- **temperatura só do OrcaSlicer** (patch F, opcional): quando o Happy Hare aquece sozinho, usa a última temperatura do Orca para o gate, ou 215 °C; nunca a do Spoolman. **Testado fora da impressora**;
-- **leitura RFID na QIDI Box**, **sem alterar o firmware da box**, feita durante o pré-carregamento (sem giro extra desde 28/11/2026, ainda não testado assim): validada com tags NTAG em branco vinculadas ao Spoolman. Os decodificadores de Bambu, Creality, Anycubic, Elegoo, TigerTag, OpenTag3D e OpenSpool estão implementados, mas **ainda não foram testados com tags reais**.
-
-É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 28/11/2026), com estas versões exatas. Outras versões de firmware, AIO, Happy Hare ou Orca podem exigir ajustes. O que não foi testado está marcado como tal nos documentos.
+É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 28/11/2026), com as versões exatas da tabela abaixo. O que não foi testado está marcado como tal nos documentos.
 
 > **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
+
+## Por que ficar na 1.1.1
+
+- O instalador AIO, que põe o Happy Hare e a HelixScreen, só permite instalar no layout `legacy_mks`, que é a 1.1.1. A partir da 1.1.2 (usuário `qidi`) ele marca o firmware como "unsupported".
+- Do 01.01.02.01 em diante, a QIDI passou o controle para o app QIDI Maker e orienta configurar o filamento da box pelo QIDI Studio, não pelo Fluidd. Na 01.01.03.04, a página de edição de filamento do Fluidd foi escondida.
+- No firmware oficial mais recente, a box da impressora do autor travou tentando ejetar o slot errado (`QDE_004_009` / `QDC_100_005_000_001`).
+
+O custo é ficar sem as correções da QIDI lançadas depois da 1.1.1, sem o app e sem suporte oficial, num Debian 11 já fora de suporte. Fontes e detalhes: **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**.
+
+## O que se ganha
+
+| Ganho | Estado |
+| --- | --- |
+| Box no Klipper (Happy Hare): EndlessSpool, sensores e calibração por gate | validado |
+| HelixScreen na tela e Mainsail além do Fluidd | validado |
+| Spoolman: consumo descontado do spool certo, spool ativo trocado sozinho | validado |
+| OrcaSlicer sincroniza os 4 gates (cor e material), envia e imprime direto | validado |
+| RFID na box sem gravar firmware na box, lido durante o pré-carregamento | validado com NTAG; tags Bambu e o modo sem giro extra ainda não |
+| Fim de spool: imprime a sobra do tubo e só pausa no sensor do extrusor (patch D) | validado em 28/11/2026 |
+| Malha só na área das peças, opção de pular a sondagem, filamento fica no bico no fim (patch E) | `adaptive` e leave-in-head validados; `saved`/`full` ainda não |
+| Temperatura técnica só do OrcaSlicer, nunca do Spoolman (patch F) | instalado em 28/11/2026, aguardando o primeiro print |
+| Sem nuvem e sem atualização automática | validado |
+
+## Por onde começar
+
+1. **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**: decidir se vale a pena.
+2. **[PASSO-A-PASSO.md](PASSO-A-PASSO.md)**: o manual de instalação, em checklist, na ordem certa.
+3. **[docs/13-uso-diario.md](docs/13-uso-diario.md)**: o manual de uso: imprimir, trocar spool, fim de spool, pausas, manutenção.
 
 ## Estado final validado
 
@@ -23,27 +42,28 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 | Sistema | Debian 11 bullseye, Python 3.9.2 (klippy-env) |
 | Box | MCU STM32F401, firmware `KLP_MCU_MKS_V2_1.1.3` (stock), 2 leitores FM17550 |
 | Mod | Qidi-Q2-superuser AIO **RC3.04**, opção 1 (BunnyBox = Happy Hare 3.4.2 fork) + HelixScreen 1.0.10 + Mainsail |
+| Patches deste repositório | A, B, C (obrigatórios); D, E, F e RFID (opcionais) |
 | Spoolman | 0.27.0 (docker), modo `push` |
 | Slicer | OrcaSlicer 2.5.2, Printer Agent **Moonraker** |
 | Endereços | `<IP_DA_IMPRESSORA>` e `<IP_DO_SPOOLMAN>:7912` nos arquivos: troque pelos da sua rede |
 
-## Ordem de execução
-
-**Comece pelo [PASSO-A-PASSO.md](PASSO-A-PASSO.md)**: o roteiro em checklist, com o momento exato de aplicar os patches. A tabela abaixo leva aos detalhes de cada fase.
+## Documentos
 
 | # | Fase | Documento |
 | --- | --- | --- |
+| 0 | Por que a 1.1.1; ganhos e custos | [docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md) |
 | 1 | Downgrade para 1.1.1 por Linux (eMMC + pendrive) | [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md) |
 | 2 | Base: apt (Debian EOL) e bloqueio da nuvem QIDI | [docs/02-base.md](docs/02-base.md) |
 | 3 | Instalar o AIO do superuser (BunnyBox + HelixScreen + Mainsail) | [docs/03-superuser-aio.md](docs/03-superuser-aio.md) |
-| 4 | **Patches obrigatórios** — logo após o AIO, antes de calibrar | [docs/04-patches.md](docs/04-patches.md) |
+| 4 | **Patches obrigatórios A, B, C**: logo após o AIO, antes de calibrar | [docs/04-patches.md](docs/04-patches.md) |
 | 5 | Calibração | [docs/05-calibracao.md](docs/05-calibracao.md) |
 | 6 | Spoolman | [docs/06-spoolman.md](docs/06-spoolman.md) |
 | 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
-| 8 | RFID na QIDI Box | [docs/08-rfid.md](docs/08-rfid.md) |
-| 9 | Fim de spool: imprimir a sobra do tubo (opcional) | [docs/10-runout.md](docs/10-runout.md) |
-| 10 | Print start: malha e fim de print (opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
-| 11 | Temperatura só do OrcaSlicer (opcional) | [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md) |
+| 8 | RFID na QIDI Box (opcional) | [docs/08-rfid.md](docs/08-rfid.md) |
+| 9 | Fim de spool: imprimir a sobra do tubo (patch D, opcional) | [docs/10-runout.md](docs/10-runout.md) |
+| 10 | Print start: malha e fim de print (patch E, opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
+| 11 | Temperatura só do OrcaSlicer (patch F, opcional) | [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md) |
+| — | Uso no dia a dia e manutenção | [docs/13-uso-diario.md](docs/13-uso-diario.md) |
 | — | Problemas encontrados e soluções | [docs/09-problemas.md](docs/09-problemas.md) |
 
 ## Atalhos
@@ -53,7 +73,7 @@ Registro, passo a passo e com os arquivos usados, de como uma **QIDI Q2 Combo** 
 git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
 cd ~/Ultima-Q2
 ./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
-./scripts/install_rfid.sh      # módulo RFID + include no printer.cfg
+./scripts/install_rfid.sh      # RFID (opcional): módulo + include no printer.cfg
 ./scripts/install_runout.sh    # patch D (opcional): imprimir a sobra do tubo no fim do spool
 ./scripts/install_printstart.sh  # patch E (opcional): print start (malha, leave-in-head, 2 correções)
 ./scripts/install_orcatemp.sh    # patch F (opcional): Happy Hare aquece com a temperatura do Orca, nunca a do Spoolman
@@ -63,7 +83,7 @@ sudo systemctl restart klipper
 ## Conteúdo do repositório
 
 ```
-docs/        guias passo a passo (PT-BR)
+docs/        guias (PT-BR): 00 por que a 1.1.1, 01–12 instalação, 13 uso no dia a dia
 scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
@@ -83,7 +103,7 @@ orca/        preset de impressora do OrcaSlicer
 - [spuder/OpenSpool](https://github.com/spuder/OpenSpool) — formato OpenSpool
 - [Donkie/Spoolman](https://github.com/Donkie/Spoolman) — API de tags (0.27)
 - [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) — agentes Moonraker/Qidi
-- [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2) — firmware e pacote 1.1.1
+- [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2) — firmware e pacote 1.1.1; [histórico de firmware da QIDI](https://wiki.qidi3d.com/en/Q2/firmware-release-history) e [notas no QIDI Maker](https://www.qidimaker.com/en/downloads/firmware/Q2)
 - [qidi-community/q2-wiki](https://github.com/qidi-community/q2-wiki) e [wiki QIDI](https://wiki.qidi3d.com/en/Memo/flash-emmc)
 
 ## Licença

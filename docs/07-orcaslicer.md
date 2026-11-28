@@ -21,6 +21,12 @@ Importe [`orca/HH Q2 - 0.4mm nozzle (Henrique).json`](../orca/). Ele parte do "H
 
 Pendente: retração está 0 / wipe 0 (padrão QIDI: 0.8 / 1 / 1). Ajuste se houver fios.
 
+Temperaturas: são as do perfil de filamento do Orca. O Orca as envia no início do print (`MMU_SLICER_TOOL_MAP ... TEMP=`) e o [patch F](12-temperatura-orca.md) as guarda por gate para quando o Happy Hare precisar aquecer sozinho.
+
+Malha adaptativa (KAMP, [patch E](11-print-start.md)): depende dos objetos rotulados no G-code (`EXCLUDE_OBJECT_DEFINE`). Com o preset acima funcionou (malha 3×3 numa peça pequena em 28/11/2026). Se o console mostrar "No objects detected", ative Process → Others → **Label objects** e **Exclude objects**.
+
+Opcional, para um print sem sondar a mesa: ponha `ULTIMA_PRINT_OPTS MESH=saved ONCE=1` antes do `PRINT_START` no start G-code (ou rode no console antes de enviar).
+
 ## Conectar e sincronizar
 
 1. Printer settings → **Basic information → Advanced → Printer Agent = Moonraker** → salvar. (O perfil da QIDI herda `qidi`; se ficar assim, a sincronização não traz os gates.)

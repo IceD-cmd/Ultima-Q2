@@ -2,6 +2,10 @@
 
 Modo **`push`**: o mapa de gates vive na impressora; o Happy Hare avisa o Spoolman qual spool está em cada gate e qual está ativo (consumo descontado do spool certo).
 
+O Spoolman serve para quantidade, cor, material e organização. Parâmetros técnicos (temperatura incluída) vêm só do OrcaSlicer; com o [patch F](12-temperatura-orca.md), o Happy Hare nunca usa a temperatura cadastrada no Spoolman.
+
+Spool acabou: no Spoolman, zere o peso restante (se ele ainda mostrar sobra) e **arquive** o spool. São coisas diferentes: zerar muda o peso; arquivar tira o spool das listas sem apagar o histórico.
+
 ## Servidor (docker)
 
 Spoolman 0.27.0 em `/opt/stacks/spoolman` no servidor. Para o Fluidd/Mainsail conseguirem falar com ele, liberar CORS no `docker-compose.yml` (ajuste os IPs) e recriar o container:
