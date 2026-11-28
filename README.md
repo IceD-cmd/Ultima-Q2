@@ -1,18 +1,24 @@
-# Ultima-Q2
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/ultima-q2-logo-dark.png">
+    <img src="assets/ultima-q2-logo.png" alt="Ultima-Q2" width="520">
+  </picture>
+</p>
 
-Instalação documentada, passo a passo e com os arquivos usados, de uma **QIDI Q2 Combo** com a box controlada pelo Klipper (Happy Hare), organizada no Spoolman e fatiada no OrcaSlicer, sem nuvem. A impressora fica no firmware oficial **1.1.1** de propósito.
+<p align="center">Klipper (Happy Hare) na box, Spoolman e OrcaSlicer na QIDI Q2 Combo, sem nuvem.</p>
 
-É o caminho que funcionou em **uma** impressora (a do autor, entre 26/10 e 28/11/2026), com as versões exatas da tabela abaixo. O que não foi testado está marcado como tal nos documentos.
+O Ultima-Q2 reúne um instalador, patches e documentação para a **QIDI Q2 Combo**: a box passa a ser controlada pelo Klipper com o Happy Hare, os spools ficam organizados no Spoolman e o fatiamento e o envio são feitos pelo OrcaSlicer, tudo na rede local.
+
+O código foi desenvolvido para o firmware oficial **1.1.1**. Não é uma recomendação de versão: é a versão em que essa integração é possível hoje, pelos motivos abaixo.
 
 > **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
 
-## Por que ficar na 1.1.1
+## Por que o código é feito para a 1.1.1
 
-- O instalador AIO, que põe o Happy Hare e a HelixScreen, só permite instalar no layout `legacy_mks`, que é a 1.1.1. A partir da 1.1.2 (usuário `qidi`) ele marca o firmware como "unsupported".
-- Do 01.01.02.01 em diante, a QIDI passou o controle para o app QIDI Maker e orienta configurar o filamento da box pelo QIDI Studio, não pelo Fluidd. Na 01.01.03.04, a página de edição de filamento do Fluidd foi escondida.
-- No firmware oficial mais recente, a box da impressora do autor travou tentando ejetar o slot errado (`QDE_004_009` / `QDC_100_005_000_001`).
+- **É o firmware em que o mod da box instala.** O AIO do [Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), que põe o Happy Hare e a HelixScreen, só permite instalar no layout `legacy_mks` (usuário `mks`), que é o da 1.1.1. A partir da 1.1.2 o sistema muda (usuário `qidi`, serviço `qidi-client`) e o AIO marca o firmware como "unsupported".
+- **Nas versões seguintes, a QIDI tira a configuração da box do Fluidd.** Do 01.01.02.01 em diante, a QIDI passou o controle para o app QIDI Maker e orienta configurar o filamento da box pelo QIDI Studio, não pelo Fluidd. Na 01.01.03.04, a página de edição de filamento do Fluidd foi escondida. É outro modelo de uso, com o qual este projeto não é compatível.
 
-O custo é ficar sem as correções da QIDI lançadas depois da 1.1.1, sem o app e sem suporte oficial, num Debian 11 já fora de suporte. Fontes e detalhes: **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**.
+Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que usar aqui. Quem usa o projeto fica sem as correções da QIDI lançadas depois da 1.1.1, sem o app e sem suporte oficial, num Debian 11 já fora de suporte. Fontes, perdas e ganhos: **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**.
 
 ## O que se ganha
 
@@ -30,7 +36,7 @@ O custo é ficar sem as correções da QIDI lançadas depois da 1.1.1, sem o app
 
 ## Por onde começar
 
-1. **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**: decidir se vale a pena.
+1. **[docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md)**: por que a 1.1.1, o que muda e o que se perde.
 2. **[PASSO-A-PASSO.md](PASSO-A-PASSO.md)**: o manual de instalação, em checklist, na ordem certa.
 3. **[docs/13-uso-diario.md](docs/13-uso-diario.md)**: o manual de uso: imprimir, trocar spool, fim de spool, pausas, manutenção.
 

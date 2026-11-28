@@ -1,6 +1,6 @@
-# 0. Por que ficar na 1.1.1, e o que se ganha com os mods
+# 0. Por que o projeto é feito para a 1.1.1, e o que muda com os mods
 
-Este projeto mantém a QIDI Q2 no firmware oficial **1.1.1** de propósito e não aceita atualizações da QIDI. Aqui estão os motivos, o que se perde com isso e o que se ganha com os mods.
+O Ultima-Q2 foi desenvolvido para o firmware oficial **1.1.1**. Não é uma recomendação de versão: é a versão em que a integração Klipper/Happy Hare + Spoolman + OrcaSlicer é possível hoje. Aqui estão os motivos, o que se perde e o que se ganha com os mods.
 
 ## Por que a 1.1.1
 
@@ -36,9 +36,9 @@ Em novembro de 2026, no firmware oficial mais recente, a box travou tentando eje
 - **Suporte da QIDI** sobre o software modificado. A QIDI recomenda manter o firmware mais recente ([página de downloads](https://qidi3d.com/pages/firmware-download)).
 - **Sistema sem atualização de segurança.** O Debian 11 da impressora saiu de suporte em 31/08/2026 ([02-base.md](02-base.md)). A impressora deve ficar só na rede local.
 
-### Regra
+### Atualizações de firmware
 
-Não aceitar atualização da QIDI, nem online nem por pendrive. Atualizar o firmware desfaz o layout `legacy_mks` e todos os patches. O resto (Spoolman, OrcaSlicer, os scripts deste repositório) pode ser atualizado, reaplicando os patches quando for o caso.
+Com o projeto instalado, não aceite atualização da QIDI, nem online nem por pendrive: atualizar o firmware desfaz o layout `legacy_mks` e todos os patches. O resto (Spoolman, OrcaSlicer, os scripts deste repositório) pode ser atualizado, reaplicando os patches quando for o caso.
 
 ## O que se ganha com os mods
 
