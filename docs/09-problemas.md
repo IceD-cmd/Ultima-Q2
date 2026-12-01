@@ -4,7 +4,7 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 
 | Sintoma | Causa | Solução |
 | --- | --- | --- |
-| Firmware novo não aceita o pacote 1.1.1 por pendrive | formatos de pacote diferentes | regravar eMMC + pendrive ([01](01-downgrade-linux.md)) |
+| Firmware novo não aceita o pacote 1.1.1 por pendrive | formatos de pacote diferentes | regravar eMMC + pendrive ([Windows](01-downgrade-windows.md) ou [Linux](01-downgrade-linux.md)) |
 | RKDevTool no Windows não detecta a placa | não investigado (drivers ou cabo) | `upgrade_tool` no Linux |
 | AIO falha com 404 no `apt` | espelho ustc quebrado; Debian 11 EOL | [02](02-base.md) |
 | AIO falha: `git` ausente | firmware sem git | `sudo apt install -y git` |

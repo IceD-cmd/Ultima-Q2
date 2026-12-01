@@ -35,21 +35,21 @@ Onde cada comando roda:
 - [ ] Bloqueie a internet da impressora no roteador e fixe o IP dela no DHCP.
 - [ ] Faça backup das configs (**PC**): `scp -r qidi@<IP_DA_IMPRESSORA>:~/printer_data/config ./q2-backup-$(date +%F)`
 - [ ] Anote o z-offset.
-- [ ] Baixe a imagem de fábrica, o `Q2_V1.1.1.zip` e o `upgrade_tool`.
+- [ ] Baixe a imagem de fábrica e o `Q2_V1.1.1.zip`, mais a ferramenta de gravação: **Windows**, DriverAssistant v5.12 + RKDevTool; **Linux**, `upgrade_tool`.
 - [ ] Prepare o pendrive FAT32 com a pasta `QD_Update` (os 3 arquivos do zip).
 
-Detalhes: [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 0–3.
+Detalhes: [docs/01-downgrade-windows.md](docs/01-downgrade-windows.md), seções 0–3, ou [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 0–3.
 
 ## Etapa 2 — Downgrade para a 1.1.1
 
 - [ ] Conecte o PC na porta USB-C da placa (painel da parede esquerda), ligue a impressora.
-- [ ] **PC**: `adb reboot loader` → `sudo ./upgrade_tool ld` → só siga com `Mode=Loader`.
-- [ ] **PC**: `sudo ./upgrade_tool uf <imagem>.img` (nunca `lf`/`ef`).
+- [ ] **Windows**: RKDevTool, aba de firmware → selecione o `.img` → **Switch** → **Upgrade** até 100%.
+- [ ] **ou Linux**: `adb reboot loader` → `sudo ./upgrade_tool ld` → só siga com `Mode=Loader` → `sudo ./upgrade_tool uf <imagem>.img` (nunca `lf`/`ef`).
 - [ ] Pendrive → tela: Configurações → Sistema → Verificar atualizações → **Offline**.
 - [ ] Confira: tela mostra **1.1.1** e o SSH entra como `mks`.
 - [ ] Teste a box (carregar/ejetar cada slot) **antes** de qualquer mod.
 
-Detalhes: [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 4–7.
+Detalhes: [docs/01-downgrade-windows.md](docs/01-downgrade-windows.md), seções 4–7, ou [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md), seções 4–7.
 
 ## Etapa 3 — Base do sistema
 

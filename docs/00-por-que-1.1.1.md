@@ -27,7 +27,7 @@ Este projeto faz o contrário: a box é controlada pelo Klipper (Happy Hare), o 
 
 ### 3. A experiência na impressora do autor
 
-Em novembro de 2026, no firmware oficial mais recente, a box travou tentando ejetar o slot errado (erros `QDE_004_009` / `QDC_100_005_000_001`). A impressora voltou para a 1.1.1 em 21/11/2026 ([01-downgrade-linux.md](01-downgrade-linux.md)) e os mods foram reaplicados.
+Em novembro de 2026, no firmware oficial mais recente, a box travou tentando ejetar o slot errado (erros `QDE_004_009` / `QDC_100_005_000_001`). A impressora voltou para a 1.1.1 em 21/11/2026 ([01-downgrade-linux.md](01-downgrade-linux.md); há também o caminho por [Windows](01-downgrade-windows.md)) e os mods foram reaplicados.
 
 ### O que se perde
 

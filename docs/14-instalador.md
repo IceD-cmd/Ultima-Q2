@@ -1,6 +1,6 @@
 # 14. O instalador (`ultima.sh`)
 
-O `ultima.sh` faz, na impressora, tudo o que os documentos 02–12 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser, patches, RFID, Spoolman, reaplicação depois de atualizações, backup e restauração. O downgrade para a 1.1.1 ([01](01-downgrade-linux.md)) e a calibração ([05](05-calibracao.md)) continuam manuais.
+O `ultima.sh` faz, na impressora, tudo o que os documentos 02–12 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser, patches, RFID, Spoolman, reaplicação depois de atualizações, backup e restauração. O downgrade para a 1.1.1 ([Windows](01-downgrade-windows.md) ou [Linux](01-downgrade-linux.md)) e a calibração ([05](05-calibracao.md)) continuam manuais.
 
 > **Estado:** versão 1.0.0, testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
 

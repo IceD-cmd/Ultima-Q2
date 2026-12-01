@@ -5,7 +5,7 @@ O mod BunnyBox/HelixScreen do superuser (opção 1 do AIO) só funciona no layou
 1. regravar a eMMC com a imagem de fábrica (volta para a 1.0.x);
 2. atualizar para a 1.1.1 por pendrive (offline).
 
-Os guias oficiais usam Windows (RKDevTool). Aqui o flash foi feito em **Linux (Ubuntu, servidor doméstico)** com o `upgrade_tool` da Rockchip, porque o PC Windows não detectava a placa.
+Os guias oficiais usam Windows (RKDevTool): esse caminho está em [01-downgrade-windows.md](01-downgrade-windows.md). Aqui o flash foi feito em **Linux (Ubuntu, servidor doméstico)** com o `upgrade_tool` da Rockchip, porque o PC Windows não detectava a placa.
 
 > **A eMMC será apagada.** Faça backup antes.
 

@@ -71,7 +71,7 @@ Se a impressora não tiver acesso ao GitHub, copie a pasta pelo PC (`scp -r Ulti
 | # | Fase | Documento |
 | --- | --- | --- |
 | 0 | Por que a 1.1.1; ganhos e custos | [docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md) |
-| 1 | Downgrade para 1.1.1 por Linux (eMMC + pendrive) | [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md) |
+| 1 | Downgrade para 1.1.1 (eMMC + pendrive), por Windows ou por Linux | [docs/01-downgrade-windows.md](docs/01-downgrade-windows.md) · [docs/01-downgrade-linux.md](docs/01-downgrade-linux.md) |
 | 2 | Base: apt (Debian EOL) e bloqueio da nuvem QIDI | [docs/02-base.md](docs/02-base.md) |
 | 3 | Instalar o AIO do superuser (BunnyBox + HelixScreen + Mainsail) | [docs/03-superuser-aio.md](docs/03-superuser-aio.md) |
 | 4 | **Patches obrigatórios A, B, C**: logo após o AIO, antes de calibrar | [docs/04-patches.md](docs/04-patches.md) |
@@ -118,6 +118,7 @@ orca/        preset de impressora do OrcaSlicer
 
 ## Créditos
 
+- u/BBQShapesNumba1, no r/QidiTech3D ("How to revert QIDI Q2 to V1.1.1 if you're like me and hate the update..."), com a dica de u/Own-Procedure3178 — procedimento do downgrade por Windows ([docs/01-downgrade-windows.md](docs/01-downgrade-windows.md))
 - [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload) — `runout_use_remaining` (patch 0009), base do patch D
 - [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO, `gcode_macro.cfg` e KAMP de que o patch E parte
 - [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) — ideia das opções de print start por impressão (nenhum código usado)
