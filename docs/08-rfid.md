@@ -1,5 +1,7 @@
 # 8. RFID na QIDI Box (sem alterar o firmware da box)
 
+> **Precisa do Spoolman.** O módulo identifica o spool no Spoolman e o atribui ao gate; sem Spoolman, as tags são lidas mas nada é atribuído. Com `ultima.sh spoolman off`, o instalador recusa `install rfid` e o `install all` deixa este módulo de fora ([06](06-spoolman.md)).
+
 A box da Q2 Combo tem **2 leitores FM17550** (ISO14443A); cada um atende 2 slots:
 
 | Leitor | CS | Slots (box) | Gates (Happy Hare) |

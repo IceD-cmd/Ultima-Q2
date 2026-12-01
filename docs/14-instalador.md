@@ -34,7 +34,7 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 | 3 | 3 | `ultima.sh aio` | baixa o AIO do superuser e abre o menu dele: opções 1, 7, 9 ([03](03-superuser-aio.md)) |
 | 4 | 4 | `ultima.sh install recommended` | patches A, B, C + E + F |
 | 5 | — | — | calibração, à mão ([05](05-calibracao.md)) |
-| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` | `[spoolman]` no `moonraker.conf` + `spoolman_support: push` ([06](06-spoolman.md)) |
+| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem, só registra a escolha ([06](06-spoolman.md)) |
 | 7 | 5 | `ultima.sh install rfid runout` | opcionais: RFID e fim de spool |
 | 8 | s | `ultima.sh status` | tudo conferido |
 
@@ -53,6 +53,7 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 | `reapply` | sim | reinstala tudo o que você escolheu antes |
 | `update` | sim | `git pull` do Ultima-Q2 e `reapply` com a versão nova |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |
+| `spoolman off` | só se pedir | não uso o Spoolman: registra a escolha (o `doctor`, o `status` e o `check.sh` param de acusar a falta, o `install all` deixa o RFID de fora, `install rfid` é recusado). Se já houver Spoolman configurado, pergunta se remove (`[spoolman]` + `spoolman_support: off`, com backup) |
 | `backup` | — | cria um backup agora |
 | `restore [ARQUIVO]` | sim | restaura um backup (faz um backup do estado atual antes) |
 

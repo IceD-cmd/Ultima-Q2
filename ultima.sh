@@ -23,6 +23,7 @@ HH_DIR="$HOME/Happy-Hare/extras/mmu"
 KL_DIR="$HOME/klipper/klippy/extras"
 STATE_DIR="$HOME/.ultima-q2"
 STATE_FILE="$STATE_DIR/modules"
+SPOOLMAN_FILE="$STATE_DIR/spoolman"     # "off" = o usuário disse que não usa o Spoolman
 BACKUP_DIR="$HOME/ultima-backups"
 LOG_DIR="$BACKUP_DIR/logs"
 MOONRAKER="${ULTIMA_MOONRAKER:-http://127.0.0.1:7125}"
@@ -130,12 +131,20 @@ layout() {
 }
 hh_version() { grep -m1 -oE 'VERSION = [0-9.]+' "$HH_DIR/mmu.py" 2>/dev/null | awk '{print $3}' || true; }
 fw_is_111()  { grep -q 'System_1.1.1' "$ISO_FILE" 2>/dev/null; }
+# Spoolman é opcional: "off" foi escolhido pelo usuário; "configured" = há [spoolman] server no moonraker.conf
+spoolman_off()        { [ "$(cat "$SPOOLMAN_FILE" 2>/dev/null)" = off ]; }
+spoolman_configured() { python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url >/dev/null 2>&1; }
+spoolman_label() {
+    if spoolman_configured; then echo "configurado ($(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null))"
+    elif spoolman_off; then echo "não usado (opcional)"
+    else echo "não configurado (opcional)"; fi
+}
 
 # --- módulos ---------------------------------------------------------------------
 mod_title() {
     case $1 in
         core)       echo "Patches A, B, C (obrigatórios): MMU_SENSORS, lane_data, virtual_sdcard" ;;
-        rfid)       echo "RFID na QIDI Box (bb_rfid)" ;;
+        rfid)       echo "RFID na QIDI Box (bb_rfid, precisa do Spoolman)" ;;
         runout)     echo "Patch D: fim de spool imprime a sobra do tubo" ;;
         printstart) echo "Patch E: print start (malha adaptive/saved/full, leave-in-head)" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
@@ -276,7 +285,7 @@ install_module() {
                 if url=$(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null); then
                     run python3 "$REPO_DIR/rfid/rfid_config.py" set-spoolman "$url" || rc=$?
                 elif grep -q '<IP_DO_SPOOLMAN>' "$CFG_DIR/bb_rfid.cfg" 2>/dev/null; then
-                    warn "Spoolman não configurado no moonraker.conf: rode 'ultima.sh spoolman http://<IP>:7912' e depois 'ultima.sh install rfid' de novo."
+                    warn "o RFID precisa do Spoolman, que não está configurado: rode 'ultima.sh spoolman http://<IP>:7912' e depois 'ultima.sh install rfid' de novo."
                 fi
             fi
             NEED_KLIPPER=1 ;;
@@ -336,15 +345,30 @@ revert_module() {
 }
 
 # Transforma "recommended"/"all" em nomes, na ordem canônica, sem repetir. Preenche SELECTED.
+# Sem Spoolman ('spoolman off'), "all" deixa o rfid de fora e "rfid" explícito é recusado.
 SELECTED=()
+SELECT_FOR=install     # install | revert (remover o rfid continua possível sem Spoolman)
 select_modules() {
     local out=() a
     SELECTED=()
     for a in "$@"; do
         case $a in
             recommended|recomendado) out+=("${RECOMMENDED[@]}") ;;
-            all|tudo) out+=("${MODULES[@]}") ;;
-            *) valid_module "$a" || die "módulo desconhecido: '$a' (use: ${MODULES[*]}, recommended, all)"; out+=("$a") ;;
+            all|tudo)
+                local b
+                for b in "${MODULES[@]}"; do
+                    if [ "$b" = rfid ] && [ "$SELECT_FOR" = install ] && spoolman_off; then
+                        info "rfid fica de fora: você escolheu não usar o Spoolman ('ultima.sh spoolman URL' para ativar)"
+                        continue
+                    fi
+                    out+=("$b")
+                done ;;
+            *)
+                valid_module "$a" || die "módulo desconhecido: '$a' (use: ${MODULES[*]}, recommended, all)"
+                if [ "$a" = rfid ] && [ "$SELECT_FOR" = install ] && spoolman_off; then
+                    die "o RFID identifica o spool no Spoolman, e você escolheu não usar o Spoolman. Configure-o antes ('ultima.sh spoolman http://<IP>:7912'). Nada foi alterado."
+                fi
+                out+=("$a") ;;
         esac
     done
     # sem repetição, na ordem canônica
@@ -404,7 +428,7 @@ cmd_install() {
 
 cmd_revert() {
     [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp"
-    select_modules "$@"; local mods=("${SELECTED[@]}")
+    SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
     local m; for m in "${mods[@]}"; do say "  - remover $(mod_title "$m")  [$(mod_state_label "$m")]"; done
@@ -527,9 +551,24 @@ cmd_aio_fix() {
 
 cmd_spoolman() {
     local url=${1:-}
+    case $url in
+        off|nao|não|skip|sem) cmd_spoolman_off; return ;;
+    esac
     require_safe
     if [ -z "$url" ]; then
-        [ -t 0 ] || die "uso: ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912"
+        [ -t 0 ] || die "uso: ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912   |   ultima.sh spoolman off"
+        step "Spoolman (opcional) - agora: $(spoolman_label)"
+        say "  O Spoolman controla quantidade, cor e material de cada spool e desconta o consumo."
+        say "  A impressora funciona sem ele; só o módulo RFID depende dele."
+        say "  1) Configurar / trocar o endereço do Spoolman"
+        say "  2) Não uso o Spoolman (pular esta parte)"
+        say "  0) voltar"
+        local c; read -r -p "> " c || return 0
+        case $c in
+            1) ;;
+            2) cmd_spoolman_off; return ;;
+            *) return 0 ;;
+        esac
         url=$(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null || true)
         read -r -p "URL do Spoolman [${url:-http://<IP>:7912}]: " u; url=${u:-$url}
     fi
@@ -540,9 +579,35 @@ cmd_spoolman() {
     if curl -s -m 4 "$url/api/v1/health" >/dev/null 2>&1; then ok "Spoolman responde"; else warn "o Spoolman não respondeu em $url/api/v1/health (sigo; confira o endereço)."; fi
     do_backup spoolman
     run python3 "$REPO_DIR/scripts/spoolman_config.py" "$url" || die "falhou; nada além do que aparece acima foi alterado."
+    rm -f "$SPOOLMAN_FILE"
     # endereço escolhido explicitamente: o RFID passa a usar o mesmo
     if [ -f "$CFG_DIR/bb_rfid.cfg" ]; then run python3 "$REPO_DIR/rfid/rfid_config.py" set-spoolman "$url" --force || true; fi
     NEED_MOONRAKER=1; NEED_KLIPPER=1; CHANGED=1
+}
+
+# Registra que o usuário não usa o Spoolman. Não mexe em nada, a não ser que já
+# exista configuração de Spoolman e o usuário peça para removê-la.
+cmd_spoolman_off() {
+    require_safe
+    step "Spoolman: não usado"
+    mkdir -p "$STATE_DIR"; echo off > "$SPOOLMAN_FILE"
+    ok "registrado: o instalador não vai mais pedir o Spoolman nem acusar a falta dele"
+    local st=0; mod_state rfid || st=$?
+    if [ "$st" -ne 1 ]; then
+        warn "o módulo RFID está instalado e depende do Spoolman: sem ele, as tags são lidas mas nenhum spool é atribuído."
+        dim "Para tirar: 'ultima.sh revert rfid'."
+    fi
+    if spoolman_configured; then
+        info "a impressora tem o Spoolman configurado ($(python3 "$REPO_DIR/rfid/rfid_config.py" spoolman-url 2>/dev/null))."
+        if ask "Remover essa configuração ([spoolman] do moonraker.conf e spoolman_support: off)?" n; then
+            do_backup spoolman-off
+            run python3 "$REPO_DIR/scripts/spoolman_config.py" --remove || die "falhou; nada além do que aparece acima foi alterado."
+            NEED_MOONRAKER=1; NEED_KLIPPER=1; CHANGED=1
+        else
+            dim "configuração mantida (só o registro mudou)."
+        fi
+    fi
+    dim "Para voltar a usar: 'ultima.sh spoolman http://<IP>:7912' (menu 6)."
 }
 
 # --- diagnóstico ---------------------------------------------------------------------------------
@@ -579,7 +644,14 @@ cmd_doctor_quiet() {
     if [ -f "$p" ]; then
         if grep -qE '^gate_homing_endstop\s*:\s*mmu_gate' "$p"; then ok "gate_homing_endstop: mmu_gate"; else warn "gate_homing_endstop não é mmu_gate (docs/03-superuser-aio.md)"; fi
         local ss; ss=$(grep -m1 -oE '^spoolman_support\s*:\s*\w+' "$p" | awk -F: '{gsub(/ /,"",$2);print $2}')
-        if [ "$ss" = push ]; then ok "spoolman_support: push"; else warn "spoolman_support: ${ss:-?} (use 'spoolman <URL>')"; fi
+        if spoolman_configured; then
+            if [ "$ss" = push ]; then ok "Spoolman: $(spoolman_label), spoolman_support: push"
+            else warn "Spoolman configurado, mas spoolman_support: ${ss:-?} (rode 'spoolman <URL>' de novo)"; fi
+        elif spoolman_off; then
+            ok "Spoolman: não usado (opcional; 'spoolman <URL>' para ativar)"
+        else
+            dim "Spoolman: não configurado (opcional). 'spoolman <URL>' para usar, 'spoolman off' para não ser mais lembrado."
+        fi
     fi
     if grep -qs '^## AIO_DISABLED: ' "$CFG_DIR/box1.cfg" "$CFG_DIR/KAMP_Settings.cfg"; then warn "há linhas '## AIO_DISABLED: ' (rode 'aio-fix')"; fi
     if grep -qs '^\[update_manager happy-hare\]' "$CFG_DIR/moonraker.conf"; then
@@ -591,6 +663,7 @@ cmd_doctor_quiet() {
 cmd_status() {
     step "Ultima-Q2 $ULTIMA_VERSION"
     say "  Klipper: $(klipper_state)   Impressora: $(print_state)   Happy Hare: $(hh_version || true)"
+    say "  Spoolman: $(spoolman_label)"
     step "Módulos"
     local m mark
     for m in "${MODULES[@]}"; do
@@ -659,7 +732,7 @@ menu() {
     while true; do
         say ""
         say "${C_BOLD}Ultima-Q2 $ULTIMA_VERSION${C_0} - QIDI Q2 (1.1.1)    Klipper: $(klipper_state)    Impressora: $(print_state)"
-        say "  1) Diagnóstico                       6) Configurar o Spoolman"
+        say "  1) Diagnóstico                       6) Spoolman (opcional)"
         say "  2) Base do sistema (apt + nuvem)      7) Reaplicar o que estava instalado"
         say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 e reaplicar"
         say "  4) Instalar o recomendado (A-C, E, F) 9) Backup agora / restaurar"
@@ -702,17 +775,19 @@ Uso: ./ultima.sh [comando] [opções]
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   git pull do Ultima-Q2 + reapply
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
+  spoolman off             não uso o Spoolman: pula essa parte (e, se pedir, remove a configuração)
   backup                   cria um backup agora (~/ultima-backups)
   restore [ARQUIVO]        restaura um backup
   version                  versão
 
 Módulos:
   core        patches A, B, C (obrigatórios)            docs/04-patches.md
-  rfid        leitura RFID na box                       docs/08-rfid.md
+  rfid        RFID na box (precisa do Spoolman)         docs/08-rfid.md
   runout      patch D: imprimir a sobra do tubo         docs/10-runout.md
   printstart  patch E: print start                      docs/11-print-start.md
   orcatemp    patch F: temperatura só do OrcaSlicer     docs/12-temperatura-orca.md
-  recommended = core printstart orcatemp     all = todos
+  recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
+  O Spoolman é opcional: nenhum módulo além do rfid depende dele.
 
 Opções:
   -y, --yes       responde sim às perguntas (vale também para revert e restore: use com cuidado)

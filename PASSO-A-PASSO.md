@@ -117,9 +117,13 @@ Na ordem:
 
 Valores de referência: [docs/05-calibracao.md](docs/05-calibracao.md).
 
-## Etapa 7 — Spoolman
+## Etapa 7 — Spoolman (opcional)
 
-**Instalador:** `ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912` (menu 6) faz a parte da impressora; o servidor e o CORS continuam à mão.
+O Spoolman é opcional: a impressora, o Happy Hare e o Orca funcionam sem ele. Só o RFID (etapa 9) depende dele.
+
+**Sem Spoolman:** `ultima.sh spoolman off` (menu 6 → 2). O instalador para de pedir e de acusar a falta dele, e o `install all` deixa o RFID de fora. Pule para a etapa 8; as cores e materiais de cada gate você define na tela ou com `MMU_GATE_MAP GATE=<n> MATERIAL=<m> COLOR=<hex>`.
+
+**Com Spoolman:** `ultima.sh spoolman http://<IP_DO_SPOOLMAN>:7912` (menu 6 → 1) faz a parte da impressora; o servidor e o CORS continuam à mão.
 
 - [ ] Suba o Spoolman (0.27+) num servidor e libere o CORS.
 - [ ] **SSH**: acrescente `[spoolman]` ao `moonraker.conf` e `spoolman_support: push` ao `mmu_parameters.cfg`.
@@ -143,7 +147,7 @@ Detalhes: [docs/07-orcaslicer.md](docs/07-orcaslicer.md).
 
 **Instalador:** `ultima.sh install rfid` (menu 5); o endereço do Spoolman é preenchido sozinho a partir do `moonraker.conf`.
 
-Pré-requisitos: etapas 6–8 funcionando (pré-carregamento OK em todos os gates, Spoolman conectado).
+Pré-requisitos: etapas 6–8 funcionando (pré-carregamento OK em todos os gates, **Spoolman conectado**: o RFID identifica o spool no Spoolman, então não serve sem ele).
 
 - [ ] **SSH**:
 

@@ -35,8 +35,14 @@ echo "Services"
 if command -v curl >/dev/null; then
     st=$(curl -s "$API/printer/info" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["state"])' 2>/dev/null)
     [ "$st" = "ready" ]; mark $? "Klipper state: ${st:-unknown}"
-    sm=$(curl -s "$API/server/spoolman/status" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["spoolman_connected"])' 2>/dev/null)
-    [ "$sm" = "True" ]; mark $? "Spoolman connected: ${sm:-unknown}"
+    if grep -qs '^\[spoolman\]' "$CFG_DIR/moonraker.conf"; then
+        sm=$(curl -s "$API/server/spoolman/status" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["spoolman_connected"])' 2>/dev/null)
+        [ "$sm" = "True" ]; mark $? "Spoolman connected: ${sm:-unknown}"
+    elif [ "$(cat "$HOME/.ultima-q2/spoolman" 2>/dev/null)" = off ]; then
+        echo "  [  ] Spoolman: nao usado (opcional)"
+    else
+        echo "  [  ] Spoolman: nao configurado (opcional: ultima.sh spoolman URL | spoolman off)"
+    fi
     curl -s "$API/server/database/item?namespace=lane_data" | python3 -c '
 import sys, json
 v = json.load(sys.stdin)["result"]["value"]

@@ -1,4 +1,6 @@
-# 6. Spoolman
+# 6. Spoolman (opcional)
+
+> **Opcional.** Sem Spoolman, rode `ultima.sh spoolman off` (menu 6 → 2): o instalador registra a escolha, para de acusar a falta dele e deixa o módulo RFID (que depende dele) fora do `install all`. Se já houver configuração de Spoolman, ele pergunta se deve removê-la (`[spoolman]` do `moonraker.conf` e `spoolman_support: off`, com backup). Para voltar: `ultima.sh spoolman http://<IP>:7912`.
 
 Modo **`push`**: o mapa de gates vive na impressora; o Happy Hare avisa o Spoolman qual spool está em cada gate e qual está ativo (consumo descontado do spool certo).
 

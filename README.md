@@ -26,7 +26,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | --- | --- |
 | Box no Klipper (Happy Hare): EndlessSpool, sensores e calibração por gate | validado |
 | HelixScreen na tela e Mainsail além do Fluidd | validado |
-| Spoolman: consumo descontado do spool certo, spool ativo trocado sozinho | validado |
+| Spoolman (opcional): consumo descontado do spool certo, spool ativo trocado sozinho | validado; sem Spoolman, `ultima.sh spoolman off` |
 | OrcaSlicer sincroniza os 4 gates (cor e material), envia e imprime direto | validado |
 | RFID na box sem gravar firmware na box, lido durante o pré-carregamento | validado com NTAG; tags Bambu e o modo sem giro extra ainda não |
 | Fim de spool: imprime a sobra do tubo e só pausa no sensor do extrusor (patch D) | validado em 28/11/2026 |
@@ -49,7 +49,7 @@ Depois do downgrade para a 1.1.1, o resto da instalação é feito pelo **`ultim
 bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)
 ```
 
-Menu com diagnóstico, base do sistema, AIO do superuser (baixado da fonte original), patches, RFID, Spoolman, reaplicação depois de atualizações, backup e restauração. Antes de mudar qualquer coisa, ele confere o firmware, o usuário, as permissões e se a impressora está imprimindo, e faz um backup. Sem menu: `./ultima.sh help`. Detalhes: **[docs/14-instalador.md](docs/14-instalador.md)**.
+Menu com diagnóstico, base do sistema, AIO do superuser (baixado da fonte original), patches, RFID, Spoolman (opcional: dá para dizer que não usa), reaplicação depois de atualizações, backup e restauração. Antes de mudar qualquer coisa, ele confere o firmware, o usuário, as permissões e se a impressora está imprimindo, e faz um backup. Sem menu: `./ultima.sh help`. Detalhes: **[docs/14-instalador.md](docs/14-instalador.md)**.
 
 Enquanto o repositório for privado, o `curl` acima não funciona: copie a pasta pelo PC (`scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/`) e rode `~/Ultima-Q2/ultima.sh`.
 
@@ -76,7 +76,7 @@ Enquanto o repositório for privado, o `curl` acima não funciona: copie a pasta
 | 3 | Instalar o AIO do superuser (BunnyBox + HelixScreen + Mainsail) | [docs/03-superuser-aio.md](docs/03-superuser-aio.md) |
 | 4 | **Patches obrigatórios A, B, C**: logo após o AIO, antes de calibrar | [docs/04-patches.md](docs/04-patches.md) |
 | 5 | Calibração | [docs/05-calibracao.md](docs/05-calibracao.md) |
-| 6 | Spoolman | [docs/06-spoolman.md](docs/06-spoolman.md) |
+| 6 | Spoolman (opcional) | [docs/06-spoolman.md](docs/06-spoolman.md) |
 | 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
 | 8 | RFID na QIDI Box (opcional) | [docs/08-rfid.md](docs/08-rfid.md) |
 | 9 | Fim de spool: imprimir a sobra do tubo (patch D, opcional) | [docs/10-runout.md](docs/10-runout.md) |
