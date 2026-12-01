@@ -13,12 +13,12 @@ O Ultima-Q2 distribui **só o código dele**. O que é de terceiros (o AIO do Qi
 Na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`), como **`mks`**, nunca como root:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
 ```
 
 O bootstrap usa git se existir; sem git (o firmware 1.1.1 vem sem), baixa o pacote `.tar.gz`. Depois do passo **Base do sistema**, que instala o git, rode o bootstrap de novo para trocar a cópia por um clone (a cópia antiga é renomeada, não apagada) e ter o `update`.
 
-**Enquanto o repositório for privado**, o bootstrap não consegue baixar. Copie a pasta pelo PC e abra o instalador:
+**Sem acesso ao GitHub na impressora**, o bootstrap não consegue baixar. Copie a pasta pelo PC e abra o instalador:
 
 ```bash
 scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC

@@ -19,7 +19,7 @@ Etapas obrigatórias: 1 a 8. Opcionais: 9 a 12, em qualquer ordem, depois da 8.
 **Com o instalador** ([docs/14-instalador.md](docs/14-instalador.md)): depois da etapa 2, as etapas 3, 4, 5, 7 e 9–12 viram comandos do `ultima.sh` (indicados em cada etapa como **Instalador**). As checagens manuais de cada etapa continuam valendo.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)   # repositório público
+bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)   # repositório público
 # repositório privado: scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/  e depois  ~/Ultima-Q2/ultima.sh
 ```
 
@@ -88,7 +88,7 @@ Detalhes: [docs/03-superuser-aio.md](docs/03-superuser-aio.md).
 - [ ] **SSH**:
 
 ```bash
-git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
+git clone https://github.com/IceD-cmd/Ultima-Q2.git ~/Ultima-Q2
 cd ~/Ultima-Q2
 ./scripts/apply_patches.sh
 sudo systemctl restart klipper

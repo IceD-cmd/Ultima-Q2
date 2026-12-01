@@ -46,12 +46,12 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 Depois do downgrade para a 1.1.1, o resto da instalação é feito pelo **`ultima.sh`**, na impressora, como `mks`:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
 ```
 
 Menu com diagnóstico, base do sistema, AIO do superuser (baixado da fonte original), patches, RFID, Spoolman (opcional: dá para dizer que não usa), reaplicação depois de atualizações, backup e restauração. Antes de mudar qualquer coisa, ele confere o firmware, o usuário, as permissões e se a impressora está imprimindo, e faz um backup. Sem menu: `./ultima.sh help`. Detalhes: **[docs/14-instalador.md](docs/14-instalador.md)**.
 
-Enquanto o repositório for privado, o `curl` acima não funciona: copie a pasta pelo PC (`scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/`) e rode `~/Ultima-Q2/ultima.sh`.
+Se a impressora não tiver acesso ao GitHub, copie a pasta pelo PC (`scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/`) e rode `~/Ultima-Q2/ultima.sh`.
 
 ## Estado final validado
 
@@ -92,7 +92,7 @@ O `ultima.sh` chama estes mesmos scripts; eles continuam funcionando sozinhos.
 
 ```bash
 # na impressora (ssh mks@<ip>), depois do AIO instalado e com acesso ao GitHub liberado:
-git clone https://github.com/henriquetl/Ultima-Q2.git ~/Ultima-Q2
+git clone https://github.com/IceD-cmd/Ultima-Q2.git ~/Ultima-Q2
 cd ~/Ultima-Q2
 ./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
 ./scripts/install_rfid.sh      # RFID (opcional): módulo + include no printer.cfg

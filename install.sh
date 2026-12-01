@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Ultima-Q2 - bootstrap: baixa (ou atualiza) o Ultima-Q2 em ~/Ultima-Q2 e abre o instalador.
 #
-#   bash <(curl -fsSL https://raw.githubusercontent.com/henriquetl/Ultima-Q2/main/install.sh)
+#   bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
 #
 # Usa git se existir (o firmware 1.1.1 vem sem git: o passo "Base do sistema" instala);
 # sem git, baixa o pacote .tar.gz do GitHub. Funciona com o repositório público; com ele
 # privado, copie a pasta pelo PC:  scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/
 set -euo pipefail
 
-REPO="${ULTIMA_REPO:-henriquetl/Ultima-Q2}"
+REPO="${ULTIMA_REPO:-IceD-cmd/Ultima-Q2}"
 BRANCH="${ULTIMA_BRANCH:-main}"
 DEST="${ULTIMA_DIR:-$HOME/Ultima-Q2}"
 
