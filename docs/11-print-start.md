@@ -1,5 +1,7 @@
 # 11. Print start (patch E, opcional)
 
+> **Itens 5, 6 e 7 (`HEAT`, `CUT`, `END_DROP`), 01/12/2026:** escritos depois da leitura do `BOX_CUSTOM_PARK` da impressora do autor. Testados fora da impressora: instalador (instalar, repetir, reverter) numa cópia do `gcode_macro.cfg` do AIO e macros renderizadas com Jinja em 10 cenários. **Ainda não rodaram num print.**
+>
 > **Estado:** instalado em 28/11/2026. Antes, testado fora da impressora: as macros foram renderizadas com o Jinja do Klipper em 7 cenários, o instalador foi rodado duas vezes e revertido numa cópia das configs reais, e a árvore de includes foi lida com o `configfile.py` da 1.1.1. **Em impressão real (28/11/2026):** modo `adaptive` validado (malha KAMP 3×3 numa peça pequena, salva normalmente) e leave-in-head validado (sem descarga no fim). Os modos `saved` e `full` ainda não rodaram num print.
 
 ## Onde vai o tempo do print start
@@ -34,6 +36,15 @@ O que isso mostra:
    - `_IDLE_SHUTDOWN`: `M206 P3 S0` → `M106 P3 S0`. O exaustor da câmara não desligava no idle shutdown. O upstream corrigiu em 04/11/2026 (commit `8f01483`), mas a instalação de 21/11 veio sem a correção. O Klipper da QIDI aceita o comando errado em silêncio.
    - `PRINT_START`: a mensagem "Printer ready for printing" usava `action_respond_info`, que roda quando a macro é montada, então saía no **início** do print. Agora é `RESPOND`, que sai no fim.
 
+5. **Aquecer no bin depois da malha** (`HEAT=bin`, padrão). No `PRINT_START` do AIO, o `M109 S{hotendtemp}` final rodava onde a malha terminava, sobre a mesa, e o filamento escorria na placa. O instalador insere `_ULTIMA_HEAT_AT_BIN` logo antes do `M118 Set hotend`: a cabeça vai ao bin (`park_toolchange` do `_MMU_SEQUENCE_VARS`, 85/287,5) pela mesma rota que o Happy Hare usa (`BOX_CUSTOM_PARK` do `bunnybox_macros.cfg`, que entra no bin por `BOX_MOVE_TO_TRASH`; sem ela, `MOVE_TO_TRASH`) e aquece lá. A carga e a descarga iniciais (`MMU_START_LOAD_INITIAL_TOOL`) já estacionam no bin, então passam a acontecer sem ir e voltar. Se a ferramenta inicial for outra, o corte continua sendo na faca: não há como cortar no bin.
+6. **Troca no meio do print: faca → bin** (`CUT=direct`, padrão). No Happy Hare do AIO, `pre_unload_position`, `post_form_tip_position` e `pre_load_position` são todos o bin, e a faca fica no canto frontal esquerdo (X−0,5/Y0,5). A troca era print → bin → faca → bin, duas travessias da mesa. Agora `pre_unload_position` vira `-999, -999, 0`, o "não mover" do Happy Hare: a cabeça sai do print direto para a faca e só depois estaciona no bin para descarregar, carregar e purgar. As outras duas posições não mudam.
+   - **Lift:** antes do corte, só durante a impressão, a cabeça sobe `lift` mm (1 mm, variável de `_ULTIMA_CUT_LIFT`) e essa altura vira o plano de movimento do Happy Hare (`_MMU_PARK toolchange_z`) até o fim da troca. Antes não havia lift nenhum: a ida ao bin era na altura da camada.
+   - **Por que não `-999, -999, 1`:** com z_hop > 0, o `_MMU_PRE_UNLOAD` chama `_MMU_PARK`, que chama `BOX_CUSTOM_PARK X=-999 Y=-999`, e essa macro faria `G1 X-999 Y-999`, fora do curso.
+   - Mudança em tempo de execução (`SET_GCODE_VARIABLE` no boot, como o `unload_tool`): o `mmu_macro_vars.cfg` não é editado. Se `user_pre_unload_extension` já tinha alguma macro, ela continua rodando, depois do lift.
+   - Vale também para `MMU_UNLOAD` fora de print: a cabeça vai de onde estiver direto à faca e depois ao bin.
+
+7. **Fim do print: mesa desce 70 mm** (`END_DROP`, padrão 70). O `PRINT_END` do AIO fazia `G1 Z{256 - 5}`: descia sempre até Z251, qualquer que fosse a altura do print, e num print com mais de 251 mm esse movimento **subiria** a mesa contra a cabeça. O instalador troca essa linha por `_ULTIMA_END_LOWER_BED`, que leva a mesa para altura final + `END_DROP`, sem passar de Z251 (o mesmo limite do AIO, variável `limit`) nem do curso máximo, e só se isso for para baixo. A altura final é lida quando o `PRINT_END` começa, antes do `WIPE` e do `MMU_END`.
+
 ### O que o patch E não muda (e por quê)
 
 - **O `SAVE_CONFIG_QD` depois da malha adaptativa continua.** O power-loss resume (`RESUME_INTERRUPTED` em `plr.cfg`) faz `BED_MESH_PROFILE LOAD={profile_name}` a partir do `printer.cfg`. Sem salvar, o resume carregaria a malha `kamp` do print anterior. O efeito colateral é um backup `printer-AAAAMMDD_HHMMSS.cfg` por print; o `check.sh` mostra quantos existem. Apague os antigos à mão de vez em quando.
@@ -55,12 +66,14 @@ sudo systemctl restart klipper
 O script:
 
 1. corrige as duas linhas do `gcode_macro.cfg` (para se não achar exatamente uma ocorrência de cada; se já estiverem corrigidas, segue);
-2. copia `printstart/ultima_print_start.cfg` para `~/printer_data/config/`;
-3. adiciona `[include ultima_print_start.cfg]` ao `printer.cfg`, antes do bloco `SAVE_CONFIG` (para se o `[include gcode_macro.cfg]` não vier antes).
+2. insere `_ULTIMA_HEAT_AT_BIN` no `PRINT_START`, antes do `M118 Set hotend` (para se não achar exatamente uma linha dessas);
+3. troca o `G1 Z{256 - 5} F600` do `PRINT_END` por `_ULTIMA_END_LOWER_BED` (para se não achar exatamente uma linha dessas);
+4. copia `printstart/ultima_print_start.cfg` para `~/printer_data/config/`;
+5. adiciona `[include ultima_print_start.cfg]` ao `printer.cfg`, antes do bloco `SAVE_CONFIG` (para se o `[include gcode_macro.cfg]` não vier antes).
 
 Os backups `gcode_macro.cfg.pre_printstart.bak` e `printer.cfg.pre_printstart.bak` são feitos uma vez, antes da primeira alteração. Rodar o script de novo não duplica nada. Não rode durante uma impressão.
 
-Confira com `./scripts/check.sh`: as três linhas `E` devem sair `[ok]`. Depois de reinstalar o AIO (que sobrescreve o `gcode_macro.cfg` e o `printer.cfg`), rode o script de novo.
+Confira com `./scripts/check.sh`: as cinco linhas `E` devem sair `[ok]`. Depois de reinstalar o AIO (que sobrescreve o `gcode_macro.cfg` e o `printer.cfg`), rode o script de novo.
 
 ## Uso
 
@@ -73,6 +86,11 @@ ULTIMA_PRINT_OPTS MESH=saved          ; padrão: sempre carregar a malha salva
 ULTIMA_PRINT_OPTS MESH=saved ONCE=1   ; só no próximo print
 ULTIMA_PRINT_OPTS UNLOAD=1            ; descarregar no fim do print (comportamento original do Happy Hare)
 ULTIMA_PRINT_OPTS UNLOAD=0            ; deixar o filamento no bico no fim (padrão)
+ULTIMA_PRINT_OPTS HEAT=bin            ; aquecer no bin depois da malha (padrão)
+ULTIMA_PRINT_OPTS HEAT=bed            ; aquecer onde a malha terminou (como no AIO)
+ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (padrão)
+ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO; vale após FIRMWARE_RESTART)
+ULTIMA_PRINT_OPTS END_DROP=70         ; fim do print: mesa desce 70 mm (limite Z251)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 
@@ -102,4 +120,4 @@ cd ~/Ultima-Q2
 sudo systemctl restart klipper
 ```
 
-Isso remove o include e o `ultima_print_start.cfg`. As duas correções do `gcode_macro.cfg` ficam, porque são correções de bug. Para voltar o arquivo inteiro: `cp gcode_macro.cfg.pre_printstart.bak gcode_macro.cfg`.
+Isso remove o include, o `ultima_print_start.cfg` e a linha `_ULTIMA_HEAT_AT_BIN` do `PRINT_START`, e devolve o `G1 Z{256 - 5}` original ao `PRINT_END`. As duas correções do `gcode_macro.cfg` ficam, porque são correções de bug. Para voltar o arquivo inteiro: `cp gcode_macro.cfg.pre_printstart.bak gcode_macro.cfg`.

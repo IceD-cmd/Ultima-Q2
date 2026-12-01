@@ -2,7 +2,11 @@
 # Ultima-Q2 patch E: print start (docs/11-print-start.md).
 #   install: copies ultima_print_start.cfg, adds its include to printer.cfg (after
 #            gcode_macro.cfg, before SAVE_CONFIG) and fixes two lines in gcode_macro.cfg
-#   --revert: removes the include and the copied cfg (the two bug fixes stay)
+#            and inserts _ULTIMA_HEAT_AT_BIN in PRINT_START, before the final M109
+#            and replaces PRINT_END's fixed "G1 Z{256 - 5}" by _ULTIMA_END_LOWER_BED
+#   --revert: removes the include, the copied cfg and the _ULTIMA_HEAT_AT_BIN line,
+#             and puts the original PRINT_END line back
+#             (the two bug fixes stay)
 # Idempotent. Backups (*.pre_printstart.bak) are made once, before the first change.
 import os, re, shutil, sys
 H = os.path.expanduser("~")
@@ -24,6 +28,16 @@ FIXES = [
      r'^\s*RESPOND TYPE=echo MSG="PRINT_START: Printer ready for printing"'),
 ]
 
+# behaviour change (not a bug fix): removed again by --revert
+HEAT_LINE = r"^([ \t]*)M118 Set hotend\s*$"
+HEAT_CALL = "_ULTIMA_HEAT_AT_BIN"
+HEAT_DONE = r"^[ \t]*" + HEAT_CALL + r"\b"
+# PRINT_END: AIO line replaced; --revert puts it back
+END_ORIG = "G1 Z{256 - 5} F600 # Lower bed to 5mm above the bottom"
+END_LINE = r"^([ \t]*)G1 Z\{256 - 5\} F600\b.*$"
+END_CALL = "_ULTIMA_END_LOWER_BED Z={printer.gcode_move.gcode_position.z}"
+END_DONE = r"^([ \t]*)_ULTIMA_END_LOWER_BED\b.*$"
+
 def die(msg): sys.exit("ERRO: " + msg + "\nNada mais foi alterado depois deste ponto.")
 def read(p): return open(p, newline="").read()
 def write(p, s): open(p, "w", newline="").write(s)
@@ -41,6 +55,17 @@ if "--revert" in sys.argv:
         backup(PRINTER)
         write(PRINTER, re.sub(r"^" + re.escape(INCLUDE) + r"\n\n?", "", txt, flags=re.M))
         print("Include removido do printer.cfg")
+    m = read(MACROS)
+    if re.search(HEAT_DONE, m, re.M):
+        backup(MACROS)
+        write(MACROS, re.sub(HEAT_DONE + r".*\n", "", m, flags=re.M))
+        print("Removido %s do PRINT_START" % HEAT_CALL)
+        m = read(MACROS)
+    if re.search(END_DONE, m, re.M):
+        backup(MACROS)
+        m = re.sub(END_DONE, lambda mm: mm.group(1) + END_ORIG, m, flags=re.M)
+        write(MACROS, m)
+        print("PRINT_END: linha original do AIO restaurada (G1 Z{256 - 5})")
     if os.path.exists(DEST):
         os.remove(DEST)
         print("Removido", DEST)
@@ -64,6 +89,22 @@ for desc, bad, good, done in FIXES:
         print("Ja corrigido:", desc)
     else:
         die("%s: esperava 1 ocorrencia, achei %d" % (desc, n))
+if re.search(HEAT_DONE, new, re.M):
+    print("Ja inserido: %s no PRINT_START" % HEAT_CALL)
+else:
+    n = len(re.findall(HEAT_LINE, new, re.M))
+    if n != 1:
+        die("PRINT_START: esperava 1 linha 'M118 Set hotend', achei %d" % n)
+    new = re.sub(HEAT_LINE, lambda mm: mm.group(1) + HEAT_CALL + "\n" + mm.group(0), new, flags=re.M)
+    print("Inserido: %s no PRINT_START (aquecer no bin depois da malha)" % HEAT_CALL)
+if re.search(END_DONE, new, re.M):
+    print("Ja trocado: descida da mesa no PRINT_END")
+else:
+    n = len(re.findall(END_LINE, new, re.M))
+    if n != 1:
+        die("PRINT_END: esperava 1 linha 'G1 Z{256 - 5} F600', achei %d" % n)
+    new = re.sub(END_LINE, lambda mm: mm.group(1) + END_CALL, new, flags=re.M)
+    print("Trocado: PRINT_END desce a mesa END_DROP mm (padrao 70), nao mais ate Z251 fixo")
 if new != macros:
     backup(MACROS)
     write(MACROS, new)
