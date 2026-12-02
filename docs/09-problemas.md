@@ -33,6 +33,11 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | Print start demorado (~4–9 min) | aquecimento (35–325 s) + malha com célula de carga (~5 s/ponto, ~155 s em 6×5); o KAMP funciona, mas peças grandes quase não reduzem a área | modo `saved` do [patch E](11-print-start.md); [sonda mais rápida](11-print-start.md#opcional-sonda-mais-rápida) é teste opcional |
 | Uma `printer-AAAAMMDD_HHMMSS.cfg` nova a cada print | `G29` salva a malha `kamp` com `SAVE_CONFIG_QD` (necessário para o power-loss resume) | normal; apague os antigos à mão |
 | Gate gira mas não traciona (eject 1500 mm sem soltar o pré-gate; preload 5×1500 mm sem chegar ao hub) | filamento fora do aperto engrenagem/rolete (causa não confirmada) | reencaixar o filamento; testar `MMU_TEST_MOVE MOVE=30` |
+| "Malformed command" no `klippy.log`, com `;` dentro do `MSG=` de um `RESPOND`, e a macro não roda (botão de secagem da HelixScreen, `SECAR_BOX`, 01/12/2026) | o Klipper lê `;` como começo de comentário, mesmo dentro de aspas: a linha fica com a aspa aberta | nada de `;` (nem `#`) em mensagens; `tests/test_macros.py` confere ([11](11-print-start.md)) |
+| Secagem pela HelixScreen não gira nenhum spool ("Spool rotation not enabled" no `mmu.log`) | a tela manda só `MMU_HEATER DRY=1 TEMP= TIMER=` (giro só no Happy Hare 4.2+) | patch E: a macro `MMU_HEATER` acrescenta os gates vazios com `ROTATE=1` ([13](13-uso-diario.md#secar-os-filamentos-na-box)) |
+| Eject de outro gate com filamento na cabeça: "Operation not possible. Filament is loaded" | Happy Hare 3.4.2 exige sensor depois de cada engrenagem, que a box da Q2 não tem | [patch G](15-ejetar-gate-livre.md) |
+| Eject durante o print para o print ~16 s | o recuo vai até o filamento sair do sensor de entrada (~1,4 m) | patch G v2: com a linha do Orca, a ejeção espera o infill e é feita no bin ([15](15-ejetar-gate-livre.md)) |
+| `ultima.sh install eject` ou `reapply`: "Already patched" e `[xx]` | o script do patch G v2 de 01/12/2026 tratava "já instalado" como erro | corrigido: reinstalar segue sem erro |
 
 ## Verificação rápida
 

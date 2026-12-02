@@ -150,7 +150,7 @@ mod_title() {
         core)       echo "Patches A, B, C (obrigatórios): MMU_SENSORS, lane_data, virtual_sdcard" ;;
         rfid)       echo "RFID na QIDI Box (bb_rfid, precisa do Spoolman)" ;;
         runout)     echo "Patch D: fim de spool imprime a sobra do tubo" ;;
-        printstart) echo "Patch E: print start (malha adaptive/saved/full, leave-in-head)" ;;
+        printstart) echo "Patch E: print start, troca, fim do print e secagem da box" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
         eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
     esac

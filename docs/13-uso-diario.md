@@ -34,10 +34,21 @@ Padrão: malha `adaptive` (só a área das peças) e filamento fica no bico no f
 
 ## Trocar ou colocar um spool (impressora parada)
 
-1. Tire o spool antigo do slot, se houver. Se o filamento estiver carregado até o bico, descarregue antes (Tela → slot → Unload).
+1. Tire o spool antigo do slot, se houver. Se o filamento **desse gate** estiver carregado até o bico, descarregue antes (Tela → slot → Unload). Um gate que não é o da cabeça sai com **Eject** (Tela → slot → Eject), sem descarregar a cabeça ([patch G](15-ejetar-gate-livre.md)).
 2. Empurre a ponta do spool novo no slot até a box puxar sozinha. O Happy Hare pré-carrega e estaciona (`Filament detected and parked in gate n`).
 3. **Com tag RFID:** o spool é atribuído ao gate durante o pré-carregamento (`gate n <- spool X (..., during preload)`). Se a tag não passou pelo leitor, aparece `no tag read for gate n during the preload`; para tentar de novo girando o spool: `BB_RFID_AUTO READER=<n> GATE=<g> TURN=feed` (leitor 1 = gates 0–1, leitor 2 = gates 2–3).
 4. **Sem tag:** atribua à mão, `MMU_GATE_MAP GATE=<g> SPOOLID=<id>` ou pela Tela.
+
+## Tirar um spool durante o print (patch G)
+
+Dá para tirar um spool que o print **não usa**: Tela → slot → **Eject** (ou `MMU_EJECT GATE=<n>`).
+
+- Gate usado pelo print: recusado ("Gate n is used by this print").
+- G-code do Orca com a linha `_ULTIMA_ROLE ROLE={extrusion_role}` (preset do repositório): a ejeção espera o próximo infill esparso; o bico vai ao bin, a engrenagem recua (~16 s), o bico volta e o print segue. Mensagem: "Gate n will be ejected at the next sparse infill". Sem infill até o fim, ejeta quando o print termina.
+- Sem essa linha no G-code, ou com `MMU_EJECT GATE=<n> NOW=1`: ejeta na hora, com o print parado onde estiver durante o recuo.
+- Cancelar o que ficou agendado: `_ULTIMA_ROLE CLEAR=1`.
+
+Detalhes: [15-ejetar-gate-livre.md](15-ejetar-gate-livre.md).
 
 ## Fim de spool durante o print (patch D)
 
@@ -99,13 +110,12 @@ Sem o instalador, à mão:
 
 | Depois de… | Reaplique |
 | --- | --- |
-| atualizar ou reinstalar o Happy Hare / BunnyBox | `apply_patches.sh` (A, B), `install_runout.sh` (D), `install_orcatemp.sh` (F) |
-| reinstalar o AIO ou rodar o Revert | todos: `apply_patches.sh`, `install_runout.sh`, `install_printstart.sh`, `install_orcatemp.sh`, e confira o `bb_rfid.cfg` |
+| atualizar ou reinstalar o Happy Hare / BunnyBox | `apply_patches.sh` (A, B), `install_runout.sh` (D), `install_orcatemp.sh` (F), `install_eject.sh` (G) |
+| reinstalar o AIO ou rodar o Revert | todos: `apply_patches.sh`, `install_runout.sh`, `install_printstart.sh`, `install_orcatemp.sh`, `install_eject.sh`, e confira o `bb_rfid.cfg` |
 | atualizar o Klipper (só acontece com firmware da QIDI) | `apply_patches.sh` (C), `install_rfid.sh` |
-| reverter o patch D | `install_orcatemp.sh` (o revert do D desfaz o F) |
 | atualizar o firmware da QIDI | não faça; ver [00-por-que-1.1.1.md](00-por-que-1.1.1.md) |
 
-Patch em Python (A, B, C, D, F, RFID) → `sudo systemctl restart klipper`. Só config (E, `bb_rfid.cfg`, `mmu_parameters.cfg`) → `FIRMWARE_RESTART` basta.
+Patch em Python (A, B, C, D, F, G, RFID) → `sudo systemctl restart klipper`. Só config (E, `bb_rfid.cfg`, `mmu_parameters.cfg`) → `FIRMWARE_RESTART` basta.
 
 Backups: o instalador guarda os 10 mais recentes em `~/ultima-backups` e restaura com `ultima.sh restore`.
 

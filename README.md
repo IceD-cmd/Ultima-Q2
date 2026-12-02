@@ -32,6 +32,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Fim de spool: imprime a sobra do tubo e só pausa no sensor do extrusor (patch D) | validado em 28/11/2026 |
 | Malha só na área das peças, opção de pular a sondagem, filamento fica no bico no fim (patch E) | `adaptive` e leave-in-head validados; `saved`/`full` ainda não |
 | Aquecer no bin depois da malha; troca no meio do print faca → bin, sem passar antes no bin; mesa desce 70 mm no fim (patch E) | escrito em 01/12/2026, ainda não rodou num print |
+| Secagem da box girando só os gates vazios, pelo `SECAR_BOX` ou pelo botão da HelixScreen (patch E) | escrito em 01/12/2026; a primeira versão era recusada pelo Klipper, corrigida no mesmo dia, ainda não rodou |
 | Temperatura técnica só do OrcaSlicer, nunca do Spoolman (patch F) | instalado em 28/11/2026, aguardando o primeiro print |
 | Ejetar um gate livre com outro carregado, inclusive imprimindo (no próximo infill, com o bico no bin); os gates do print ficam travados (patch G) | v1 testada na impressora em 01/12/2026; v2 (no infill) ainda não rodou na impressora |
 | Sem nuvem e sem atualização automática | validado |
@@ -62,7 +63,7 @@ Se a impressora não tiver acesso ao GitHub, copie a pasta pelo PC (`scp -r Ulti
 | Sistema | Debian 11 bullseye, Python 3.9.2 (klippy-env) |
 | Box | MCU STM32F401, firmware `KLP_MCU_MKS_V2_1.1.3` (stock), 2 leitores FM17550 |
 | Mod | Qidi-Q2-superuser AIO **RC3.04**, opção 1 (BunnyBox = Happy Hare 3.4.2 fork) + HelixScreen 1.0.10 + Mainsail |
-| Patches deste repositório | A, B, C (obrigatórios); D, E, F e RFID (opcionais) |
+| Patches deste repositório | A, B, C (obrigatórios); D, E, F, G e RFID (opcionais) |
 | Spoolman | 0.27.0 (docker), modo `push` |
 | Slicer | OrcaSlicer 2.5.2, Printer Agent **Moonraker** |
 | Endereços | `<IP_DA_IMPRESSORA>` e `<IP_DO_SPOOLMAN>:7912` nos arquivos: troque pelos da sua rede |
@@ -81,7 +82,7 @@ Se a impressora não tiver acesso ao GitHub, copie a pasta pelo PC (`scp -r Ulti
 | 7 | OrcaSlicer | [docs/07-orcaslicer.md](docs/07-orcaslicer.md) |
 | 8 | RFID na QIDI Box (opcional) | [docs/08-rfid.md](docs/08-rfid.md) |
 | 9 | Fim de spool: imprimir a sobra do tubo (patch D, opcional) | [docs/10-runout.md](docs/10-runout.md) |
-| 10 | Print start: malha e fim de print (patch E, opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
+| 10 | Print start, troca de filamento, fim de print e secagem da box (patch E, opcional) | [docs/11-print-start.md](docs/11-print-start.md) |
 | 11 | Temperatura só do OrcaSlicer (patch F, opcional) | [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md) |
 | 12 | Ejetar gate livre, inclusive imprimindo (patch G, opcional) | [docs/15-ejetar-gate-livre.md](docs/15-ejetar-gate-livre.md) |
 | — | Uso no dia a dia e manutenção | [docs/13-uso-diario.md](docs/13-uso-diario.md) |
@@ -99,7 +100,7 @@ cd ~/Ultima-Q2
 ./scripts/apply_patches.sh     # patches A, B e C (idempotente, com backup)
 ./scripts/install_rfid.sh      # RFID (opcional): módulo + include no printer.cfg
 ./scripts/install_runout.sh    # patch D (opcional): imprimir a sobra do tubo no fim do spool
-./scripts/install_printstart.sh  # patch E (opcional): print start (malha, leave-in-head, 2 correções)
+./scripts/install_printstart.sh  # patch E (opcional): malha, aquecer no bin, troca faca → bin, mesa no fim, secagem
 ./scripts/install_orcatemp.sh    # patch F (opcional): Happy Hare aquece com a temperatura do Orca, nunca a do Spoolman
 ./scripts/install_eject.sh       # patch G (opcional): ejetar gate livre com outro carregado, inclusive imprimindo
 sudo systemctl restart klipper
@@ -110,7 +111,7 @@ sudo systemctl restart klipper
 ```
 ultima.sh    o instalador (menu e comandos)
 install.sh   bootstrap: baixa o Ultima-Q2 em ~/Ultima-Q2 e abre o ultima.sh
-docs/        guias (PT-BR): 00 por que a 1.1.1, 01–12 instalação, 13 uso no dia a dia, 14 instalador
+docs/        guias (PT-BR): 00 por que a 1.1.1, 01–12 e 15 instalação, 13 uso no dia a dia, 14 instalador
 scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, spoolman_config.py, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg, rfid_config.py
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
@@ -118,6 +119,7 @@ printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
 orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
 eject/       hh_eject_free_gate.py (patch G)
 orca/        preset de impressora do OrcaSlicer
+tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
 ```
 
 ## Créditos

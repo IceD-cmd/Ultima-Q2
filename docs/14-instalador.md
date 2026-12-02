@@ -35,7 +35,7 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 | 4 | 4 | `ultima.sh install recommended` | patches A, B, C + E + F |
 | 5 | — | — | calibração, à mão ([05](05-calibracao.md)) |
 | 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem, só registra a escolha ([06](06-spoolman.md)) |
-| 7 | 5 | `ultima.sh install rfid runout` | opcionais: RFID e fim de spool |
+| 7 | 5 | `ultima.sh install rfid runout eject` | opcionais: RFID, fim de spool e ejetar gate livre |
 | 8 | s | `ultima.sh status` | tudo conferido |
 
 ## Comandos
@@ -66,8 +66,9 @@ Opções: `--yes` responde sim a todas as perguntas, inclusive de `revert` e `re
 - **Backup** completo antes de mudar (`~/ultima-backups/backup-<data>-<motivo>.tar.gz`): `printer_data/config`, o código do Happy Hare (`extras/mmu`), os arquivos do Klipper que os patches tocam e o estado do instalador. Ficam os 10 mais recentes; os mais antigos **criados pelo instalador** são apagados.
 - **Log** de cada execução em `~/ultima-backups/logs/`.
 - **Uma execução por vez** (trava em `~/.ultima-q2/lock`).
-- **Remoção independente da ordem:** cada patch desfaz só o que ele escreveu. Remover o D não desfaz o F, e o contrário.
-- **Reinício certo:** código Python (A–D, F, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper. Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
+- **Remoção independente da ordem:** cada patch desfaz só o que ele escreveu. Remover o D não desfaz o F nem o G, e o contrário.
+- **Reinstalar o que já está instalado** (`install` de novo, `reapply`) não muda nada nem acusa erro: cada script reconhece o próprio código e segue.
+- **Reinício certo:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper. Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
 - **Alerta:** se o `moonraker.conf` oferece atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
 
 ## Depois de atualizações

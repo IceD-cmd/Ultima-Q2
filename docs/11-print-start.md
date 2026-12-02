@@ -1,5 +1,7 @@
 # 11. Print start (patch E, opcional)
 
+> **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (pega esse erro na versão antiga, 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
+>
 > **Itens 5, 6 e 7 (`HEAT`, `CUT`, `END_DROP`), 01/12/2026:** escritos depois da leitura do `BOX_CUSTOM_PARK` da impressora do autor. Testados fora da impressora: instalador (instalar, repetir, reverter) numa cópia do `gcode_macro.cfg` do AIO e macros renderizadas com Jinja em 10 cenários. **Ainda não rodaram num print.**
 >
 > **Estado:** instalado em 28/11/2026. Antes, testado fora da impressora: as macros foram renderizadas com o Jinja do Klipper em 7 cenários, o instalador foi rodado duas vezes e revertido numa cópia das configs reais, e a árvore de includes foi lida com o `configfile.py` da 1.1.1. **Em impressão real (28/11/2026):** modo `adaptive` validado (malha KAMP 3×3 numa peça pequena, salva normalmente) e leave-in-head validado (sem descarga no fim). Os modos `saved` e `full` ainda não rodaram num print.
@@ -76,7 +78,7 @@ O script:
 
 Os backups `gcode_macro.cfg.pre_printstart.bak` e `printer.cfg.pre_printstart.bak` são feitos uma vez, antes da primeira alteração. Rodar o script de novo não duplica nada. Não rode durante uma impressão.
 
-Confira com `./scripts/check.sh`: as cinco linhas `E` devem sair `[ok]`. Depois de reinstalar o AIO (que sobrescreve o `gcode_macro.cfg` e o `printer.cfg`), rode o script de novo.
+Confira com `./scripts/check.sh`: as cinco linhas `E` devem sair `[ok]`. Para testar as macros (render + parser de comandos do Klipper): `~/klippy-env/bin/python tests/test_macros.py`. Depois de reinstalar o AIO (que sobrescreve o `gcode_macro.cfg` e o `printer.cfg`), rode o script de novo.
 
 ## Uso
 
@@ -94,6 +96,7 @@ ULTIMA_PRINT_OPTS HEAT=bed            ; aquecer onde a malha terminou (como no A
 ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (padrão)
 ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO; vale após FIRMWARE_RESTART)
 ULTIMA_PRINT_OPTS END_DROP=70         ; fim do print: mesa desce 70 mm (limite Z251)
+ULTIMA_PRINT_OPTS DRY_ROTATE=off      ; botão de secagem da HelixScreen sem giro (padrão: auto)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 

@@ -31,9 +31,9 @@ Como é código Python, precisa de `sudo systemctl restart klipper`; `FIRMWARE_R
 
 Confira com `./scripts/check.sh`: a linha `F` deve sair `[ok]`. Depois do primeiro print, `grep mmu_ultima_orca_gate_temp ~/printer_data/config/saved_variables.cfg` mostra as temperaturas guardadas, por gate.
 
-## Ordem com o patch D
+## Ordem com os patches D e G
 
-O revert do patch D restaura um backup feito antes do patch F e, com isso, desfaz os dois. Depois de um revert do D, rode este script de novo. Reaplique também depois de qualquer atualização do Happy Hare.
+Os patches D, F e G mexem no mesmo `mmu.py`, mas cada um remove só o código que escreveu: o revert de qualquer um deixa os outros instalados, em qualquer ordem (conferido em 01/12/2026 no `mmu.py` da Q2 do autor: remover e reaplicar cada um devolve o arquivo idêntico). Reaplique este patch depois de qualquer atualização do Happy Hare.
 
 ## Desfazer
 

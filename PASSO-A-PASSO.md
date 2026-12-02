@@ -6,25 +6,25 @@ Antes de começar, leia [docs/00-por-que-1.1.1.md](docs/00-por-que-1.1.1.md): o 
 
 ## O que você vai precisar
 
-- Um **PC com Linux** para o flash da eMMC (o autor usou Ubuntu; o RKDevTool do Windows não detectou a placa) e um **cabo USB-A → USB-C de dados**.
+- Um **PC com Windows ou Linux** para o flash da eMMC ([Windows](docs/01-downgrade-windows.md): RKDevTool; [Linux](docs/01-downgrade-linux.md): `upgrade_tool`, o que o autor usou) e um **cabo USB-A → USB-C de dados**.
 - Um **pendrive** que possa ser formatado em FAT32.
 - Acesso ao **roteador**, para bloquear a internet da impressora e fixar o IP dela.
-- Um **servidor com Docker** na rede local para o Spoolman (0.27+).
+- Opcional: um **servidor com Docker** na rede local para o Spoolman (0.27+).
 - **OrcaSlicer 2.5.2** no computador onde você fatia.
 - Opcional, para o RFID: tags NTAG215 (duas por spool sem tag de fábrica).
 - Tempo: o downgrade e o AIO levam algumas horas; a calibração, mais uma tarde.
 
-Etapas obrigatórias: 1 a 8. Opcionais: 9 a 12, em qualquer ordem, depois da 8.
+Etapas obrigatórias: 1 a 8 (a 7, Spoolman, é opcional). Opcionais: 9 a 13, em qualquer ordem, depois da 8.
 
-**Com o instalador** ([docs/14-instalador.md](docs/14-instalador.md)): depois da etapa 2, as etapas 3, 4, 5, 7 e 9–12 viram comandos do `ultima.sh` (indicados em cada etapa como **Instalador**). As checagens manuais de cada etapa continuam valendo.
+**Com o instalador** ([docs/14-instalador.md](docs/14-instalador.md)): depois da etapa 2, as etapas 3, 4, 5, 7 e 9–13 viram comandos do `ultima.sh` (indicados em cada etapa como **Instalador**). As checagens manuais de cada etapa continuam valendo.
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)   # repositório público
-# repositório privado: scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/  e depois  ~/Ultima-Q2/ultima.sh
+bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
+# sem GitHub na impressora: scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/  e depois  ~/Ultima-Q2/ultima.sh
 ```
 
 Onde cada comando roda:
-- **PC** = o computador Linux usado no flash;
+- **PC** = o computador usado no flash;
 - **SSH** = terminal na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`);
 - **Console** = console do Fluidd (`http://<IP_DA_IMPRESSORA>`) ou do Mainsail (`:100`).
 
@@ -190,7 +190,7 @@ Detalhes: [docs/10-runout.md](docs/10-runout.md).
 
 **Instalador:** `ultima.sh install printstart` (menu 5).
 
-Malha `adaptive`/`saved`/`full` por print, filamento fica no bico no fim do print (padrão), e correção do exaustor no idle shutdown.
+Malha `adaptive`/`saved`/`full` por print, aquecer no bin depois da malha, troca no meio do print direto para a faca, mesa desce 70 mm no fim, filamento fica no bico no fim do print (padrão), secagem da box girando os gates vazios (também pelo botão da HelixScreen) e correção do exaustor no idle shutdown.
 
 - [ ] **SSH** (fora de impressão):
 
@@ -221,16 +221,36 @@ cd ~/Ultima-Q2
 sudo systemctl restart klipper
 ```
 
-Reaplique depois de qualquer atualização do Happy Hare e depois de um revert do patch D.
+Reaplique depois de qualquer atualização do Happy Hare.
 
 Detalhes: [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md).
 
-## Etapa 13 — Fechamento
+## Etapa 13 — Ejetar gate livre, inclusive imprimindo (opcional)
+
+**Instalador:** `ultima.sh install eject` (menu 5).
+
+Eject de um gate que não é o da cabeça, sem descarregar a cabeça. Durante o print, só gates que o print não usa; com a linha `_ULTIMA_ROLE ROLE={extrusion_role}` no Orca (já no preset), a ejeção espera o próximo infill e é feita com o bico no bin.
+
+- [ ] **SSH** (fora de impressão):
+
+```bash
+cd ~/Ultima-Q2
+./scripts/install_eject.sh
+sudo systemctl restart klipper
+```
+
+- [ ] Teste parado: filamento na cabeça, `MMU_EJECT GATE=<outro gate>` → só esse gate recua.
+
+Reaplique depois de qualquer atualização do Happy Hare.
+
+Detalhes: [docs/15-ejetar-gate-livre.md](docs/15-ejetar-gate-livre.md).
+
+## Etapa 14 — Fechamento
 
 - [ ] **SSH**: `~/Ultima-Q2/ultima.sh status` (ou `scripts/check.sh`) → os módulos escolhidos `instalado`, Klipper `ready`, Spoolman conectado.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
-- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F; o patch G, se usar, também: `ultima.sh reapply`).
+- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, a 12, se usar o patch F, e a 13, se usar o patch G: `ultima.sh reapply` faz todas).
 
 Pronto para usar: [docs/13-uso-diario.md](docs/13-uso-diario.md) (imprimir, trocar spool, fim de spool, pausas, o que reaplicar depois de cada atualização).
 

@@ -326,7 +326,8 @@ def main():
         print("Reverted %s" % path)
         return
     if MARK + " v2" in src:
-        sys.exit("Already patched (%s)" % path)
+        print("Already patched (%s)" % path) # not an error: install/reapply run this again
+        return
     upgraded = False
     if MARK in src:
         # patch G v1 installed: take it out, then apply v2
