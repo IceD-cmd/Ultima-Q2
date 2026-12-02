@@ -33,7 +33,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Malha só na área das peças, opção de pular a sondagem, filamento fica no bico no fim (patch E) | `adaptive` e leave-in-head validados; `saved`/`full` ainda não |
 | Aquecer no bin depois da malha; troca no meio do print faca → bin, sem passar antes no bin; mesa desce 70 mm no fim (patch E) | escrito em 01/12/2026, ainda não rodou num print |
 | Temperatura técnica só do OrcaSlicer, nunca do Spoolman (patch F) | instalado em 28/11/2026, aguardando o primeiro print |
-| Ejetar um gate livre com outro carregado, inclusive imprimindo; os gates do print ficam travados (patch G) | escrito em 01/12/2026, ainda não rodou na impressora |
+| Ejetar um gate livre com outro carregado, inclusive imprimindo (no próximo infill, com o bico no bin); os gates do print ficam travados (patch G) | v1 testada na impressora em 01/12/2026; v2 (no infill) ainda não rodou na impressora |
 | Sem nuvem e sem atualização automática | validado |
 
 ## Por onde começar

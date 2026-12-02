@@ -16,6 +16,10 @@ grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_
 grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "D  runout_use_remaining (opcional)"
 grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "F  temperatura so do Orca (opcional)"
 grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "G  ejetar gate livre (opcional)"
+if grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; then
+    grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null
+    mark $? "G  v2: imprimindo, ejeta no proximo infill (v1: reinstale com ./ultima.sh install eject)"
+fi
 
 echo "Print start (patch E, opcional)"
 grep -q '^\[include ultima_print_start.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "E  include ultima_print_start.cfg"

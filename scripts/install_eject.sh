@@ -8,3 +8,5 @@ cd "$(dirname "$0")/.."
 python3 eject/hh_eject_free_gate.py "$@"
 echo
 echo "Reinicie o Klipper:  sudo systemctl restart klipper"
+echo "Para ejetar no infill durante o print, o OrcaSlicer precisa de, em Impressora >"
+echo "G-code da máquina > Change extrusion role G-code:  _ULTIMA_ROLE ROLE={extrusion_role}"

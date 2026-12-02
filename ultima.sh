@@ -189,8 +189,10 @@ mod_state() {
             grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -qE '^default_extruder_temp\s*:\s*215\b' "$CFG_DIR/mmu/base/mmu_parameters.cfg" 2>/dev/null && n=$((n+1)) ;;
         eject)
-            t=1
-            grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
+            # v1 (eject na hora) conta como parcial: reinstalar atualiza para v2 (eject no infill)
+            t=2
+            grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
+            grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
     esac
     if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
 }

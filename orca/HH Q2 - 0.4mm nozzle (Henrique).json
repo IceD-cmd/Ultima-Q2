@@ -16,7 +16,7 @@
     "bed_temperature_formula": "by_highest_temp",
     "before_layer_change_gcode": "",
     "best_object_pos": "0.5,0.5",
-    "change_extrusion_role_gcode": "",
+    "change_extrusion_role_gcode": "_ULTIMA_ROLE ROLE={extrusion_role}",
     "change_filament_gcode": "T[next_extruder]",
     "cooling_tube_length": "0",
     "cooling_tube_retraction": "0",

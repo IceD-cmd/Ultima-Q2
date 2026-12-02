@@ -18,6 +18,7 @@ Importe [`orca/HH Q2 - 0.4mm nozzle (Henrique).json`](../orca/). Ele parte do "H
 - `nozzle_type` = `hardened_steel`
 - `printer_agent` = `moonraker`
 - start/end G-code do superuser (`MMU_START_SETUP` … `PRINT_START` … `MMU_START_LOAD_INITIAL_TOOL`, `PRINT_END`, `_MMU_UPDATE_HEIGHT` por camada)
+- `change_extrusion_role_gcode` = `_ULTIMA_ROLE ROLE={extrusion_role}`: avisa o tipo de extrusão para o [patch G](15-ejetar-gate-livre.md) ejetar gates livres só no infill esparso. Sem o patch G, o Klipper ignora a linha.
 
 Pendente: retração está 0 / wipe 0 (padrão QIDI: 0.8 / 1 / 1). Ajuste se houver fios.
 
