@@ -440,7 +440,7 @@ cmd_install() {
     preflight_modules "${mods[@]}"
     step "Plano"
     local m; for m in "${mods[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
-    ask "Continuar?" s || { info "cancelado"; return 0; }
+    if [ "${PLAN_CONFIRMED:-0}" -ne 1 ]; then ask "Continuar?" s || { info "cancelado"; return 0; }; fi
     do_backup install
     local fails=0
     for m in "${mods[@]}"; do install_module "$m" || fails=$((fails+1)); done
@@ -804,16 +804,26 @@ cmd_setup() {
     fi
 
     setup_title 6 "módulos opcionais"
-    local want=() m def
+    local want=() pend=() m
     for m in printstart orcatemp runout eject rfid; do
         st=0; mod_state "$m" || st=$?
         if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
-        case $m in rfid) def=n ;; *) def=s ;; esac
-        dim "$(mod_doc "$m")"
-        if ask "Instalar $(mod_title "$m")?" "$def"; then want+=("$m"); fi
+        pend+=("$m")
     done
-    if [ "${#want[@]}" -gt 0 ]; then cmd_install "${want[@]}"; setup_restart
+    if [ "${#pend[@]}" -gt 0 ]; then
+        say "  A instalar:"
+        for m in "${pend[@]}"; do say "   - $(mod_title "$m")"; done
+        if ask "Instalar todos de uma vez?" s; then
+            want=("${pend[@]}")
+        elif ask "Escolher um a um?" n; then
+            for m in "${pend[@]}"; do
+                dim "$(mod_doc "$m")"
+                if ask "Instalar $(mod_title "$m")?" s; then want+=("$m"); fi
+            done
+        fi
+    fi
+    if [ "${#want[@]}" -gt 0 ]; then PLAN_CONFIRMED=1 cmd_install "${want[@]}"; setup_restart
     else ok "nada novo para instalar"; fi
 
     setup_title 7 "conferência"

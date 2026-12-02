@@ -36,7 +36,7 @@ Menu **`i`**, ou `ultima.sh setup`. Faz tudo na ordem, um passo de cada vez, per
 | 3 | patches obrigatórios A, B, C ([2.4](04-patches-obrigatorios.md)), com reinício do Klipper | já instalados |
 | 4 | calibração: **para** e mostra o que calibrar ([2.5](05-calibracao.md)); na volta, pergunta se já está feita | você já confirmou (fica gravado em `~/.ultima-q2/calibrated`) |
 | 5 | Spoolman: pergunta se você usa e o endereço; ou registra que não usa ([2.6](06-spoolman.md)) | já configurado, ou já registrado que não usa |
-| 6 | módulos opcionais, um a um: E, F, D, G (sugestão: sim) e RFID (só com Spoolman; sugestão: não) | cada módulo já instalado |
+| 6 | módulos opcionais: lista o que falta (E, F, D, G e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Responder não oferece escolher um a um | cada módulo já instalado |
 | 7 | `status`: módulos, serviços e gates | — |
 
 Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
