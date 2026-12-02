@@ -230,7 +230,7 @@ Detalhes: [docs/12-temperatura-orca.md](docs/12-temperatura-orca.md).
 - [ ] **SSH**: `~/Ultima-Q2/ultima.sh status` (ou `scripts/check.sh`) → os módulos escolhidos `instalado`, Klipper `ready`, Spoolman conectado.
 - [ ] Volte a bloquear a internet da impressora no roteador.
 - [ ] Orca: File → Export → Export Preset Bundle (backup).
-- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F).
+- [ ] **Não atualize** firmware, AIO ou BunnyBox sem planejar reaplicar a etapa 5 (e a 9, se usar RFID, a 10, se usar o patch D, a 11, se usar o patch E, e a 12, se usar o patch F; o patch G, se usar, também: `ultima.sh reapply`).
 
 Pronto para usar: [docs/13-uso-diario.md](docs/13-uso-diario.md) (imprimir, trocar spool, fim de spool, pausas, o que reaplicar depois de cada atualização).
 

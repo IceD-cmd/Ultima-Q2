@@ -36,7 +36,7 @@ KEEP_BACKUPS=10
 AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
 AIO_REF="${AIO_REPO_REF:-main}"
 
-MODULES=(core rfid runout printstart orcatemp)
+MODULES=(core rfid runout printstart orcatemp eject)
 RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
@@ -148,12 +148,14 @@ mod_title() {
         runout)     echo "Patch D: fim de spool imprime a sobra do tubo" ;;
         printstart) echo "Patch E: print start (malha adaptive/saved/full, leave-in-head)" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
+        eject)      echo "Patch G: ejetar gate livre com outro carregado (também imprimindo)" ;;
     esac
 }
 mod_doc() {
     case $1 in
         core) echo docs/04-patches.md ;; rfid) echo docs/08-rfid.md ;; runout) echo docs/10-runout.md ;;
         printstart) echo docs/11-print-start.md ;; orcatemp) echo docs/12-temperatura-orca.md ;;
+        eject) echo docs/15-ejetar-gate-livre.md ;;
     esac
 }
 # 0 = instalado, 1 = não instalado, 2 = parcial
@@ -182,6 +184,9 @@ mod_state() {
             t=2
             grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -qE '^default_extruder_temp\s*:\s*215\b' "$CFG_DIR/mmu/base/mmu_parameters.cfg" 2>/dev/null && n=$((n+1)) ;;
+        eject)
+            t=1
+            grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
     esac
     if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
 }
@@ -301,6 +306,10 @@ install_module() {
             require_hh
             run bash "$REPO_DIR/scripts/install_orcatemp.sh" || rc=$?
             NEED_KLIPPER=1 ;;
+        eject)
+            require_hh
+            run bash "$REPO_DIR/scripts/install_eject.sh" || rc=$?
+            NEED_KLIPPER=1 ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -332,6 +341,9 @@ revert_module() {
             NEED_FIRMWARE=1 ;;
         orcatemp)
             run bash "$REPO_DIR/scripts/install_orcatemp.sh" --revert || rc=$?
+            NEED_KLIPPER=1 ;;
+        eject)
+            run bash "$REPO_DIR/scripts/install_eject.sh" --revert || rc=$?
             NEED_KLIPPER=1 ;;
     esac
     CHANGED=1
@@ -392,6 +404,7 @@ preflight_modules() {
             runout) targets+=("$HH_DIR/mmu.py" "$CFG_DIR/mmu/base/mmu_parameters.cfg" "$CFG_DIR/mmu") ;;
             printstart) targets+=("$CFG_DIR/gcode_macro.cfg") ;;
             orcatemp) targets+=("$HH_DIR/mmu.py" "$HH_DIR" "$CFG_DIR/mmu/base/mmu_parameters.cfg") ;;
+            eject) targets+=("$HH_DIR/mmu.py" "$HH_DIR") ;;
         esac
     done
     for f in "${targets[@]}"; do
@@ -403,7 +416,7 @@ preflight_modules() {
     fi
     for m in "$@"; do
         case $m in
-            core|rfid|runout|orcatemp) require_hh ;;
+            core|rfid|runout|orcatemp|eject) require_hh ;;
             printstart)
                 if ! grep -qs '^\[gcode_macro G29\]' "$CFG_DIR/gcode_macro.cfg"; then
                     die "não achei o [gcode_macro G29] do AIO em $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
@@ -427,7 +440,7 @@ cmd_install() {
 }
 
 cmd_revert() {
-    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp"
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject"
     SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
@@ -770,8 +783,8 @@ Uso: ./ultima.sh [comando] [opções]
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
   aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
-  install MÓDULOS          instala: core rfid runout printstart orcatemp | recommended | all
-  revert MÓDULOS           remove: rfid runout printstart orcatemp
+  install MÓDULOS          instala: core rfid runout printstart orcatemp eject | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp eject
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   git pull do Ultima-Q2 + reapply
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
@@ -786,6 +799,7 @@ Módulos:
   runout      patch D: imprimir a sobra do tubo         docs/10-runout.md
   printstart  patch E: print start                      docs/11-print-start.md
   orcatemp    patch F: temperatura só do OrcaSlicer     docs/12-temperatura-orca.md
+  eject       patch G: ejetar gate livre, até imprimindo docs/15-ejetar-gate-livre.md
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.
 

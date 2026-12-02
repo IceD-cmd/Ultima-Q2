@@ -48,8 +48,8 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 | `base` | sim (sudo) | `/etc/apt/sources.list`, `apt-get update`, git, `/etc/hosts` |
 | `aio [--ref BRANCH]` | sim | baixa `Q2/aio_menu.sh` do superuser (branch `main` por padrão) e executa |
 | `aio-fix` | sim | remove os `## AIO_DISABLED: ` que o Revert do AIO RC3.04 deixa |
-| `install MÓDULOS` | sim | `core rfid runout printstart orcatemp`, ou `recommended`, ou `all` |
-| `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp` (o `core` não tem remoção) |
+| `install MÓDULOS` | sim | `core rfid runout printstart orcatemp eject`, ou `recommended`, ou `all` |
+| `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp eject` (o `core` não tem remoção) |
 | `reapply` | sim | reinstala tudo o que você escolheu antes |
 | `update` | sim | `git pull` do Ultima-Q2 e `reapply` com a versão nova |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |

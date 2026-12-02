@@ -22,7 +22,7 @@ Os scripts aplicam trechos de código sobre arquivos que já estão na impressor
 
 | Alvo | Projeto | Licença |
 | --- | --- | --- |
-| `~/Happy-Hare/extras/mmu/*.py` (patches A, B, D, F) | [moggieuk/Happy-Hare](https://github.com/moggieuk/Happy-Hare), fork [Wazzup77/Happy-Hare](https://github.com/Wazzup77/Happy-Hare) (branch `bunnybox`) | GPLv3 |
+| `~/Happy-Hare/extras/mmu/*.py` (patches A, B, D, F, G) | [moggieuk/Happy-Hare](https://github.com/moggieuk/Happy-Hare), fork [Wazzup77/Happy-Hare](https://github.com/Wazzup77/Happy-Hare) (branch `bunnybox`) | GPLv3 |
 | `~/klipper/klippy/extras/virtual_sdcard.py` (patch C) | Klipper da QIDI, [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2), derivado do [Klipper](https://github.com/Klipper3d/klipper) | GPLv3 |
 | `~/printer_data/config/gcode_macro.cfg` (2 linhas, patch E) | Qidi-Q2-superuser | GPLv3 |
 
