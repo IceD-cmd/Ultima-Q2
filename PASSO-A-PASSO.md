@@ -33,7 +33,7 @@ Guia completo: [Windows](docs/1-downgrade/02-downgrade-windows.md) ou [Linux](do
 
 ## 1.1 Preparação (firmware atual, ainda intocado)
 
-- [ ] Bloqueie a internet da impressora no roteador e fixe o IP dela no DHCP.
+- [ ] (Opcional) Bloqueie a internet da impressora no roteador e fixe o IP dela no DHCP.
 - [ ] Faça backup das configs (**PC**): `scp -r qidi@<IP_DA_IMPRESSORA>:~/printer_data/config ./q2-backup-$(date +%F)`
 - [ ] Anote o z-offset.
 - [ ] Baixe a imagem de fábrica e o `Q2_V1.1.1.zip`, mais a ferramenta de gravação: **Windows**, DriverAssistant v5.12 + RKDevTool; **Linux**, `upgrade_tool`.
