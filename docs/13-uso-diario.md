@@ -67,7 +67,7 @@ Detalhes: [10-runout.md](10-runout.md).
 
 Quem seca é o Happy Hare (`MMU_HEATER`), com o aquecedor e o sensor de umidade da box. Dois jeitos:
 
-- **Tela (HelixScreen):** na tela da box, toque no indicador de umidade (a gota com %). Abre a tela de umidade do filamento: predefinição por material, temperatura, minutos e Iniciar/Parar. No Happy Hare 3.4.2 (BunnyBox) ela **não mostra a opção de girar**: a HelixScreen só oferece giro em Happy Hare 4.2+ ou com eSpooler.
+- **Tela (HelixScreen):** na tela da box, toque no indicador de umidade (a gota com %). Abre a tela de umidade do filamento: predefinição por material, temperatura, minutos e Iniciar/Parar. No Happy Hare 3.4.2 (BunnyBox) ela **não mostra a opção de girar** (a HelixScreen só oferece giro em Happy Hare 4.2+ ou com eSpooler) e manda só `MMU_HEATER DRY=1 TEMP= TIMER=`. Com o patch E, esse comando passa por uma macro que acrescenta `GATES=<vazios> ROTATE=1`: **o botão da tela também gira os gates vazios**, igual ao `SECAR_BOX`. O console mostra "Secagem: gira os gates vazios (0)". Sem gate vazio, seca sem giro. Para desligar esse acréscimo: `ULTIMA_PRINT_OPTS DRY_ROTATE=off` (volta com `auto`).
 - **Com giro: `SECAR_BOX`** (patch E). Seca a box inteira e **gira só os gates vazios**: num gate vazio a engrenagem gira o spool direto; num gate com filamento o Happy Hare faria só um vai-e-vem para não soltar a ponta, e a macro deixa esses parados. Sem gate vazio, seca sem giro. Pela lista de macros da HelixScreen ou pelo console:
 
 ```

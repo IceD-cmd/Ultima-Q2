@@ -46,6 +46,7 @@ O que isso mostra:
 7. **Fim do print: mesa desce 70 mm** (`END_DROP`, padrão 70). O `PRINT_END` do AIO fazia `G1 Z{256 - 5}`: descia sempre até Z251, qualquer que fosse a altura do print, e num print com mais de 251 mm esse movimento **subiria** a mesa contra a cabeça. O instalador troca essa linha por `_ULTIMA_END_LOWER_BED`, que leva a mesa para altura final + `END_DROP`, sem passar de Z251 (o mesmo limite do AIO, variável `limit`) nem do curso máximo, e só se isso for para baixo. A altura final é lida quando o `PRINT_END` começa, antes do `WIPE` e do `MMU_END`.
 
 8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [13-uso-diario.md](13-uso-diario.md#secar-os-filamentos-na-box).
+9. **Botão de secagem da HelixScreen gira os vazios** (`DRY_ROTATE=auto`, padrão): uma macro `MMU_HEATER` (`rename_existing: _ULTIMA_MMU_HEATER_BASE`) acrescenta `GATES=<vazios> ROTATE=1` a um `MMU_HEATER DRY=1` que chegue sem `ROTATE`, `GATES`, `GATE` ou `STOP`. Qualquer outro uso passa igual. `ULTIMA_PRINT_OPTS DRY_ROTATE=off` desliga.
 
 ### O que o patch E não muda (e por quê)
 
