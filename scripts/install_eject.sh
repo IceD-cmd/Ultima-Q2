@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ultima-Q2: patch G - MMU_EJECT of a free gate while another gate is loaded, also mid-print
-# (see docs/15-ejetar-gate-livre.md).
+# (see docs/2-instalador/10-ejetar-gate-livre.md).
 # Usage: ./scripts/install_eject.sh          install
 #        ./scripts/install_eject.sh --revert undo only this patch's code in mmu.py
 set -eu

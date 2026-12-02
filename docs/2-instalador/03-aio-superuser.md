@@ -1,4 +1,4 @@
-# 3. Qidi-Q2-superuser AIO (BunnyBox + HelixScreen + Mainsail)
+# 2.3 Qidi-Q2-superuser AIO (BunnyBox + HelixScreen + Mainsail)
 
 Fonte oficial: [Q2 Install Guide](https://github.com/Camden-Winder/Qidi-Q2-superuser/wiki/Q2-Install-Guide). Versão usada: **RC3.04**.
 
@@ -57,4 +57,4 @@ Se precisar reinstalar: Revert → conferir esses prefixos → instalação comp
 
 Na primeira instalação (26/10/2026), o instalador entregou `mmu_parameters.cfg` e `mmu_macro_vars.cfg` genéricos do Happy Hare (`gate_homing_endstop: encoder` e posição de corte errada), o que fazia `MMU_CHECK_GATES` falhar e o T0 purgar na mesa. A correção foi substituir pelos arquivos Q2 do repositório [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box). **Na RC3.04 (21/11) isso não aconteceu** — confira mesmo assim: `grep gate_homing_endstop ~/printer_data/config/mmu/base/mmu_parameters.cfg` deve dar `mmu_gate`.
 
-Próximo: [04-patches.md](04-patches.md) (obrigatório).
+Próximo: [04-patches-obrigatorios.md](04-patches-obrigatorios.md) (obrigatório).

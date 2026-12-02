@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ultima-Q2: Spoolman setup on the printer (docs/06-spoolman.md)
+# Ultima-Q2: Spoolman setup on the printer (docs/2-instalador/06-spoolman.md)
 #   spoolman_config.py URL       -> [spoolman] server: URL + sync_rate: 5 in moonraker.conf
 #                                   and spoolman_support: push in mmu/base/mmu_parameters.cfg
 #   spoolman_config.py --remove  -> removes the [spoolman] section from moonraker.conf
@@ -86,4 +86,4 @@ else:
     print("mmu_parameters.cfg: spoolman_support %s -> push" % m.group(2))
 
 print("\nReinicie o Moonraker e depois o Klipper:  sudo systemctl restart moonraker && sudo systemctl restart klipper")
-print("No servidor do Spoolman, libere o CORS para o IP da impressora (docs/06-spoolman.md).")
+print("No servidor do Spoolman, libere o CORS para o IP da impressora (docs/2-instalador/06-spoolman.md).")

@@ -14,7 +14,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.0.0"
+ULTIMA_VERSION="1.1.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -157,9 +157,9 @@ mod_title() {
 }
 mod_doc() {
     case $1 in
-        core) echo docs/04-patches.md ;; rfid) echo docs/08-rfid.md ;; runout) echo docs/10-runout.md ;;
-        printstart) echo docs/11-print-start.md ;; orcatemp) echo docs/12-temperatura-orca.md ;;
-        eject) echo docs/15-ejetar-gate-livre.md ;;
+        core) echo docs/2-instalador/04-patches-obrigatorios.md ;; rfid) echo docs/2-instalador/11-rfid.md ;; runout) echo docs/2-instalador/09-fim-de-spool.md ;;
+        printstart) echo docs/2-instalador/07-print-start.md ;; orcatemp) echo docs/2-instalador/08-temperatura-orca.md ;;
+        eject) echo docs/2-instalador/10-ejetar-gate-livre.md ;;
     esac
 }
 # 0 = instalado, 1 = não instalado, 2 = parcial
@@ -219,7 +219,7 @@ require_safe() {
     [ "$(id -u)" -ne 0 ] || die "não rode como root nem com sudo: rode como '$EXPECT_USER' (o script pede o sudo quando precisa)."
     [ "$(id -un)" = "$EXPECT_USER" ] || die "rode como o usuário '$EXPECT_USER' (agora: $(id -un))."
     case $(layout) in
-        qidi) die "firmware com layout 'qidi' (1.1.2 ou mais novo). O Ultima-Q2 é só para a 1.1.1: ver docs/00-por-que-1.1.1.md e docs/01-downgrade-linux.md." ;;
+        qidi) die "firmware com layout 'qidi' (1.1.2 ou mais novo). O Ultima-Q2 é só para a 1.1.1: ver docs/1-downgrade/01-por-que-1.1.1.md e docs/1-downgrade/02-downgrade-linux.md." ;;
         unknown) die "não achei $CFG_DIR: isto não parece uma QIDI Q2 com firmware 1.1.1." ;;
     esac
     fw_is_111 || warn "não confirmei a 1.1.1 em $ISO_FILE (sigo, mas confira na tela: Configurações → Sistema)."
@@ -227,7 +227,7 @@ require_safe() {
     command -v python3 >/dev/null || die "python3 não encontrado."
 }
 require_hh() {
-    [ -f "$HH_DIR/mmu.py" ] || die "Happy Hare não encontrado em $HH_DIR. Instale o AIO primeiro (opção 'aio' / docs/03-superuser-aio.md)."
+    [ -f "$HH_DIR/mmu.py" ] || die "Happy Hare não encontrado em $HH_DIR. Instale o AIO primeiro (opção 'aio' / docs/2-instalador/03-aio-superuser.md)."
     [ "$(hh_version)" = "3.42" ] || die "Happy Hare $(hh_version) em $HH_DIR; os patches foram feitos para o 3.42 (fork BunnyBox do AIO RC3.04)."
 }
 
@@ -493,7 +493,7 @@ cmd_update() {
 # --- base do sistema -----------------------------------------------------------------------
 cmd_base() {
     require_safe
-    step "Base do sistema (docs/02-base.md)"
+    step "Base do sistema (docs/2-instalador/02-base.md)"
     say "  - /etc/apt/sources.list para deb.debian.org (o espelho da QIDI dá 404; Debian 11 fora de suporte)"
     say "  - bloqueio da nuvem/OTA da QIDI no /etc/hosts"
     ask "Continuar? (vai pedir a senha do sudo)" s || { info "cancelado"; return 0; }
@@ -512,7 +512,7 @@ EOF
         ok "sources.list trocado (backup $src.ultima-$STAMP.bak)"
     fi
     if run $SUDO apt-get update; then ok "apt update"; else
-        warn "apt update falhou; se for 404 no deb.debian.org, o bullseye foi para o archive.debian.org (docs/02-base.md)."
+        warn "apt update falhou; se for 404 no deb.debian.org, o bullseye foi para o archive.debian.org (docs/2-instalador/02-base.md)."
     fi
     if command -v git >/dev/null; then ok "git presente"; else run $SUDO apt-get install -y git && ok "git instalado"; fi
     local h=/etc/hosts added=0
@@ -533,7 +533,7 @@ cmd_aio() {
     say "Baixado agora de: $AIO_URL_BASE/$AIO_REF/Q2/aio_menu.sh"
     say "(projeto de Camden Winder, GPLv3: https://github.com/Camden-Winder/Qidi-Q2-superuser)"
     say ""
-    say "${C_BOLD}Antes:${C_0} tire o filamento da box e do hotend (docs/03-superuser-aio.md)."
+    say "${C_BOLD}Antes:${C_0} tire o filamento da box e do hotend (docs/2-instalador/03-aio-superuser.md)."
     say "${C_BOLD}No menu do AIO, nesta ordem:${C_0}"
     say "   1  Install BunnyBox & HelixScreen"
     say "   7  Mainsail (no prompt do ustreamer o autor respondeu N)"
@@ -550,7 +550,7 @@ cmd_aio() {
     step "Depois do AIO"
     cmd_doctor_quiet
     say ""
-    say "Próximo passo: ${C_BOLD}./ultima.sh install recommended${C_0} (patches obrigatórios + E + F)"
+    say "Próximo passo: ${C_BOLD}./ultima.sh setup${C_0} (continua a instalação guiada) ou ${C_BOLD}./ultima.sh install recommended${C_0}"
     NEED_FIRMWARE=1; CHANGED=1
 }
 
@@ -636,7 +636,7 @@ cmd_doctor() {
     if [ "$(id -u)" -eq 0 ]; then bad "rodando como root: rode como '$EXPECT_USER'"; elif [ "$u" = "$EXPECT_USER" ]; then ok "usuário $u"; else bad "usuário $u (esperado: $EXPECT_USER)"; fi
     case $(layout) in
         legacy_mks) ok "layout legacy_mks (firmware 1.1.1)" ;;
-        qidi) bad "layout 'qidi' (firmware 1.1.2+): fora do escopo; ver docs/00-por-que-1.1.1.md" ;;
+        qidi) bad "layout 'qidi' (firmware 1.1.2+): fora do escopo; ver docs/1-downgrade/01-por-que-1.1.1.md" ;;
         *) bad "não achei $CFG_DIR" ;;
     esac
     if fw_is_111; then ok "1.1.1 registrada em $(basename "$ISO_FILE")"; else warn "1.1.1 não encontrada em $ISO_FILE (confira na tela)"; fi
@@ -661,7 +661,7 @@ cmd_doctor_quiet() {
     fi
     local p="$CFG_DIR/mmu/base/mmu_parameters.cfg"
     if [ -f "$p" ]; then
-        if grep -qE '^gate_homing_endstop\s*:\s*mmu_gate' "$p"; then ok "gate_homing_endstop: mmu_gate"; else warn "gate_homing_endstop não é mmu_gate (docs/03-superuser-aio.md)"; fi
+        if grep -qE '^gate_homing_endstop\s*:\s*mmu_gate' "$p"; then ok "gate_homing_endstop: mmu_gate"; else warn "gate_homing_endstop não é mmu_gate (docs/2-instalador/03-aio-superuser.md)"; fi
         local ss; ss=$(grep -m1 -oE '^spoolman_support\s*:\s*\w+' "$p" | awk -F: '{gsub(/ /,"",$2);print $2}')
         if spoolman_configured; then
             if [ "$ss" = push ]; then ok "Spoolman: $(spoolman_label), spoolman_support: push"
@@ -729,6 +729,98 @@ finish() {
     wait_ready || true
 }
 
+# --- instalação guiada ---------------------------------------------------------------------------------
+# Tudo na ordem do PASSO-A-PASSO (parte 2), num comando só. Retomável: cada passo confere se já
+# foi feito e pula. Para na calibração (manual); rodar 'setup' de novo continua dali.
+CALIB_FILE="$STATE_DIR/calibrated"
+base_done() {
+    grep -qE '^deb http://(deb|archive)\.debian\.org/debian bullseye main' /etc/apt/sources.list 2>/dev/null \
+        && command -v git >/dev/null \
+        && grep -qE '^[0-9.]+[[:space:]]+api\.qidi3dprinter\.com\b' /etc/hosts 2>/dev/null
+}
+setup_restart() { finish; NEED_KLIPPER=0; NEED_FIRMWARE=0; NEED_MOONRAKER=0; CHANGED=0; }
+setup_title() { step "Instalação guiada - passo $1 de 7: $2"; }
+cmd_setup() {
+    [ -t 0 ] || [ "$ASSUME_YES" -eq 1 ] || die "a instalação guiada precisa de um terminal."
+    require_safe
+    step "Instalação guiada (PASSO-A-PASSO.md, parte 2)"
+    say "  1 base do sistema   2 AIO do superuser (terceiros)   3 patches obrigatórios A, B, C"
+    say "  4 calibração (à mão)   5 Spoolman (opcional)   6 módulos opcionais   7 conferência"
+    dim "O que já estiver feito é pulado. Pode parar e rodar 'ultima.sh setup' de novo: continua de onde parou."
+
+    setup_title 1 "base do sistema"
+    if base_done; then ok "já feito (apt do Debian oficial, git, nuvem da QIDI bloqueada)"
+    else cmd_base; setup_restart; base_done || warn "a base não ficou completa (veja acima); sigo assim mesmo"; fi
+
+    setup_title 2 "AIO do Qidi-Q2-superuser (Happy Hare/BunnyBox, HelixScreen, Mainsail)"
+    if [ -f "$HH_DIR/mmu.py" ]; then ok "já feito (Happy Hare $(hh_version))"
+    else
+        cmd_aio; setup_restart
+        [ -f "$HH_DIR/mmu.py" ] || die "o Happy Hare não apareceu em $HH_DIR: o AIO não terminou. Rode 'ultima.sh setup' de novo."
+    fi
+    [ "$(hh_version)" = "3.42" ] || die "Happy Hare $(hh_version): os patches são para o 3.42 (BunnyBox). Pare aqui e veja docs/2-instalador/03-aio-superuser.md."
+
+    setup_title 3 "patches obrigatórios A, B, C"
+    local st=0; mod_state core || st=$?
+    if [ "$st" -eq 0 ]; then ok "já instalados"; state_add core
+    else cmd_install core; setup_restart; fi
+
+    setup_title 4 "calibração (à mão)"
+    if [ -f "$CALIB_FILE" ]; then ok "marcada como feita em $(cat "$CALIB_FILE")"
+    else
+        say "  A calibração é feita por você, no console e na tela (docs/2-instalador/05-calibracao.md):"
+        say "   - MMU_SENSORS e carregar um filamento no gate 0: o sensor de gate tem que disparar"
+        say "   - engrenagem (gate 0, salvar para todos), bowden, MMU_PRELOAD em cada gate"
+        say "   - input shaper, Z tilt, malha, PID da mesa e do bico (SAVE_CONFIG em cada um)"
+        if [ "$ASSUME_YES" -eq 1 ] || [ ! -t 0 ]; then
+            info "a calibração só é confirmada no terminal (sem --yes). Calibre e rode ${C_BOLD}~/Ultima-Q2/ultima.sh setup${C_0} de novo."
+            return 0
+        fi
+        if ask "A calibração já está feita?" n; then
+            date +%F > "$CALIB_FILE"; ok "calibração marcada como feita"
+        else
+            say ""
+            info "Calibre agora e depois rode ${C_BOLD}~/Ultima-Q2/ultima.sh setup${C_0} de novo: ele continua daqui."
+            return 0
+        fi
+    fi
+
+    setup_title 5 "Spoolman (opcional)"
+    if spoolman_configured; then ok "$(spoolman_label)"
+    elif spoolman_off; then ok "não usado (escolha registrada)"
+    else
+        say "  O Spoolman guarda os spools (cor, material, quanto resta) e desconta o consumo."
+        say "  A impressora funciona sem ele; só o RFID depende dele (docs/2-instalador/06-spoolman.md)."
+        if ask "Você usa o Spoolman?" n; then
+            local url=""
+            if [ -t 0 ]; then read -r -p "URL do Spoolman (ex.: http://192.168.0.10:7912): " url; fi
+            if [ -n "$url" ]; then cmd_spoolman "$url"; setup_restart
+            else warn "sem URL: configure depois com 'ultima.sh spoolman http://<IP>:7912'"; fi
+        else
+            mkdir -p "$STATE_DIR"; echo off > "$SPOOLMAN_FILE"; ok "registrado: sem Spoolman"
+        fi
+    fi
+
+    setup_title 6 "módulos opcionais"
+    local want=() m def
+    for m in printstart orcatemp runout eject rfid; do
+        st=0; mod_state "$m" || st=$?
+        if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
+        if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
+        case $m in rfid) def=n ;; *) def=s ;; esac
+        dim "$(mod_doc "$m")"
+        if ask "Instalar $(mod_title "$m")?" "$def"; then want+=("$m"); fi
+    done
+    if [ "${#want[@]}" -gt 0 ]; then cmd_install "${want[@]}"; setup_restart
+    else ok "nada novo para instalar"; fi
+
+    setup_title 7 "conferência"
+    cmd_status
+    say ""
+    info "Parte 2 concluída. Próximo: ${C_BOLD}parte 3, OrcaSlicer${C_0} (docs/3-orcaslicer/01-orcaslicer.md)."
+    dim "Volte a bloquear a internet da impressora no roteador quando terminar."
+}
+
 # --- menu ------------------------------------------------------------------------------------------------
 modules_menu() {
     while true; do
@@ -751,6 +843,7 @@ menu() {
     while true; do
         say ""
         say "${C_BOLD}Ultima-Q2 $ULTIMA_VERSION${C_0} - QIDI Q2 (1.1.1)    Klipper: $(klipper_state)    Impressora: $(print_state)"
+        say "  i) INSTALAÇÃO GUIADA: tudo, na ordem (base, AIO, patches, Spoolman, módulos)"
         say "  1) Diagnóstico                       6) Spoolman (opcional)"
         say "  2) Base do sistema (apt + nuvem)      7) Reaplicar o que estava instalado"
         say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 e reaplicar"
@@ -758,6 +851,7 @@ menu() {
         say "  5) Instalar ou remover módulos        s) Status    0) Sair"
         local c; read -r -p "> " c || exit 0
         case $c in
+            i|I) cmd_setup ;;
             1) cmd_doctor ;;
             2) cmd_base ;;
             3) cmd_aio ;;
@@ -784,6 +878,7 @@ Ultima-Q2 $ULTIMA_VERSION - instalador para a QIDI Q2 no firmware 1.1.1
 Uso: ./ultima.sh [comando] [opções]
 
   (sem comando)            menu
+  setup                    instalação guiada: base, AIO, patches, calibração, Spoolman, módulos (retomável)
   doctor                   diagnóstico, não muda nada
   status                   módulos, serviços e gates, não muda nada
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
@@ -800,12 +895,13 @@ Uso: ./ultima.sh [comando] [opções]
   version                  versão
 
 Módulos:
-  core        patches A, B, C (obrigatórios)            docs/04-patches.md
-  rfid        RFID na box (precisa do Spoolman)         docs/08-rfid.md
-  runout      patch D: imprimir a sobra do tubo         docs/10-runout.md
-  printstart  patch E: print start                      docs/11-print-start.md
-  orcatemp    patch F: temperatura só do OrcaSlicer     docs/12-temperatura-orca.md
-  eject       patch G: ejetar gate livre, até imprimindo docs/15-ejetar-gate-livre.md
+  core        patches A, B, C (obrigatórios)              2.4
+  printstart  patch E: print start, troca, fim, secagem   2.7
+  orcatemp    patch F: temperatura só do OrcaSlicer       2.8
+  runout      patch D: imprimir a sobra do tubo           2.9
+  eject       patch G: ejetar gate livre, até imprimindo  2.10
+  rfid        RFID na box (precisa do Spoolman)           2.11
+  (números = guias em docs/2-instalador/)
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.
 
@@ -850,6 +946,7 @@ main() {
 
     case $cmd in
         menu) [ -t 0 ] || die "o menu precisa de um terminal; use 'ultima.sh help'."; menu ;;
+        setup) cmd_setup ;;
         base) cmd_base ;;
         aio) cmd_aio ;;
         aio-fix) cmd_aio_fix ;;

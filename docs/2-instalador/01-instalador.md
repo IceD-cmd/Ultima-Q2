@@ -1,12 +1,12 @@
-# 14. O instalador (`ultima.sh`)
+# 2.1 O instalador (`ultima.sh`)
 
-O `ultima.sh` faz, na impressora, tudo o que os documentos 02–12 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser, patches, RFID, Spoolman, reaplicação depois de atualizações, backup e restauração. O downgrade para a 1.1.1 ([Windows](01-downgrade-windows.md) ou [Linux](01-downgrade-linux.md)) e a calibração ([05](05-calibracao.md)) continuam manuais.
+O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz, na impressora, tudo o que os guias 2.2 a 2.11 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
 
-> **Estado:** versão 1.0.0, testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
+> **Estado:** versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
 
 ## Como funciona a distribuição
 
-O Ultima-Q2 distribui **só o código dele**. O que é de terceiros (o AIO do Qidi-Q2-superuser e, por ele, o Happy Hare/BunnyBox, a HelixScreen, o KAMP) é baixado **da fonte original, na hora**, pelo comando `aio`. Créditos e licenças: [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+O Ultima-Q2 distribui **só o código dele**. O que é de terceiros (o AIO do Qidi-Q2-superuser e, por ele, o Happy Hare/BunnyBox, a HelixScreen, o KAMP) é baixado **da fonte original, na hora**, pelo comando `aio`. Créditos e licenças: [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md).
 
 ## Começar
 
@@ -25,17 +25,33 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 ~/Ultima-Q2/ultima.sh                               # na impressora
 ```
 
-## Ordem numa instalação nova
+## Instalação guiada (recomendado)
+
+Menu **`i`**, ou `ultima.sh setup`. Faz tudo na ordem, um passo de cada vez, perguntando antes de cada mudança:
+
+| Passo | O que faz | Pula se |
+| --- | --- | --- |
+| 1 | base do sistema: apt do Debian oficial, git, bloqueio da nuvem da QIDI ([2.2](02-base.md)) | `sources.list` já no Debian oficial, git presente e nuvem bloqueada |
+| 2 | AIO do superuser: baixa e abre o menu dele, opções 1, 7, 9 ([2.3](03-aio-superuser.md)) | o Happy Hare já está instalado |
+| 3 | patches obrigatórios A, B, C ([2.4](04-patches-obrigatorios.md)), com reinício do Klipper | já instalados |
+| 4 | calibração: **para** e mostra o que calibrar ([2.5](05-calibracao.md)); na volta, pergunta se já está feita | você já confirmou (fica gravado em `~/.ultima-q2/calibrated`) |
+| 5 | Spoolman: pergunta se você usa e o endereço; ou registra que não usa ([2.6](06-spoolman.md)) | já configurado, ou já registrado que não usa |
+| 6 | módulos opcionais, um a um: E, F, D, G (sugestão: sim) e RFID (só com Spoolman; sugestão: não) | cada módulo já instalado |
+| 7 | `status`: módulos, serviços e gates | — |
+
+Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
+
+## Passo a passo à mão (mesmo resultado)
 
 | # | Menu | Comando | O que faz |
 | --- | --- | --- | --- |
 | 1 | 1 | `ultima.sh doctor` | confere usuário, firmware, Klipper, Happy Hare, acesso ao GitHub |
-| 2 | 2 | `ultima.sh base` | apt para o Debian oficial, git, bloqueio da nuvem da QIDI ([02](02-base.md)) |
-| 3 | 3 | `ultima.sh aio` | baixa o AIO do superuser e abre o menu dele: opções 1, 7, 9 ([03](03-superuser-aio.md)) |
+| 2 | 2 | `ultima.sh base` | apt para o Debian oficial, git, bloqueio da nuvem da QIDI ([2.2](02-base.md)) |
+| 3 | 3 | `ultima.sh aio` | baixa o AIO do superuser e abre o menu dele: opções 1, 7, 9 ([2.3](03-aio-superuser.md)) |
 | 4 | 4 | `ultima.sh install recommended` | patches A, B, C + E + F |
-| 5 | — | — | calibração, à mão ([05](05-calibracao.md)) |
-| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem, só registra a escolha ([06](06-spoolman.md)) |
-| 7 | 5 | `ultima.sh install rfid runout eject` | opcionais: RFID, fim de spool e ejetar gate livre |
+| 5 | — | — | calibração, à mão ([2.5](05-calibracao.md)) |
+| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem, só registra a escolha ([2.6](06-spoolman.md)) |
+| 7 | 5 | `ultima.sh install runout eject rfid` | opcionais: fim de spool, ejetar gate livre, RFID |
 | 8 | s | `ultima.sh status` | tudo conferido |
 
 ## Comandos
@@ -43,6 +59,7 @@ scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/          # no PC
 | Comando | Muda algo? | Descrição |
 | --- | --- | --- |
 | *(nenhum)* | — | menu |
+| `setup` | sim | instalação guiada (acima), retomável |
 | `doctor` | não | diagnóstico |
 | `status` | não | módulos (instalado / parcial / não instalado), opções gravadas, serviços e gates |
 | `base` | sim (sudo) | `/etc/apt/sources.list`, `apt-get update`, git, `/etc/hosts` |

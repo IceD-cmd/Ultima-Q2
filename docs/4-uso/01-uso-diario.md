@@ -1,6 +1,6 @@
-# 13. Uso no dia a dia
+# 4.1 Uso no dia a dia
 
-Manual de operação depois de tudo instalado ([PASSO-A-PASSO.md](../PASSO-A-PASSO.md)). Onde cada comando roda:
+Manual de operação depois de tudo instalado ([PASSO-A-PASSO.md](../../PASSO-A-PASSO.md)). Onde cada comando roda:
 - **Console** = console do Fluidd (`http://<IP_DA_IMPRESSORA>`) ou do Mainsail (`:100`);
 - **SSH** = `ssh mks@<IP_DA_IMPRESSORA>`;
 - **Tela** = HelixScreen, na impressora.
@@ -13,7 +13,7 @@ Manual de operação depois de tudo instalado ([PASSO-A-PASSO.md](../PASSO-A-PAS
 | Quantidade, cor, material, organização dos spools | Spoolman |
 | Qual spool está em qual gate | Happy Hare (gate map), via RFID ou `MMU_GATE_MAP` |
 
-Não preencha temperatura no Spoolman esperando que ela seja usada: com o [patch F](12-temperatura-orca.md), o Happy Hare nunca a usa.
+Não preencha temperatura no Spoolman esperando que ela seja usada: com o [patch F](../2-instalador/08-temperatura-orca.md), o Happy Hare nunca a usa.
 
 ## Imprimir
 
@@ -34,7 +34,7 @@ Padrão: malha `adaptive` (só a área das peças) e filamento fica no bico no f
 
 ## Trocar ou colocar um spool (impressora parada)
 
-1. Tire o spool antigo do slot, se houver. Se o filamento **desse gate** estiver carregado até o bico, descarregue antes (Tela → slot → Unload). Um gate que não é o da cabeça sai com **Eject** (Tela → slot → Eject), sem descarregar a cabeça ([patch G](15-ejetar-gate-livre.md)).
+1. Tire o spool antigo do slot, se houver. Se o filamento **desse gate** estiver carregado até o bico, descarregue antes (Tela → slot → Unload). Um gate que não é o da cabeça sai com **Eject** (Tela → slot → Eject), sem descarregar a cabeça ([patch G](../2-instalador/10-ejetar-gate-livre.md)).
 2. Empurre a ponta do spool novo no slot até a box puxar sozinha. O Happy Hare pré-carrega e estaciona (`Filament detected and parked in gate n`).
 3. **Com tag RFID:** o spool é atribuído ao gate durante o pré-carregamento (`gate n <- spool X (..., during preload)`). Se a tag não passou pelo leitor, aparece `no tag read for gate n during the preload`; para tentar de novo girando o spool: `BB_RFID_AUTO READER=<n> GATE=<g> TURN=feed` (leitor 1 = gates 0–1, leitor 2 = gates 2–3).
 4. **Sem tag:** atribua à mão, `MMU_GATE_MAP GATE=<g> SPOOLID=<id>` ou pela Tela.
@@ -48,7 +48,7 @@ Dá para tirar um spool que o print **não usa**: Tela → slot → **Eject** (o
 - Sem essa linha no G-code, ou com `MMU_EJECT GATE=<n> NOW=1`: ejeta na hora, com o print parado onde estiver durante o recuo.
 - Cancelar o que ficou agendado: `_ULTIMA_ROLE CLEAR=1`.
 
-Detalhes: [15-ejetar-gate-livre.md](15-ejetar-gate-livre.md).
+Detalhes: [../2-instalador/10-ejetar-gate-livre.md](../2-instalador/10-ejetar-gate-livre.md).
 
 ## Fim de spool durante o print (patch D)
 
@@ -61,7 +61,7 @@ A impressão continua com a sobra do tubo. Quando o sensor do extrusor fica vazi
 5. Cor diferente, e a cor importa? Extrude 80–100 mm na calha: `M83` e depois `G1 E100 F180`.
 6. **Resume.** A cabeça volta à posição salva, Z incluído.
 
-Detalhes: [10-runout.md](10-runout.md).
+Detalhes: [../2-instalador/09-fim-de-spool.md](../2-instalador/09-fim-de-spool.md).
 
 ## Pausa longa
 
@@ -98,7 +98,7 @@ Para girar um spool, tire o filamento do gate e prenda a ponta no spool. Limites
 | "Spool on gate n ran out and the filament left in the path has been printed" | fim de spool tratado pelo patch D | [Fim de spool](#fim-de-spool-durante-o-print-patch-d) |
 | "no tag read for gate n during the preload" | a tag não passou pelo leitor no pré-carregamento | `BB_RFID_AUTO ... TURN=feed` ou atribuir à mão |
 
-Mais casos: [09-problemas.md](09-problemas.md).
+Mais casos: [02-problemas.md](02-problemas.md).
 
 ## Manutenção
 
@@ -113,7 +113,7 @@ Sem o instalador, à mão:
 | atualizar ou reinstalar o Happy Hare / BunnyBox | `apply_patches.sh` (A, B), `install_runout.sh` (D), `install_orcatemp.sh` (F), `install_eject.sh` (G) |
 | reinstalar o AIO ou rodar o Revert | todos: `apply_patches.sh`, `install_runout.sh`, `install_printstart.sh`, `install_orcatemp.sh`, `install_eject.sh`, e confira o `bb_rfid.cfg` |
 | atualizar o Klipper (só acontece com firmware da QIDI) | `apply_patches.sh` (C), `install_rfid.sh` |
-| atualizar o firmware da QIDI | não faça; ver [00-por-que-1.1.1.md](00-por-que-1.1.1.md) |
+| atualizar o firmware da QIDI | não faça; ver [../1-downgrade/01-por-que-1.1.1.md](../1-downgrade/01-por-que-1.1.1.md) |
 
 Patch em Python (A, B, C, D, F, G, RFID) → `sudo systemctl restart klipper`. Só config (E, `bb_rfid.cfg`, `mmu_parameters.cfg`) → `FIRMWARE_RESTART` basta.
 

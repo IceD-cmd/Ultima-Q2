@@ -1,11 +1,11 @@
-# 1. Downgrade para o firmware 1.1.1 (por Linux)
+# 1.2 Downgrade para o firmware 1.1.1 (por Linux)
 
 O mod BunnyBox/HelixScreen do superuser (opção 1 do AIO) só funciona no layout **`legacy_mks`**, que é o firmware **1.1.1**. O firmware novo da QIDI (01.01.02+) usa outro layout (usuário `qidi`) e **não aceita** o pacote 1.1.1 por pendrive. O caminho é:
 
 1. regravar a eMMC com a imagem de fábrica (volta para a 1.0.x);
 2. atualizar para a 1.1.1 por pendrive (offline).
 
-Os guias oficiais usam Windows (RKDevTool): esse caminho está em [01-downgrade-windows.md](01-downgrade-windows.md). Aqui o flash foi feito em **Linux (Ubuntu, servidor doméstico)** com o `upgrade_tool` da Rockchip, porque o PC Windows não detectava a placa.
+Os guias oficiais usam Windows (RKDevTool): esse caminho está em [02-downgrade-windows.md](02-downgrade-windows.md). Aqui o flash foi feito em **Linux (Ubuntu, servidor doméstico)** com o `upgrade_tool` da Rockchip, porque o PC Windows não detectava a placa.
 
 > **A eMMC será apagada.** Faça backup antes.
 
@@ -94,6 +94,6 @@ sudo ./upgrade_tool uf ~/KLP_IMG_QD_Q2_V1.0.1_20250505_Release.img
 
 - Tela mostra **1.1.1**; SSH agora é `mks@<ip>` (senha padrão `makerbase`).
 - Teste a Box (carga/ejeção em cada slot) **antes** de qualquer mod.
-- Siga para [02-base.md](02-base.md).
+- Siga para [../2-instalador/02-base.md](../2-instalador/02-base.md).
 
 Fontes: [wiki QIDI flash-emmc](https://wiki.qidi3d.com/en/Memo/flash-emmc), [q2-wiki stock firmware flash](https://github.com/qidi-community/q2-wiki/blob/main/content/stock-firmware-flash/README.md), [release Q2_V1.1.1](https://github.com/QIDITECH/QIDI_Q2/releases/tag/Q2_V1.1.1), [Radxa upgrade_tool](https://docs.radxa.com/en/som/cm/cm5/radxa-os/low-level-dev/upgrade-tool).

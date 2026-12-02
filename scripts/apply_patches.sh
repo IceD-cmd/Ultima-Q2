@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ultima-Q2: applies patches A, B and C (see docs/04-patches.md).
+# Ultima-Q2: applies patches A, B and C (see docs/2-instalador/04-patches-obrigatorios.md).
 # Idempotent: skips patches already applied, backs up before changing,
 # and changes nothing when the expected code is not found exactly once.
 set -u

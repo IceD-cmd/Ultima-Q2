@@ -12,7 +12,7 @@ Licenças conferidas nos arquivos `LICENSE`/`COPYING` de cada repositório em 28
 | `rfid/bb_rfid_catalog.json` | tabelas extraídas do `filament_catalog.py` do Valve-Oil (GPLv3); o próprio arquivo cita as fontes de cada tabela, entre elas [Savion/elegoo-rfid-editor](https://github.com/Savion/elegoo-rfid-editor) (MIT) e o banco do TigerTag-RFID-Guide (CC0) | GPLv3 e as indicadas |
 | `runout/hh_runout_remaining.py`, `runout/runout_remains.cfg` | porte do patch 0009 (`runout_use_remaining`) de [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload), aplicado sobre o Happy Hare | GPLv3 |
 | `printstart/ultima_print_start.cfg` (`G29`) | `G29` do `gcode_macro.cfg` do [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), modificado | GPLv3 |
-| `orca/HH Q2 - 0.4mm nozzle (Henrique).json` | preset "HH Q2 - 0.4mm nozzle" do Qidi-Q2-superuser, modificado (ver [docs/07-orcaslicer.md](docs/07-orcaslicer.md)) | GPLv3 |
+| `orca/HH Q2 - 0.4mm nozzle (Henrique).json` | preset "HH Q2 - 0.4mm nozzle" do Qidi-Q2-superuser, modificado (ver [docs/3-orcaslicer/01-orcaslicer.md](docs/3-orcaslicer/01-orcaslicer.md)) | GPLv3 |
 
 Os arquivos modificados ou portados trazem no cabeçalho a origem e a licença.
 
@@ -44,7 +44,7 @@ Os scripts aplicam trechos de código sobre arquivos que já estão na impressor
 | --- | --- | --- |
 | [Bambu-Research-Group/RFID-Tag-Guide](https://github.com/Bambu-Research-Group/RFID-Tag-Guide) | documentação do formato das tags Bambu | sem arquivo de licença: nada copiado |
 | [spuder/OpenSpool](https://github.com/spuder/OpenSpool) | formato OpenSpool | software Apache-2.0, documentação CC-BY-4.0 |
-| [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) | configs da Q2 citadas no histórico de [docs/03](docs/03-superuser-aio.md) | sem arquivo de licença: nada copiado |
+| [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) | configs da Q2 citadas no histórico de [docs/03](docs/2-instalador/03-aio-superuser.md) | sem arquivo de licença: nada copiado |
 | [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) | ideia das opções de print start por impressão | PolyForm Noncommercial 1.0.0: nada copiado |
 
 ## Marcas

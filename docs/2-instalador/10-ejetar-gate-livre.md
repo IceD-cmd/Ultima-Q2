@@ -1,4 +1,4 @@
-# 15. Ejetar um gate livre, inclusive imprimindo (patch G, opcional)
+# 2.10 Ejetar um gate livre, inclusive imprimindo (patch G, opcional)
 
 > **Estado:** v1 escrita e testada na impressora em 01/12/2026 (ejeção na hora: o print parou ~16 s). **v2 (01/12/2026): durante o print, a ejeção espera o próximo infill.** Testada fora da impressora: aplica sobre um `mmu.py` limpo e sobre um com a v1 (atualiza), é idempotente, o `--revert` devolve o `mmu.py` byte a byte, e a fila rodou com um objeto falso do Happy Hare (fila, gate do print, NOW=1, CLEAR=1, cancelamento, fim do print). **A v2 ainda não rodou na impressora.**
 

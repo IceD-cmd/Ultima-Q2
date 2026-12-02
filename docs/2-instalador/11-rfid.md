@@ -1,6 +1,6 @@
-# 8. RFID na QIDI Box (sem alterar o firmware da box)
+# 2.11 RFID na QIDI Box (sem alterar o firmware da box)
 
-> **Precisa do Spoolman.** O módulo identifica o spool no Spoolman e o atribui ao gate; sem Spoolman, as tags são lidas mas nada é atribuído. Com `ultima.sh spoolman off`, o instalador recusa `install rfid` e o `install all` deixa este módulo de fora ([06](06-spoolman.md)).
+> **Precisa do Spoolman.** O módulo identifica o spool no Spoolman e o atribui ao gate; sem Spoolman, as tags são lidas mas nada é atribuído. Com `ultima.sh spoolman off`, o instalador recusa `install rfid` e o `install all` deixa este módulo de fora ([2.6](06-spoolman.md)).
 
 A box da Q2 Combo tem **2 leitores FM17550** (ISO14443A); cada um atende 2 slots:
 
@@ -80,7 +80,7 @@ turn_speed: 40        # (TURN=feed) mm/s do avanço de leitura (10–120)
 1. `POST /api/v1/tag/scan` → `matched_spool_id` (e transmite a leitura para a interface do Spoolman).
 2. Bambu: se a tag não estiver vinculada, procura `GET /api/v1/spool?lot_nr=<tray_uid>` (o UID de bandeja, igual nas duas tags do mesmo spool) e vincula esta tag também.
 3. Tag de marca sem spool: com `auto_create`/`CREATE=1`, cria vendor, filamento (densidade típica por material) e spool (`lot_nr` = tray UID na Bambu) e vincula a tag.
-4. `MMU_GATE_MAP GATE=g SPOOLID=id` → com o [patch B](04-patches.md) o Orca recebe na sincronização.
+4. `MMU_GATE_MAP GATE=g SPOOLID=id` → com o [patch B](04-patches-obrigatorios.md) o Orca recebe na sincronização.
 
 ## Fluxo automático
 

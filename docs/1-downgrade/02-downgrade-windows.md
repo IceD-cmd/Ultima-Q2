@@ -1,13 +1,13 @@
-# 1. Downgrade para o firmware 1.1.1 (por Windows)
+# 1.2 Downgrade para o firmware 1.1.1 (por Windows)
 
 > **Créditos.** Este procedimento segue o post *"How to revert QIDI Q2 to V1.1.1 if you're like me and hate the update..."*, de **u/BBQShapesNumba1** no r/QidiTech3D, que por sua vez agradece a **u/Own-Procedure3178** pela dica do pacote 1.1.1 no pendrive. Os detalhes do RKDevTool vêm do guia [Flashing Stock Firmware on the Qidi Q2](https://github.com/qidi-community/q2-wiki/blob/main/content/stock-firmware-flash/README.md) do q2-wiki da comunidade e da [página flash-emmc da wiki QIDI](https://wiki.qidi3d.com/en/Memo/flash-emmc).
 
-Mesmo caminho do [guia por Linux](01-downgrade-linux.md), com as ferramentas oficiais da Rockchip para Windows:
+Mesmo caminho do [guia por Linux](02-downgrade-linux.md), com as ferramentas oficiais da Rockchip para Windows:
 
 1. regravar a eMMC com a imagem de fábrica (volta para a 1.0.x);
 2. atualizar para a 1.1.1 por pendrive (offline).
 
-O firmware novo (01.01.02+) **não aceita** o pacote 1.1.1 por pendrive sozinho; por isso o passo 1. Se o Windows não detectar a placa no passo 4, use o [guia por Linux](01-downgrade-linux.md): foi o que aconteceu na impressora do autor do Ultima-Q2.
+O firmware novo (01.01.02+) **não aceita** o pacote 1.1.1 por pendrive sozinho; por isso o passo 1. Se o Windows não detectar a placa no passo 4, use o [guia por Linux](02-downgrade-linux.md): foi o que aconteceu na impressora do autor do Ultima-Q2.
 
 > **A eMMC será apagada** (configs do Klipper incluídas). Faça backup antes.
 
@@ -54,7 +54,7 @@ Na raiz do pendrive FAT32, crie a pasta `QD_Update` e coloque nela **os 3 arquiv
 3. Ligue o cabo USB-A → USB-C entre o PC e essa porta.
 4. Ligue a impressora. O RKDevTool deve mudar e mostrar que achou o dispositivo (no q2-wiki: `ADB device detected`).
 
-Se nada aparecer: confira se o cabo é de dados, reinstale o driver (desinstalar → instalar) e troque de porta USB no PC. Se ainda assim não detectar, siga pelo [guia por Linux](01-downgrade-linux.md).
+Se nada aparecer: confira se o cabo é de dados, reinstale o driver (desinstalar → instalar) e troque de porta USB no PC. Se ainda assim não detectar, siga pelo [guia por Linux](02-downgrade-linux.md).
 
 ## 5. Gravar
 
@@ -75,6 +75,6 @@ Não desligue nada durante a gravação.
 
 - A tela mostra **1.1.1**; o SSH agora é `mks@<IP_DA_IMPRESSORA>` (senha padrão `makerbase`).
 - Teste a Box (carga/ejeção em cada slot) **antes** de qualquer mod.
-- Siga para [02-base.md](02-base.md).
+- Siga para [../2-instalador/02-base.md](../2-instalador/02-base.md).
 
 Fontes: post de u/BBQShapesNumba1 no r/QidiTech3D (créditos acima), [q2-wiki: Flashing Stock Firmware on the Qidi Q2](https://github.com/qidi-community/q2-wiki/blob/main/content/stock-firmware-flash/README.md), [wiki QIDI flash-emmc](https://wiki.qidi3d.com/en/Memo/flash-emmc), [release Q2_V1.1.1](https://github.com/QIDITECH/QIDI_Q2/releases/tag/Q2_V1.1.1).

@@ -36,7 +36,7 @@ else
     say ":: sem git: baixando o pacote de https://github.com/$REPO ($BRANCH)"
     tmp=$(mktemp -d)
     curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$tmp/u.tar.gz" \
-        || { rm -rf "$tmp"; die "download falhou (sem acesso ao GitHub? repositório privado?)."; }
+        || { rm -rf "$tmp"; die "download falhou (sem acesso ao GitHub? libere no roteador)."; }
     tar -xzf "$tmp/u.tar.gz" -C "$tmp"
     src=""
     for d in "$tmp"/*/; do src=${d%/}; break; done

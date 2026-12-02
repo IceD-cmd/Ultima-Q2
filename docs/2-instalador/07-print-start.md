@@ -1,6 +1,6 @@
-# 11. Print start (patch E, opcional)
+# 2.7 Print start (patch E, opcional)
 
-> **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (pega esse erro na versão antiga, 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
+> **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (pega esse erro na versão antiga, 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
 >
 > **Itens 5, 6 e 7 (`HEAT`, `CUT`, `END_DROP`), 01/12/2026:** escritos depois da leitura do `BOX_CUSTOM_PARK` da impressora do autor. Testados fora da impressora: instalador (instalar, repetir, reverter) numa cópia do `gcode_macro.cfg` do AIO e macros renderizadas com Jinja em 10 cenários. **Ainda não rodaram num print.**
 >
@@ -47,7 +47,7 @@ O que isso mostra:
 
 7. **Fim do print: mesa desce 70 mm** (`END_DROP`, padrão 70). O `PRINT_END` do AIO fazia `G1 Z{256 - 5}`: descia sempre até Z251, qualquer que fosse a altura do print, e num print com mais de 251 mm esse movimento **subiria** a mesa contra a cabeça. O instalador troca essa linha por `_ULTIMA_END_LOWER_BED`, que leva a mesa para altura final + `END_DROP`, sem passar de Z251 (o mesmo limite do AIO, variável `limit`) nem do curso máximo, e só se isso for para baixo. A altura final é lida quando o `PRINT_END` começa, antes do `WIPE` e do `MMU_END`.
 
-8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [13-uso-diario.md](13-uso-diario.md#secar-os-filamentos-na-box).
+8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [../4-uso/01-uso-diario.md](../4-uso/01-uso-diario.md#secar-os-filamentos-na-box).
 9. **Botão de secagem da HelixScreen gira os vazios** (`DRY_ROTATE=auto`, padrão): uma macro `MMU_HEATER` (`rename_existing: _ULTIMA_MMU_HEATER_BASE`) acrescenta `GATES=<vazios> ROTATE=1` a um `MMU_HEATER DRY=1` que chegue sem `ROTATE`, `GATES`, `GATE` ou `STOP`. Qualquer outro uso passa igual. `ULTIMA_PRINT_OPTS DRY_ROTATE=off` desliga.
 
 ### O que o patch E não muda (e por quê)

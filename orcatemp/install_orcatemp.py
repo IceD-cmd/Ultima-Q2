@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ultima-Q2 patch F (docs/12-temperatura-orca.md): Happy Hare heats with the last OrcaSlicer
+# Ultima-Q2 patch F (docs/2-instalador/08-temperatura-orca.md): Happy Hare heats with the last OrcaSlicer
 # temperature of the gate, else default_extruder_temp; Spoolman's temperature is never used.
 #   install:  patches ~/Happy-Hare/extras/mmu/mmu.py and sets default_extruder_temp in mmu_parameters.cfg
 #   --revert: undoes only this patch's code and puts default_extruder_temp back (other patches stay)

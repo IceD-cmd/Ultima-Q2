@@ -1,4 +1,4 @@
-# 10. Fim de spool: imprimir a sobra do tubo (patch D, opcional)
+# 2.9 Fim de spool: imprimir a sobra do tubo (patch D, opcional)
 
 > **Estado: instalado em 25/11/2026 e validado numa impressão real em 28/11/2026** (fim de um spool de PLA no gate 3, sem outro gate no grupo do EndlessSpool). Ver [Teste de 28/11/2026](#teste-de-28112026).
 
@@ -107,7 +107,7 @@ Se algo sair diferente, guarde o `~/printer_data/logs/mmu.log`.
 python3 ~/Ultima-Q2/runout/hh_runout_remaining.py --revert
 ```
 
-Isso também desfaz o [patch F](12-temperatura-orca.md), se instalado depois; reaplique-o. Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
+Isso também desfaz o [patch F](08-temperatura-orca.md), se instalado depois; reaplique-o. Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
 
 ## Esvaziar o tubo à mão (sem o patch, ou se ele falhar)
 

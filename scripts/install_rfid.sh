@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ultima-Q2: installs the bb_rfid module (see docs/08-rfid.md).
+# Ultima-Q2: installs the bb_rfid module (see docs/2-instalador/11-rfid.md).
 #   rfid/bb_rfid.py, rfid/bb_rfid_formats.py  -> ~/klipper/klippy/extras/
 #   rfid/bb_rfid_catalog.json                 -> ~/printer_data/config/
 #   rfid/bb_rfid.cfg                          -> ~/printer_data/config/ (kept if it exists)

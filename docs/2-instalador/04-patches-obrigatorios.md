@@ -1,4 +1,4 @@
-# 4. Patches obrigatórios
+# 2.4 Patches obrigatórios
 
 Três correções de código, validadas em 21–22/11/2026. **Qualquer atualização** de firmware QIDI, BunnyBox ou AIO desfaz os patches; reaplique com `scripts/apply_patches.sh`.
 
@@ -69,7 +69,7 @@ Validação feita: `SDCARD_PRINT_FILE` com nome com espaço → imprime; `/print
 
 ## Patch D — opcional
 
-O patch D (`runout_use_remaining`: imprimir a sobra do tubo quando o spool acaba) não é obrigatório e tem script próprio: [10-runout.md](10-runout.md). Ele também se perde em qualquer atualização do Happy Hare.
+O patch D (`runout_use_remaining`: imprimir a sobra do tubo quando o spool acaba) não é obrigatório e tem script próprio: [09-fim-de-spool.md](09-fim-de-spool.md). Ele também se perde em qualquer atualização do Happy Hare.
 
 ## Desfazer
 

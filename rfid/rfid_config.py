@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ultima-Q2 RFID helper (docs/08-rfid.md)
+# Ultima-Q2 RFID helper (docs/2-instalador/11-rfid.md)
 #   rfid_config.py spoolman-url        prints the Spoolman URL found in moonraker.conf ([spoolman] server)
 #   rfid_config.py set-spoolman [URL]  fills spoolman_url in bb_rfid.cfg (URL, else the one in moonraker.conf);
 #                                      only replaces the <IP_DO_SPOOLMAN> placeholder unless --force

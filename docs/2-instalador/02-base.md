@@ -1,4 +1,4 @@
-# 2. Base: apt e bloqueio da nuvem QIDI
+# 2.2 Base: apt e bloqueio da nuvem QIDI
 
 O AIO precisa de `apt` e `git` funcionando. O espelho da QIDI (`mirrors.ustc.edu.cn`) dá **404**, e o Debian 11 (bullseye) saiu de suporte em 31/08/2026 ([anúncio do Debian](https://www.debian.org/News/2026/20260831)), então o repositório `security` também dá 404.
 
@@ -50,4 +50,4 @@ Acrescentar:
 
 O bloqueio no roteador (feito antes do downgrade) continua valendo; se você mantiver, libere temporariamente o acesso ao GitHub enquanto instala o AIO.
 
-Próximo: [03-superuser-aio.md](03-superuser-aio.md).
+Próximo: [03-aio-superuser.md](03-aio-superuser.md).

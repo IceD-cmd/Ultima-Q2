@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Ultima-Q2 patch E: print start (docs/11-print-start.md).
+# Ultima-Q2 patch E: print start (docs/2-instalador/07-print-start.md).
 #   install: copies ultima_print_start.cfg, adds its include to printer.cfg (after
 #            gcode_macro.cfg, before SAVE_CONFIG) and fixes two lines in gcode_macro.cfg
 #            and inserts _ULTIMA_HEAT_AT_BIN in PRINT_START, before the final M109
