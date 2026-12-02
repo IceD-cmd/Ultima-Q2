@@ -39,9 +39,20 @@ die()  { say "ERRO: $*"; exit 1; }
 [[ "$PORT" =~ ^[0-9]+$ ]] && [ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || die "porta inválida: $PORT"
 [ "$PORT" != 80 ] || die "a porta 80 é do Fluidd da QIDI; escolha outra (ULTIMA_FLUIDD_PORT)."
 
+# O nginx fica em /usr/sbin, fora do PATH do usuário mks: 'command -v nginx' não acha
+# mesmo com o nginx instalado (e rodando o Mainsail).
+# Por isso o caminho completo, também nos comandos com sudo (não depende do secure_path).
+nginx_bin() {
+    local b; b=$(command -v nginx 2>/dev/null || true)
+    for c in "$b" /usr/sbin/nginx /sbin/nginx; do [ -n "$c" ] && [ -x "$c" ] && { echo "$c"; return 0; }; done
+    return 1
+}
+nginx_present() { nginx_bin >/dev/null || [ -n "${ULTIMA_NGINX_DIR:-}" ]; }
+
 nginx_reload() {
-    if ! $SUDO nginx -t >/dev/null 2>&1; then
-        $SUDO nginx -t || true
+    local nx; nx=$(nginx_bin || echo nginx)
+    if ! $SUDO "$nx" -t >/dev/null 2>&1; then
+        $SUDO "$nx" -t || true
         return 1
     fi
     if systemctl is-active --quiet nginx 2>/dev/null; then
@@ -58,7 +69,7 @@ if [ "${1:-}" = "--revert" ]; then
     if [ -e "$SITE_ENABLED" ] || [ -L "$SITE_ENABLED" ] || [ -e "$SITE_AVAIL" ]; then
         $SUDO rm -f "$SITE_ENABLED" "$SITE_AVAIL"
         changed=1
-        if command -v nginx >/dev/null 2>&1 || [ -n "${ULTIMA_NGINX_DIR:-}" ]; then
+        if nginx_present; then
             nginx_reload || warn "o nginx -t acusou um problema em outro site (veja acima); o site do Ultima-Q2 já foi removido."
         fi
         ok "site do nginx removido ($SITE_NAME)"
@@ -80,8 +91,11 @@ installed_version() { python3 -c 'import json,sys; print(json.load(open(sys.argv
 
 # --- porta ---------------------------------------------------------------------------------
 # Livre, ou já é a do nosso site. Sem 'ss' (testes), não dá para conferir: segue.
+port_busy() { ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$PORT\$"; }
 if command -v ss >/dev/null 2>&1; then
-    if ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$PORT\$"; then
+    # um 'reload' recente do nginx (ex.: revert logo antes) deixa o processo antigo na porta por um instante
+    if port_busy; then sleep 3; fi
+    if port_busy; then
         if ! grep -qsE "^\s*listen\s+$PORT;" "$SITE_AVAIL"; then
             die "a porta $PORT já está em uso por outro serviço (ss -ltnp). Escolha outra: ULTIMA_FLUIDD_PORT=8081 ./ultima.sh install fluidd"
         fi
@@ -161,7 +175,7 @@ if [ "$(stat -c %A "$HOME" | cut -c10)" != x ] && [ "$(stat -c %A "$HOME" | cut 
 fi
 
 # --- 2. nginx ------------------------------------------------------------------------------
-if ! command -v nginx >/dev/null 2>&1 && [ -z "${ULTIMA_NGINX_DIR:-}" ]; then
+if ! nginx_present; then
     say ":: instalando o nginx (apt)"
     # Sem deixar o nginx subir sozinho na porta 80 (é do Fluidd da QIDI): policy-rc.d
     # impede o start automático do pacote; o site padrão é desligado antes do primeiro start.
@@ -171,7 +185,7 @@ if ! command -v nginx >/dev/null 2>&1 && [ -z "${ULTIMA_NGINX_DIR:-}" ]; then
     rc=0
     DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y nginx >/dev/null 2>&1 || rc=$?
     [ "$had_pol" -eq 1 ] || $SUDO rm -f "$pol"
-    [ "$rc" -eq 0 ] && command -v nginx >/dev/null 2>&1 \
+    [ "$rc" -eq 0 ] && nginx_present \
         || die "não consegui instalar o nginx. Rode o passo 'base' antes ('./ultima.sh base'), ou 'sudo apt-get install -y nginx' para ver o erro."
     if [ -e "$NGINX_DIR/sites-enabled/default" ]; then
         $SUDO rm -f "$NGINX_DIR/sites-enabled/default"
