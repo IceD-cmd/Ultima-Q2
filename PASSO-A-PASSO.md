@@ -31,7 +31,7 @@ Onde cada comando roda:
 
 Guia completo: [Windows](docs/1-downgrade/02-downgrade-windows.md) ou [Linux](docs/1-downgrade/02-downgrade-linux.md).
 
-## 1.1 Preparação (firmware atual, ainda intocado)
+## 1.1 Preparação (firmware atual mais novo que 1.1.1)
 
 - [ ] (Opcional) Bloqueie a internet da impressora no roteador e fixe o IP dela no DHCP.
 - [ ] Faça backup das configs (**PC**): `scp -r qidi@<IP_DA_IMPRESSORA>:~/printer_data/config ./q2-backup-$(date +%F)`
