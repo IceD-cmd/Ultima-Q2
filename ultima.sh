@@ -152,7 +152,7 @@ mod_title() {
         runout)     echo "Patch D: fim de spool imprime a sobra do tubo" ;;
         printstart) echo "Patch E: print start (malha adaptive/saved/full, leave-in-head)" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
-        eject)      echo "Patch G: ejetar gate livre com outro carregado (também imprimindo)" ;;
+        eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
     esac
 }
 mod_doc() {
