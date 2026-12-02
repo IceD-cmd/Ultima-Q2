@@ -63,6 +63,22 @@ Detalhes: [10-runout.md](10-runout.md).
 - O filamento fica no bico. O próximo print só troca se começar com outra ferramenta.
 - O idle shutdown desliga aquecedores, ventiladores (exaustor incluído) e motores 5 min depois, quando as temperaturas estiverem seguras.
 
+## Secar os filamentos na box
+
+Quem seca é o Happy Hare (`MMU_HEATER`), com o aquecedor e o sensor de umidade da box. Dois jeitos:
+
+- **Tela (HelixScreen):** na tela da box, toque no indicador de umidade (a gota com %). Abre a tela de umidade do filamento: predefinição por material, temperatura, minutos e Iniciar/Parar. No Happy Hare 3.4.2 (BunnyBox) ela **não mostra a opção de girar**: a HelixScreen só oferece giro em Happy Hare 4.2+ ou com eSpooler.
+- **Com giro: `SECAR_BOX`** (patch E). Seca a box inteira e **gira só os gates vazios**: num gate vazio a engrenagem gira o spool direto; num gate com filamento o Happy Hare faria só um vai-e-vem para não soltar a ponta, e a macro deixa esses parados. Sem gate vazio, seca sem giro. Pela lista de macros da HelixScreen ou pelo console:
+
+```
+SECAR_BOX                       ; 45 °C por 300 min
+SECAR_BOX TEMP=60 TIMER=360     ; PETG
+MMU_HEATER                      ; status
+MMU_HEATER STOP=1               ; parar (ou Parar na tela de umidade)
+```
+
+Para girar um spool, tire o filamento do gate e prenda a ponta no spool. Limites do `mmu_parameters.cfg`: no máximo 65 °C (`heater_max_temp`: o Happy Hare recusa mais que isso, então ABS e nylon não chegam à temperatura da tabela); giro a cada 5 min (`heater_rotate_interval`); meta de umidade 5% (`heater_default_humidity`), na prática a secagem vai até o fim do tempo.
+
 ## Avisos comuns
 
 | Aviso | Significado | O que fazer |

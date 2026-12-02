@@ -45,6 +45,8 @@ O que isso mostra:
 
 7. **Fim do print: mesa desce 70 mm** (`END_DROP`, padrão 70). O `PRINT_END` do AIO fazia `G1 Z{256 - 5}`: descia sempre até Z251, qualquer que fosse a altura do print, e num print com mais de 251 mm esse movimento **subiria** a mesa contra a cabeça. O instalador troca essa linha por `_ULTIMA_END_LOWER_BED`, que leva a mesa para altura final + `END_DROP`, sem passar de Z251 (o mesmo limite do AIO, variável `limit`) nem do curso máximo, e só se isso for para baixo. A altura final é lida quando o `PRINT_END` começa, antes do `WIPE` e do `MMU_END`.
 
+8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [13-uso-diario.md](13-uso-diario.md#secar-os-filamentos-na-box).
+
 ### O que o patch E não muda (e por quê)
 
 - **O `SAVE_CONFIG_QD` depois da malha adaptativa continua.** O power-loss resume (`RESUME_INTERRUPTED` em `plr.cfg`) faz `BED_MESH_PROFILE LOAD={profile_name}` a partir do `printer.cfg`. Sem salvar, o resume carregaria a malha `kamp` do print anterior. O efeito colateral é um backup `printer-AAAAMMDD_HHMMSS.cfg` por print; o `check.sh` mostra quantos existem. Apague os antigos à mão de vez em quando.
