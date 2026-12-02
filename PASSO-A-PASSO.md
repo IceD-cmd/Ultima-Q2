@@ -23,7 +23,7 @@ Antes de começar, leia [docs/1-downgrade/01-por-que-1.1.1.md](docs/1-downgrade/
 Onde cada comando roda:
 - **PC** = o computador usado no flash;
 - **SSH** = terminal na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`);
-- **Console** = console do Fluidd (`http://<IP_DA_IMPRESSORA>`) ou do Mainsail (`:100`).
+- **Console** = console do Fluidd (`http://<IP_DA_IMPRESSORA>`), do Fluidd oficial (`:81`, se instalado) ou do Mainsail (`:100`).
 
 ---
 
@@ -81,7 +81,7 @@ Ela faz os passos abaixo, nesta ordem. O que já estiver feito é pulado; se par
 | 3. Patches obrigatórios A, B, C | `MMU_SENSORS` sem derrubar o Klipper, gates com cor no Orca, Orca consegue imprimir | aceitar o reinício do Klipper | [2.4](docs/2-instalador/04-patches-obrigatorios.md) |
 | 4. Calibração | **para aqui** e mostra o que calibrar | calibrar à mão (abaixo) e rodar `setup` de novo | [2.5](docs/2-instalador/05-calibracao.md) |
 | 5. Spoolman (opcional) | `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; ou registra que você não usa | dizer se usa e o endereço | [2.6](docs/2-instalador/06-spoolman.md) |
-| 6. Módulos opcionais | lista os que faltam: E (print start, troca, fim do print, secagem), F (temperatura só do Orca), D (fim de spool), G (ejetar gate livre), RFID (só com Spoolman) | **uma confirmação** instala todos (ou escolher um a um) | [2.7](docs/2-instalador/07-print-start.md) · [2.8](docs/2-instalador/08-temperatura-orca.md) · [2.9](docs/2-instalador/09-fim-de-spool.md) · [2.10](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11](docs/2-instalador/11-rfid.md) |
+| 6. Módulos opcionais | lista os que faltam: E (print start, troca, fim do print, secagem), F (temperatura só do Orca), D (fim de spool), G (ejetar gate livre), RFID (só com Spoolman), Fluidd oficial em paralelo na porta 81 (com o painel do Happy Hare) | **uma confirmação** instala todos (ou escolher um a um) | [2.7](docs/2-instalador/07-print-start.md) · [2.8](docs/2-instalador/08-temperatura-orca.md) · [2.9](docs/2-instalador/09-fim-de-spool.md) · [2.10](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11](docs/2-instalador/11-rfid.md) · [2.12](docs/2-instalador/12-fluidd.md) |
 | 7. Conferência | mostra módulos, serviços e gates | conferir | — |
 
 ### Calibração (passo 4, à mão)

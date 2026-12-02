@@ -1,6 +1,6 @@
 # Avisos de terceiros
 
-O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Ele distribui só o próprio código: os programas de terceiros que a instalação usa são **baixados da fonte original na hora da instalação** (o comando `aio` do [`ultima.sh`](ultima.sh) baixa o instalador do Qidi-Q2-superuser, que por sua vez baixa o Happy Hare/BunnyBox, a HelixScreen e os demais).
+O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Ele distribui só o próprio código: os programas de terceiros que a instalação usa são **baixados da fonte original na hora da instalação** (o comando `aio` do [`ultima.sh`](ultima.sh) baixa o instalador do Qidi-Q2-superuser, que por sua vez baixa o Happy Hare/BunnyBox, a HelixScreen e os demais; o módulo `fluidd` baixa o `fluidd.zip` da release oficial do Fluidd).
 
 Licenças conferidas nos arquivos `LICENSE`/`COPYING` de cada repositório em 28/11/2026.
 
@@ -35,6 +35,8 @@ Os scripts aplicam trechos de código sobre arquivos que já estão na impressor
 | [HelixScreen](https://github.com/prestonbrown/helixscreen) | tela, instalada pelo AIO | GPLv3 |
 | [Klipper Adaptive Meshing & Purging (KAMP)](https://github.com/kyleisah/Klipper-Adaptive-Meshing-Purging) | malha adaptativa, instalada pelo AIO | GPLv3 |
 | [Klipper](https://github.com/Klipper3d/klipper), [Moonraker](https://github.com/Arksine/moonraker), [Fluidd](https://github.com/fluidd-core/fluidd), [Mainsail](https://github.com/mainsail-crew/mainsail) | firmware e interfaces (vêm com a impressora ou com o AIO) | GPLv3 |
+| [Fluidd](https://github.com/fluidd-core/fluidd) (release oficial, v1.38.1) | interface em paralelo na porta 81, baixada da release pelo módulo `fluidd` ([docs/2-instalador/12-fluidd.md](docs/2-instalador/12-fluidd.md)) | GPLv3 |
+| [nginx](https://nginx.org) | servidor web do Fluidd oficial (já vem com o Mainsail do AIO; senão, instalado pelo apt do Debian) | BSD-2-Clause |
 | [Spoolman](https://github.com/Donkie/Spoolman) | servidor de spools, roda à parte; o RFID usa a API dele | MIT |
 | [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer) | fatiador, no computador do usuário | AGPL-3.0 |
 

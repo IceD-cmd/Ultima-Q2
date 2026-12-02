@@ -14,7 +14,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.1.0"
+ULTIMA_VERSION="1.2.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -31,12 +31,13 @@ EXPECT_USER="${ULTIMA_EXPECT_USER:-mks}"
 ISO_FILE="${ULTIMA_ISO_FILE:-$HOME/iso_version.txt}"
 QIDI_HOME="${ULTIMA_QIDI_HOME:-/home/qidi}"
 SUDO="${ULTIMA_SUDO:-sudo}"
+NGINX_DIR="${ULTIMA_NGINX_DIR:-/etc/nginx}"
 KEEP_BACKUPS=10
 
 AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
 AIO_REF="${AIO_REPO_REF:-main}"
 
-MODULES=(core rfid runout printstart orcatemp eject)
+MODULES=(core rfid runout printstart orcatemp eject fluidd)
 RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
@@ -144,6 +145,8 @@ spoolman_label() {
     else echo "não configurado (opcional)"; fi
 }
 
+fluidd_port() { local p; p=${ULTIMA_FLUIDD_PORT:-$(sed -n 's/^port=//p' "$STATE_DIR/fluidd" 2>/dev/null | head -1 || true)}; echo "${p:-81}"; }
+
 # --- módulos ---------------------------------------------------------------------
 mod_title() {
     case $1 in
@@ -153,6 +156,7 @@ mod_title() {
         printstart) echo "Patch E: print start, troca, fim do print e secagem da box" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
         eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
+        fluidd)     echo "Fluidd oficial em paralelo (porta $(fluidd_port)), com o painel do Happy Hare" ;;
     esac
 }
 mod_doc() {
@@ -160,6 +164,7 @@ mod_doc() {
         core) echo docs/2-instalador/04-patches-obrigatorios.md ;; rfid) echo docs/2-instalador/11-rfid.md ;; runout) echo docs/2-instalador/09-fim-de-spool.md ;;
         printstart) echo docs/2-instalador/07-print-start.md ;; orcatemp) echo docs/2-instalador/08-temperatura-orca.md ;;
         eject) echo docs/2-instalador/10-ejetar-gate-livre.md ;;
+        fluidd) echo docs/2-instalador/12-fluidd.md ;;
     esac
 }
 # 0 = instalado, 1 = não instalado, 2 = parcial
@@ -195,6 +200,10 @@ mod_state() {
             t=2
             grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
+        fluidd)
+            t=2
+            [ -f "$HOME/fluidd-upstream/index.html" ] && n=$((n+1))
+            [ -e "$NGINX_DIR/sites-enabled/ultima-fluidd" ] && n=$((n+1)) ;;
     esac
     if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
 }
@@ -318,6 +327,9 @@ install_module() {
             require_hh
             run bash "$REPO_DIR/scripts/install_eject.sh" || rc=$?
             NEED_KLIPPER=1 ;;
+        fluidd)
+            # não mexe no Klipper nem no Moonraker: só arquivos estáticos + um site no nginx
+            run bash "$REPO_DIR/scripts/install_fluidd.sh" || rc=$? ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -353,6 +365,8 @@ revert_module() {
         eject)
             run bash "$REPO_DIR/scripts/install_eject.sh" --revert || rc=$?
             NEED_KLIPPER=1 ;;
+        fluidd)
+            run bash "$REPO_DIR/scripts/install_fluidd.sh" --revert || rc=$? ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -448,7 +462,7 @@ cmd_install() {
 }
 
 cmd_revert() {
-    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject"
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, fluidd"
     SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
@@ -805,7 +819,7 @@ cmd_setup() {
 
     setup_title 6 "módulos opcionais"
     local want=() pend=() m
-    for m in printstart orcatemp runout eject rfid; do
+    for m in printstart orcatemp runout eject rfid fluidd; do
         st=0; mod_state "$m" || st=$?
         if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
@@ -896,8 +910,8 @@ Uso: ./ultima.sh [comando] [opções]
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
   aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
-  install MÓDULOS          instala: core rfid runout printstart orcatemp eject | recommended | all
-  revert MÓDULOS           remove: rfid runout printstart orcatemp eject
+  install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   git pull do Ultima-Q2 + reapply
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
@@ -913,6 +927,7 @@ Módulos:
   runout      patch D: imprimir a sobra do tubo           2.9
   eject       patch G: ejetar gate livre, até imprimindo  2.10
   rfid        RFID na box (precisa do Spoolman)           2.11
+  fluidd      Fluidd oficial em paralelo (porta 81)       2.12
   (números = guias em docs/2-instalador/)
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.

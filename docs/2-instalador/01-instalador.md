@@ -2,7 +2,7 @@
 
 O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz, na impressora, tudo o que os guias 2.2 a 2.11 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
 
-> **Estado:** versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
+> **Estado:** versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
 
 ## Como funciona a distribuição
 
@@ -36,7 +36,7 @@ Menu **`i`**, ou `ultima.sh setup`. Faz tudo na ordem, um passo de cada vez, per
 | 3 | patches obrigatórios A, B, C ([2.4](04-patches-obrigatorios.md)), com reinício do Klipper | já instalados |
 | 4 | calibração: **para** e mostra o que calibrar ([2.5](05-calibracao.md)); na volta, pergunta se já está feita | você já confirmou (fica gravado em `~/.ultima-q2/calibrated`) |
 | 5 | Spoolman: pergunta se você usa e o endereço; ou registra que não usa ([2.6](06-spoolman.md)) | já configurado, ou já registrado que não usa |
-| 6 | módulos opcionais: lista o que falta (E, F, D, G e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Responder não oferece escolher um a um | cada módulo já instalado |
+| 6 | módulos opcionais: lista o que falta (E, F, D, G, Fluidd oficial na porta 81 e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Responder não oferece escolher um a um | cada módulo já instalado |
 | 7 | `status`: módulos, serviços e gates | — |
 
 Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
@@ -65,8 +65,8 @@ Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setu
 | `base` | sim (sudo) | `/etc/apt/sources.list`, `apt-get update`, git, `/etc/hosts` |
 | `aio [--ref BRANCH]` | sim | baixa `Q2/aio_menu.sh` do superuser (branch `main` por padrão) e executa |
 | `aio-fix` | sim | remove os `## AIO_DISABLED: ` que o Revert do AIO RC3.04 deixa |
-| `install MÓDULOS` | sim | `core rfid runout printstart orcatemp eject`, ou `recommended`, ou `all` |
-| `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp eject` (o `core` não tem remoção) |
+| `install MÓDULOS` | sim | `core rfid runout printstart orcatemp eject fluidd`, ou `recommended`, ou `all` |
+| `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp eject fluidd` (o `core` não tem remoção) |
 | `reapply` | sim | reinstala tudo o que você escolheu antes |
 | `update` | sim | `git pull` do Ultima-Q2 e `reapply` com a versão nova |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |
@@ -85,7 +85,7 @@ Opções: `--yes` responde sim a todas as perguntas, inclusive de `revert` e `re
 - **Uma execução por vez** (trava em `~/.ultima-q2/lock`).
 - **Remoção independente da ordem:** cada patch desfaz só o que ele escreveu. Remover o D não desfaz o F nem o G, e o contrário.
 - **Reinstalar o que já está instalado** (`install` de novo, `reapply`) não muda nada nem acusa erro: cada script reconhece o próprio código e segue.
-- **Reinício certo:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper. Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
+- **Reinício certo:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper; Fluidd oficial → só o nginx (`reload`). Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
 - **Alerta:** se o `moonraker.conf` oferece atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
 
 ## Depois de atualizações
@@ -94,4 +94,4 @@ O instalador guarda em `~/.ultima-q2/modules` o que você escolheu instalar. Dep
 
 ## Para testar fora da impressora
 
-As variáveis `ULTIMA_MOONRAKER`, `ULTIMA_EXPECT_USER`, `ULTIMA_SUDO`, `ULTIMA_ISO_FILE` e `ULTIMA_QIDI_HOME` trocam o endereço do Moonraker, o usuário esperado, o comando de sudo e os arquivos usados para detectar o firmware. Existem só para testes; na impressora, não defina nenhuma.
+As variáveis `ULTIMA_MOONRAKER`, `ULTIMA_EXPECT_USER`, `ULTIMA_SUDO`, `ULTIMA_ISO_FILE`, `ULTIMA_QIDI_HOME` e `ULTIMA_NGINX_DIR` trocam o endereço do Moonraker, o usuário esperado, o comando de sudo, os arquivos usados para detectar o firmware e a pasta do nginx. Existem só para testes; na impressora, não defina nenhuma.
