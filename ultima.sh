@@ -125,7 +125,11 @@ print_state()   { mr_py "/printer/objects/query?print_stats" 'd["result"]["statu
 is_busy()       { case "$(print_state)" in printing|paused) return 0;; *) return 1;; esac; }
 
 layout() {
-    if [ -d "$QIDI_HOME" ] || systemctl cat qidi-client.service >/dev/null 2>&1; then echo qidi
+    # Mesmo critério do AIO do Qidi-Q2-superuser (aio_menu.sh): layout 'qidi' (1.1.2+) só se
+    # /home/mks aponta para /home/qidi, existe /home/qidi/QIDI_Client ou o serviço qidi-client.
+    # Uma pasta /home/qidi sozinha não basta (há 1.1.1 com ela).
+    local home_target; home_target=$(readlink -f "$HOME" 2>/dev/null || echo "$HOME")
+    if [ "$home_target" = "$QIDI_HOME" ] || [ -d "$QIDI_HOME/QIDI_Client" ] || systemctl cat qidi-client.service >/dev/null 2>&1; then echo qidi
     elif [ -d "$CFG_DIR" ]; then echo legacy_mks
     else echo unknown; fi
 }
