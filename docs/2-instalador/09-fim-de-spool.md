@@ -64,6 +64,21 @@ Confira com `./scripts/check.sh`: a linha `D  runout_use_remaining` deve sair `[
 - O sensor do extrusor fica ~6 mm antes das engrenagens. Se a pausa demorar a fazer efeito, a ponta pode passar das engrenagens: alguns milímetros de subextrusão na peça. O q2-offload documenta o mesmo limite.
 - Requer sensor de entrada do extrusor e nenhum encoder (é o caso da Q2).
 
+## Se o print terminar com a sobra ainda no tubo
+
+O modo de sobra é lido dos sensores (pré-gate vazio + filamento no extrusor), não guardado na memória: vale também depois do fim do print. Com o padrão do patch E (`UNLOAD=0`), o filamento fica no bico.
+
+| Depois do fim | O que acontece |
+| --- | --- |
+| nada | nada: a sobra fica no tubo e no bico |
+| próximo print com a **mesma** ferramenta | o print começa normalmente; o FlowGuard fica desligado; quando a ponta passa o sensor do extrusor, estaciona na calha, empurra o resto e **pausa** (ou troca de gate pelo EndlessSpool) |
+| próximo print com **outra** ferramenta | a troca empurra a sobra pelo bico na calha, sem cortar, e carrega a nova |
+| **Unload** na tela, parado | aquece o bico se precisar, vai à calha (`BOX_MOVE_TO_TRASH`) e empurra a sobra pelo bico (~4–5 min para 750 mm) |
+
+O gate continua aparecendo **com filamento** na tela: o Happy Hare não marca vazio o gate selecionado quando o pré-gate esvazia durante o print. Só a pausa no fim da sobra o marca vazio.
+
+**Não coloque um spool novo nesse gate antes de tirar a sobra** (Unload). Com filamento no pré-gate, o modo de sobra se desarma: num unload, o Happy Hare tenta puxar como se fosse um filamento inteiro, a engrenagem da box não alcança a ponta antiga, e o runout seguinte volta a ser o erro antigo (`Filament runout occured at extruder`), tratado à mão ([Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar)).
+
 ## Retomar depois da pausa
 
 A pausa aparece ao mesmo tempo no Fluidd (botões Unlock/Resume) e na tela da impressora (Unlock/Recover). É o mesmo aviso: responda em um só.
@@ -107,7 +122,7 @@ Se algo sair diferente, guarde o `~/printer_data/logs/mmu.log`.
 python3 ~/Ultima-Q2/runout/hh_runout_remaining.py --revert
 ```
 
-Isso também desfaz o [patch F](08-temperatura-orca.md), se instalado depois; reaplique-o. Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
+Isso remove só o código do patch D; os patches F e G continuam instalados. Depois tire as 3 linhas do `mmu_parameters.cfg` e o include do `printer.cfg` (ou restaure os `.pre_runoutremain.bak`) e rode `sudo systemctl restart klipper`.
 
 ## Esvaziar o tubo à mão (sem o patch, ou se ele falhar)
 
