@@ -29,7 +29,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Spoolman (opcional): consumo descontado do spool certo, spool ativo trocado sozinho | validado; sem Spoolman, `ultima.sh spoolman off` |
 | OrcaSlicer sincroniza os 4 gates (cor e material), envia e imprime direto | validado |
 | RFID na box sem gravar firmware na box, lido durante o pré-carregamento | validado com NTAG; tags Bambu e o modo sem giro extra ainda não |
-| Fim de spool: imprime a sobra do tubo e só pausa no sensor do extrusor (patch D) | validado em 28/11/2026 |
+| Fim de spool: imprime a sobra do tubo e só pausa no sensor do extrusor; se o print acabar com a box vazia e sobra no tubo, empurra a sobra pelo bico na calha (patch D) | validado em 28/11/2026; o fim do print (02/12/2026) ainda não rodou |
 | Malha só na área das peças, opção de pular a sondagem, filamento fica no bico no fim (patch E) | `adaptive` e leave-in-head validados; `saved`/`full` ainda não |
 | Aquecer no bin depois da malha; troca no meio do print faca → bin, sem passar antes no bin; mesa desce 70 mm no fim (patch E) | escrito em 01/12/2026, ainda não rodou num print |
 | Secagem da box girando só os gates vazios, pelo `SECAR_BOX` ou pelo botão da HelixScreen (patch E) | escrito em 01/12/2026; a primeira versão era recusada pelo Klipper, corrigida no mesmo dia, ainda não rodou |

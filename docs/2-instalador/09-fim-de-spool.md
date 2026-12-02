@@ -1,6 +1,8 @@
 # 2.9 Fim de spool: imprimir a sobra do tubo (patch D, opcional)
 
 > **Estado: instalado em 25/11/2026 e validado numa impressão real em 28/11/2026** (fim de um spool de PLA no gate 3, sem outro gate no grupo do EndlessSpool). Ver [Teste de 28/11/2026](#teste-de-28112026).
+>
+> **Fim do print com a sobra no tubo (02/12/2026):** testado fora da impressora (aplica sobre o `mmu.py` do autor com a versão anterior, idempotente, revert byte a byte, independente da ordem com F e G; lógica com Happy Hare simulado em 6 casos). **Ainda não rodou na impressora.**
 
 ## O problema
 
@@ -32,7 +34,7 @@ sudo systemctl restart klipper
 ```
 
 O script:
-1. aplica o patch em `~/Happy-Hare/extras/mmu/mmu.py` (8 trechos; para se algum trecho esperado não aparecer exatamente uma vez);
+1. aplica o patch em `~/Happy-Hare/extras/mmu/mmu.py` (10 trechos; para se algum trecho esperado não aparecer exatamente uma vez; numa impressora com a versão anterior, só acrescenta os 2 do fim do print);
 2. copia `runout/runout_remains.cfg` para `~/printer_data/config/mmu/addons/`;
 3. adiciona `[include mmu/addons/runout_remains.cfg]` ao `printer.cfg`, antes do bloco `SAVE_CONFIG`;
 4. adiciona ao `mmu_parameters.cfg`, logo depois de `endless_spool_eject_gate`:
@@ -64,20 +66,21 @@ Confira com `./scripts/check.sh`: a linha `D  runout_use_remaining` deve sair `[
 - O sensor do extrusor fica ~6 mm antes das engrenagens. Se a pausa demorar a fazer efeito, a ponta pode passar das engrenagens: alguns milímetros de subextrusão na peça. O q2-offload documenta o mesmo limite.
 - Requer sensor de entrada do extrusor e nenhum encoder (é o caso da Q2).
 
-## Se o print terminar com a sobra ainda no tubo
+## Fim do print com a sobra no tubo
 
-O modo de sobra é lido dos sensores (pré-gate vazio + filamento no extrusor), não guardado na memória: vale também depois do fim do print. Com o padrão do patch E (`UNLOAD=0`), o filamento fica no bico.
+Desde 02/12/2026, no fim do print (`MMU_END` → `MMU_PRINT_END STATE=complete`), o patch D lê o sensor da box (pré-gate) do gate em uso:
 
-| Depois do fim | O que acontece |
+| Sensores no fim | O que acontece |
 | --- | --- |
-| nada | nada: a sobra fica no tubo e no bico |
-| próximo print com a **mesma** ferramenta | o print começa normalmente; o FlowGuard fica desligado; quando a ponta passa o sensor do extrusor, estaciona na calha, empurra o resto e **pausa** (ou troca de gate pelo EndlessSpool) |
-| próximo print com **outra** ferramenta | a troca empurra a sobra pelo bico na calha, sem cortar, e carrega a nova |
-| **Unload** na tela, parado | aquece o bico se precisar, vai à calha (`BOX_MOVE_TO_TRASH`) e empurra a sobra pelo bico (~4–5 min para 750 mm) |
+| **box com filamento** | nada: o spool ainda está preso na engrenagem da box e pode ser rebobinado depois. Tudo fica como está (com `UNLOAD=0`, filamento no bico). |
+| **box vazia**, filamento no hub e no toolhead, ou só no toolhead | a box não consegue mais puxar de volta. A cabeça vai à calha (`park_runout`), o extrusor empurra a sobra pelo bico em blocos com limpeza, até o sensor do extrusor ficar vazio (~4–5 min para 750 mm a 3 mm/s), e o gate é marcado **vazio**. Depois o fim do print segue (mesa desce etc.). |
+| box vazia, filamento já descarregado (`UNLOAD=1`) | o unload já empurrou a sobra; o gate é marcado vazio |
 
-O gate continua aparecendo **com filamento** na tela: o Happy Hare não marca vazio o gate selecionado quando o pré-gate esvazia durante o print. Só a pausa no fim da sobra o marca vazio.
+No print seguinte, o carregamento é o normal: gate com filamento, até o toolhead, purga. Se empurrar falhar (o sensor do extrusor não esvazia), aparece o erro no console, sem pausa (o print já acabou); siga [Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar).
 
-**Não coloque um spool novo nesse gate antes de tirar a sobra** (Unload). Com filamento no pré-gate, o modo de sobra se desarma: num unload, o Happy Hare tenta puxar como se fosse um filamento inteiro, a engrenagem da box não alcança a ponta antiga, e o runout seguinte volta a ser o erro antigo (`Filament runout occured at extruder`), tratado à mão ([Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar)).
+O bico ainda está quente nesse momento: no `PRINT_END` da QIDI, o `MMU_END` vem antes do `M104 S0`.
+
+**Não coloque um spool novo nesse gate enquanto a sobra está no tubo** (durante o print, ou se o empurrão do fim falhar): com filamento no pré-gate, o modo de sobra se desarma e o próximo fim de filamento volta a ser o erro antigo (`Filament runout occured at extruder`), tratado à mão.
 
 ## Retomar depois da pausa
 

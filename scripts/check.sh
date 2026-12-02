@@ -14,6 +14,10 @@ grep -q 'self\.get_all_sensors(inactive=True)' "$HH_DIR/mmu_sensor_manager.py" 2
 grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "B  lane_data"
 grep -q 'direct = os.path.join(self.sdcard_dirname, filename)' "$KL_DIR/virtual_sdcard.py" 2>/dev/null; mark $? "C  virtual_sdcard"
 grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "D  runout_use_remaining (opcional)"
+if grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; then
+    grep -q 'patch 0009) v2 print-end' "$HH_DIR/mmu.py" 2>/dev/null
+    mark $? "D  fim do print: empurra a sobra se a box ja esvaziou (falta: ./ultima.sh install runout)"
+fi
 grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "F  temperatura so do Orca (opcional)"
 grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "G  ejetar gate livre (opcional)"
 if grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; then

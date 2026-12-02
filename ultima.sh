@@ -176,8 +176,10 @@ mod_state() {
             [ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ] && n=$((n+1))
             grep -q '^\[include bb_rfid.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1)) ;;
         runout)
-            t=3
+            # sem a parte v2 (fim do print) conta como parcial: reinstalar atualiza
+            t=4
             grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
+            grep -q 'runout_use_remaining (port of q2-offload patch 0009) v2 print-end' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -q '^\[include mmu/addons/runout_remains.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1))
             grep -qE '^runout_use_remaining\s*:' "$CFG_DIR/mmu/base/mmu_parameters.cfg" 2>/dev/null && n=$((n+1)) ;;
         printstart)

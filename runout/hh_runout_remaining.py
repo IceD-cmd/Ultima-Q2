@@ -10,7 +10,9 @@ Behaviour with `runout_use_remaining: 1` in [mmu]:
     the extruder pushes the rest out through the nozzle in chunks (wipe macro between chunks),
     then EndlessSpool loads the next gate of the group, or the print pauses with the path clear;
   * a toolchange/unload while the remains are in the path pushes them out the same way (no cut);
-  * FlowGuard is kept off while the remains are being printed.
+  * FlowGuard is kept off while the remains are being printed;
+  * print complete (v2): spool still at the box -> nothing; pre-gate empty but filament still in the
+    hub/toolhead -> pushed out through the nozzle at the chute, gate marked empty.
 
 Usage on the printer:  python3 hh_runout_remaining.py [--revert | --restore-backup] [path/to/mmu.py]
 
@@ -228,6 +230,70 @@ EDITS.append((
 """))
 
 
+
+# --- v2 (2026-12-02): print end with the remains still in the path -------------------------------------------
+# Separate marker so a printer patched with v1 is upgraded by applying only these edits.
+MARK2 = MARK + " v2 print-end"
+EDITS_V2 = []
+
+# 1) MMU_PRINT_END STATE=complete (called by MMU_END in PRINT_END): before the final park
+EDITS_V2.append((
+"""                if not idle_timeout and end_state in ["complete"]:
+                    self._save_toolhead_position_and_park("complete")
+""",
+"""                if not idle_timeout and end_state in ["complete"]:
+                    self._runout_remains_print_end() @MARK2@
+                    self._save_toolhead_position_and_park("complete")
+"""))
+
+# 2) the method
+EDITS_V2.append((
+"""    cmd_MMU_LOG_help = "Logs messages in MMU log"
+""",
+"""    # Print complete. Spool still at the box (pre-gate sensor has filament): nothing, it can be rewound later. @MARK2@
+    # Pre-gate empty but filament still in the hub and toolhead, or only the toolhead: the box can no longer
+    # pull it back, so push it out through the nozzle at the chute until every sensor is clear, and mark the
+    # gate empty. The next print then does a normal load from a gate that has filament.
+    def _runout_remains_print_end(self):
+        try:
+            gate = self.gate_selected
+            if self.is_printing_runout_remains():
+                self.log_always("Print end: spool on gate %d ran out and the box can no longer pull the rest back. "
+                                "Pushing it out through the nozzle" % gate)
+                with self._wrap_suspend_filament_monitoring():
+                    self._purge_runout_remains() # parks at the chute (park_runout), FILAMENT_POS_UNLOADED when done
+                self._set_gate_status(gate, self.GATE_EMPTY)
+            elif (self.can_use_runout_remaining() and self.filament_pos == self.FILAMENT_POS_UNLOADED
+                    and self.sensor_manager.check_gate_sensor(self.SENSOR_PRE_GATE_PREFIX, gate) is False
+                    and self.gate_status[gate] != self.GATE_EMPTY):
+                # Already pushed out by MMU_UNLOAD on print end (unload_tool): the gate is empty too
+                self._set_gate_status(gate, self.GATE_EMPTY)
+        except MmuError as ee:
+            # The print is over: report, do not pause
+            self.log_error("Print end: could not push out the run-out filament: %s" % str(ee))
+
+    cmd_MMU_LOG_help = "Logs messages in MMU log"
+"""))
+
+def _apply(src, edits, mark):
+    for i, (old, new) in enumerate(edits, 1):
+        new = new.replace("@MARK2@", mark).replace("@MARK@", MARK)
+        n = src.count(old)
+        if n != 1:
+            sys.exit("Edit %d: anchor found %d times (expected 1). Nothing written." % (i, n))
+        src = src.replace(old, new)
+    return src
+
+def _revert(src, edits, mark):
+    for i, (old, new) in enumerate(edits, 1):
+        new = new.replace("@MARK2@", mark).replace("@MARK@", MARK)
+        n = src.count(new)
+        if n != 1:
+            sys.exit("Revert edit %d: patched code found %d times (expected 1). Nothing written. "
+                     "Use --restore-backup" % (i, n))
+        src = src.replace(new, old)
+    return src
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else DEFAULT
@@ -245,36 +311,34 @@ def main():
         if MARK not in src:
             print("Not patched (%s)" % path)
             return
-        for i, (old, new) in enumerate(EDITS, 1):
-            new = new.replace("@MARK@", MARK)
-            n = src.count(new)
-            if n != 1:
-                sys.exit("Revert edit %d: patched code found %d times (expected 1). Nothing written. "
-                         "Use --restore-backup to restore %s" % (i, n, backup))
-            src = src.replace(new, old)
+        if MARK2 in src:
+            src = _revert(src, EDITS_V2, MARK2)
+        src = _revert(src, EDITS, MARK)
         if MARK in src:
             sys.exit("Revert left patch markers behind. Nothing written.")
         compile(src, path, "exec")
         with open(path, "w") as f:
             f.write(src)
-        print("Reverted %s (%d edits)" % (path, len(EDITS)))
+        print("Reverted %s" % path)
         return
-    if MARK in src:
-        sys.exit("Already patched (%s)" % path)
+    if MARK2 in src:
+        print("Already patched (%s)" % path) # not an error: install/reapply run this again
+        return
     if "VERSION = 3.42" not in src:
         sys.exit("Not Happy Hare 3.4.2 - refusing to patch")
-    for i, (old, new) in enumerate(EDITS, 1):
-        new = new.replace("@MARK@", MARK)
-        n = src.count(old)
-        if n != 1:
-            sys.exit("Edit %d: anchor found %d times (expected 1). Nothing written." % (i, n))
-        src = src.replace(old, new)
+    upgraded = MARK in src
+    if not upgraded:
+        src = _apply(src, EDITS, MARK)
+    src = _apply(src, EDITS_V2, MARK2)
     compile(src, path, "exec")
     if not os.path.exists(backup):
         shutil.copy2(path, backup)
     with open(path, "w") as f:
         f.write(src)
-    print("Patched %s (%d edits). Backup: %s" % (path, len(EDITS), backup))
+    if upgraded:
+        print("Upgraded %s: print-end handling added (%d edits). Backup: %s" % (path, len(EDITS_V2), backup))
+    else:
+        print("Patched %s (%d edits). Backup: %s" % (path, len(EDITS) + len(EDITS_V2), backup))
 
 if __name__ == "__main__":
     main()
