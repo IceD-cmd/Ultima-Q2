@@ -37,7 +37,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Ejetar um gate livre com outro carregado, inclusive imprimindo (no próximo infill, com o bico no bin); os gates do print ficam travados (patch G) | v1 testada na impressora em 01/12/2026; v2 (no infill) ainda não rodou na impressora |
 | Fluidd oficial (v1.38.1, com o painel do Happy Hare) em paralelo na porta 81, sem tocar no Fluidd da QIDI (opcional) | escrito em 02/12/2026, testado fora da impressora; não se sabe ainda se o painel funciona com o BunnyBox |
 | Assistente de nivelamento da mesa: janela guiada no Fluidd/Mainsail (`ULTIMA_NIVELAR`), medição dos 4 manipulos com o bico ou teste do papel (opcional) | escrito em 04/12/2026, testado fora da impressora |
-| Card de macros do Fluidd organizado em categorias, com os M/G/T-codes e macros internas escondidos (`ultima.sh macros`, editável em `fluidd/macros_layout.json`) | escrito em 04/12/2026, testado fora da impressora |
+| Card de macros do Fluidd organizado em categorias, com os M/G/T-codes e macros internas escondidos (passo 7 da instalação guiada; `ultima.sh macros`, editável em `fluidd/macros_layout.json`) | aplicado na impressora em 04/12/2026 |
 | Sem nuvem e sem atualização automática | validado |
 
 ## Como instalar

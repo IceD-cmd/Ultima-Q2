@@ -2,7 +2,7 @@
 
 O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz, na impressora, tudo o que os guias 2.2 a 2.11 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
 
-> **Estado:** versão 1.4.0 (04/12/2026): comando `macros` para organizar as macros do Fluidd ([2.14](14-macros.md)). Módulo opcional `nivelar`, assistente de nivelamento da mesa ([2.13](13-nivelar.md)), testado fora da impressora. Versão 1.3.0 (04/12/2026): `update` atualiza só os módulos que mudaram, testado fora da impressora com o Happy Hare 3.42 real (patch G alterado entre dois commits: código antigo removido, novo aplicado, F intocado; mudança só de docs não mexe em nada; bootstrap num clone antigo sem registro). Versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
+> **Estado:** versão 1.5.0 (04/12/2026): a organização das macros vira o passo 7 da instalação guiada, o `update` a reaplica e `macros --export` leva ajustes feitos no Fluidd para o arquivo. Versão 1.4.0 (04/12/2026): comando `macros` para organizar as macros do Fluidd ([2.14](14-macros.md)). Módulo opcional `nivelar`, assistente de nivelamento da mesa ([2.13](13-nivelar.md)), testado fora da impressora. Versão 1.3.0 (04/12/2026): `update` atualiza só os módulos que mudaram, testado fora da impressora com o Happy Hare 3.42 real (patch G alterado entre dois commits: código antigo removido, novo aplicado, F intocado; mudança só de docs não mexe em nada; bootstrap num clone antigo sem registro). Versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
 
 ## Como funciona a distribuição
 
@@ -37,7 +37,8 @@ Menu **`i`**, ou `ultima.sh setup`. Faz tudo na ordem, um passo de cada vez, per
 | 4 | calibração: **para** e mostra o que calibrar ([2.5](05-calibracao.md)); na volta, pergunta se já está feita | você já confirmou (fica gravado em `~/.ultima-q2/calibrated`) |
 | 5 | Spoolman: pergunta se você usa e o endereço; ou registra que não usa ([2.6](06-spoolman.md)) | já configurado, ou já registrado que não usa |
 | 6 | módulos opcionais: lista o que falta (E, F, D, G, Fluidd oficial na porta 81, assistente de nivelamento e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Responder não oferece escolher um a um | cada módulo já instalado |
-| 7 | `status`: módulos, serviços e gates | — |
+| 7 | macros do Fluidd: aplica `fluidd/macros_layout.json` (categorias, internas escondidas), pergunta antes (padrão: sim) ([2.14](14-macros.md)) | já aplicada, ou já recusada (`~/.ultima-q2/macros`) |
+| 8 | `status`: módulos, serviços e gates | — |
 
 Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
 
@@ -71,6 +72,7 @@ Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setu
 | `update` | sim | baixa a versão nova do Ultima-Q2 e atualiza **só os módulos cujos arquivos mudaram** (ver "Atualizar o Ultima-Q2" abaixo) |
 | `update --check` | não | mostra os commits novos, os arquivos e os módulos afetados, sem alterar nada |
 | `macros [--check]` | sim (banco do Moonraker) | organiza as macros do Fluidd em categorias, a partir de `fluidd/macros_layout.json` ([2.14](14-macros.md)) |
+| `macros --export [ARQUIVO]` | não | grava a organização atual do Fluidd no formato do `macros_layout.json` (padrão: `~/ultima-backups/macros_layout-*.json`) |
 | `macros --revert ARQUIVO` | sim | volta a organização anterior das macros |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |
 | `spoolman off` | só se pedir | não uso o Spoolman: registra a escolha (o `doctor`, o `status` e o `check.sh` param de acusar a falta, o `install all` deixa o RFID de fora, `install rfid` é recusado). Se já houver Spoolman configurado, pergunta se remove (`[spoolman]` + `spoolman_support: off`, com backup) |
@@ -115,7 +117,7 @@ Na impressora, com o GitHub liberado:
 | `scripts/install_fluidd.sh` | reinstala o Fluidd oficial (só baixa se a versão fixada mudou) |
 | `nivelar/` | reinstala o assistente de nivelamento (copia o `.cfg`; o include já está) |
 | `orca/` | nada na impressora; avisa para reimportar o preset no OrcaSlicer |
-| `fluidd/macros_layout.json` | nada; avisa para rodar `ultima.sh macros` |
+| `fluidd/macros_layout.json` | se a organização das macros foi aplicada (passo 7 ou `ultima.sh macros`), reaplica no fim; senão, só avisa |
 | `scripts/spoolman_config.py` | nada; avisa para rodar `ultima.sh spoolman <URL>` de novo, se usa Spoolman |
 | `ultima.sh`, `install.sh`, `scripts/check.sh`, docs, testes | nada na impressora |
 

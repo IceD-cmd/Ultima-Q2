@@ -82,7 +82,8 @@ Ela faz os passos abaixo, nesta ordem. O que já estiver feito é pulado; se par
 | 4. Calibração | **para aqui** e mostra o que calibrar | calibrar à mão (abaixo) e rodar `setup` de novo | [2.5](docs/2-instalador/05-calibracao.md) |
 | 5. Spoolman (opcional) | `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; ou registra que você não usa | dizer se usa e o endereço | [2.6](docs/2-instalador/06-spoolman.md) |
 | 6. Módulos opcionais | lista os que faltam: E (print start, troca, fim do print, secagem), F (temperatura só do Orca), D (fim de spool), G (ejetar gate livre), RFID (só com Spoolman), Fluidd oficial em paralelo na porta 81 (com o painel do Happy Hare), assistente de nivelamento da mesa | **uma confirmação** instala todos (ou escolher um a um) | [2.7](docs/2-instalador/07-print-start.md) · [2.8](docs/2-instalador/08-temperatura-orca.md) · [2.9](docs/2-instalador/09-fim-de-spool.md) · [2.10](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11](docs/2-instalador/11-rfid.md) · [2.12](docs/2-instalador/12-fluidd.md) · [2.13](docs/2-instalador/13-nivelar.md) |
-| 7. Conferência | mostra módulos, serviços e gates | conferir | — |
+| 7. Macros do Fluidd | organiza o card de macros em categorias e esconde as internas (`fluidd/macros_layout.json`) | **fechar as abas do Fluidd** e confirmar; depois F5 | [2.14](docs/2-instalador/14-macros.md) |
+| 8. Conferência | mostra módulos, serviços e gates | conferir | — |
 
 ### Calibração (passo 4, à mão)
 

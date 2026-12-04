@@ -10,7 +10,7 @@ O Fluidd guarda a organização do card no banco do Moonraker (namespace `fluidd
 
 ## Aplicar
 
-Na impressora:
+Na instalação guiada é o **passo 7** (pergunta, padrão sim). Fora dela, na impressora:
 
 ```bash
 ~/Ultima-Q2/ultima.sh macros --check   # mostra o plano, não altera nada
@@ -54,8 +54,18 @@ Cada aplicação guarda o estado anterior em `~/ultima-backups/fluidd-macros-AAA
 ~/Ultima-Q2/ultima.sh macros --revert ~/ultima-backups/fluidd-macros-AAAAMMDD-HHMMSS.json
 ```
 
+## Levar ajustes feitos no Fluidd para o arquivo
+
+Se você mudar categorias, ordem ou visibilidade pela tela do Fluidd, grave o estado atual no formato do arquivo:
+
+```bash
+~/Ultima-Q2/ultima.sh macros --export          # ~/ultima-backups/macros_layout-AAAAMMDD-HHMMSS.json
+```
+
+Para virar o padrão do Ultima-Q2, esse arquivo substitui o `fluidd/macros_layout.json` do repositório. Assim o `update` não desfaz o ajuste.
+
 ## Atualizações
 
-Se uma versão nova do Ultima-Q2 mudar o `fluidd/macros_layout.json`, o `ultima.sh update` avisa, mas não aplica sozinho (pode haver ajustes seus no Fluidd). Rode `ultima.sh macros` quando quiser.
+Se a organização já foi aplicada (passo 7 ou `ultima.sh macros`, registrado em `~/.ultima-q2/macros`), o `ultima.sh update` a **reaplica** quando uma versão nova muda o `fluidd/macros_layout.json`: isso desfaz ajustes feitos só pela tela, por isso o `--export` acima. Se você recusou no passo 7, o `update` só avisa.
 
 Próximo: [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).

@@ -16,6 +16,7 @@ Regras, nesta ordem:
 Categorias que ja existem com o mesmo nome sao reaproveitadas; outras categorias suas ficam.
 
 Uso:  fluidd_macros.py [--check]           mostra o plano / aplica (com backup)
+      fluidd_macros.py --export [ARQUIVO]   grava a organizacao atual do Fluidd no formato do layout
       fluidd_macros.py --revert ARQUIVO     restaura um backup (~/ultima-backups/fluidd-macros-*.json)
 Ambiente: ULTIMA_MOONRAKER (padrao http://127.0.0.1:7125)
 """
@@ -71,6 +72,47 @@ def klipper_macros():
     return out
 
 
+def export(path):
+    """Grava a organizacao atual do Fluidd no formato do macros_layout.json (para levar ao repositorio)."""
+    layout = json.load(open(LAYOUT))
+    macros = klipper_macros()
+    have = {m.lower(): m for m in macros}
+    cur = db_get()
+    stored = {x["name"].lower(): x for x in cur["stored"] if isinstance(x, dict) and x.get("name")}
+    rx = [re.compile(r, re.I) for r in layout.get("esconder_regex", [])]
+    cats_out, placed = [], set()
+    for c in cur["categories"]:
+        ms = [(stored[l].get("order", 999), have[l]) for l in have
+              if l in stored and stored[l].get("categoryId") == c.get("id") and stored[l].get("visible", True)]
+        if not ms:
+            continue
+        ms.sort(key=lambda t: (t[0] if t[0] is not None else 999, t[1]))
+        lows = [n.lower() for _, n in ms]
+        placed.update(lows)
+        cat = {"nome": c.get("name", "")}
+        if all(stored[l].get("disabledWhilePrinting") for l in lows):
+            cat["bloquear_imprimindo"] = True
+        cat["macros"] = [n for _, n in ms]
+        cats_out.append(cat)
+    hidden = sorted(have[l] for l in have
+                    if l in stored and not stored[l].get("visible", True) and not any(r.search(have[l]) for r in rx))
+    loose = sorted(have[l] for l in have if l not in placed and (l not in stored or stored[l].get("visible", True)))
+    out = {"_sobre": layout.get("_sobre", ""), "categorias": cats_out, "esconder": hidden,
+           "esconder_regex": layout.get("esconder_regex", []),
+           "remover_categorias_vazias": layout.get("remover_categorias_vazias", True)}
+    if not path:
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+        path = os.path.join(BACKUP_DIR, "macros_layout-%s.json" % time.strftime("%Y%m%d-%H%M%S"))
+    with open(path, "w") as f:
+        json.dump(out, f, indent=2, ensure_ascii=True)
+        f.write("\n")
+    print("Organizacao atual gravada em %s" % path)
+    print("  %d categorias, %d macros nelas, %d escondidas (fora da regex)" % (len(cats_out), len(placed), len(hidden)))
+    if loose:
+        print("  visiveis sem categoria (nao entram no arquivo): %s" % ", ".join(loose))
+    print("Para virar o padrao do Ultima-Q2: copie este arquivo para fluidd/macros_layout.json no repositorio.")
+
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["--revert"]:
@@ -79,6 +121,9 @@ def main():
         b = json.load(open(args[1]))
         db_put(b.get("categories", []), b.get("stored", []))
         print("Restaurado de %s. Recarregue o Fluidd no navegador (F5)." % args[1])
+        return
+    if args[:1] == ["--export"]:
+        export(args[1] if len(args) > 1 and args[1] else None)
         return
     check = "--check" in args
 

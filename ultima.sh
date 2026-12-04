@@ -14,7 +14,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.4.0"
+ULTIMA_VERSION="1.5.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -24,6 +24,7 @@ KL_DIR="$HOME/klipper/klippy/extras"
 STATE_DIR="$HOME/.ultima-q2"
 STATE_FILE="$STATE_DIR/modules"
 SPOOLMAN_FILE="$STATE_DIR/spoolman"     # "off" = o usuário disse que não usa o Spoolman
+MACROS_FILE="$STATE_DIR/macros"         # "on" = organização das macros aplicada (o update reaplica); "off" = recusada
 BACKUP_DIR="$HOME/ultima-backups"
 LOG_DIR="$BACKUP_DIR/logs"
 MOONRAKER="${ULTIMA_MOONRAKER:-http://127.0.0.1:7125}"
@@ -663,8 +664,14 @@ cmd_apply_update() {
     if printf '%s\n' "$files" | grep -qx 'rfid/bb_rfid.cfg' && mod_installed rfid; then
         info "rfid/bb_rfid.cfg mudou, mas o seu ~/printer_data/config/bb_rfid.cfg não é sobrescrito (tem o seu Spoolman): compare à mão."
     fi
+    local macros_redo=0
     if printf '%s\n' "$files" | grep -qx 'fluidd/macros_layout.json'; then
-        info "a organização das macros mudou (fluidd/macros_layout.json): para aplicar, rode 'ultima.sh macros'."
+        if [ "$(cat "$MACROS_FILE" 2>/dev/null)" = on ]; then
+            macros_redo=1
+            info "a organização das macros mudou: vai ser reaplicada no fim (feche as abas do Fluidd)."
+        else
+            info "a organização das macros mudou (fluidd/macros_layout.json): para aplicar, rode 'ultima.sh macros'."
+        fi
     fi
     if printf '%s\n' "$files" | grep -qx 'scripts/spoolman_config.py' && spoolman_configured; then
         info "a configuração do Spoolman mudou: para aplicar, rode 'ultima.sh spoolman <URL>' de novo."
@@ -679,7 +686,10 @@ cmd_apply_update() {
         fi
     done
     if [ "${#todo[@]}" -eq 0 ]; then
-        ok "nenhum módulo instalado mudou: nada a alterar na impressora"
+        ok "nenhum módulo instalado mudou"
+        if [ "$macros_redo" -eq 1 ] && ask "Reaplicar a organização das macros no Fluidd?" s; then
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" || warn "macros: não aplicou (acima); depois: ultima.sh macros"
+        fi
         applied_set
         return 0
     fi
@@ -696,6 +706,9 @@ cmd_apply_update() {
     fi
     for m in "${todo[@]}"; do refresh_module "$m" "$old" || fail=1; done
     [ -z "$old" ] || rm -rf "$old"
+    if [ "$macros_redo" -eq 1 ]; then
+        run python3 "$REPO_DIR/scripts/fluidd_macros.py" || warn "macros: não aplicou (acima); depois: ultima.sh macros"
+    fi
     if [ "$fail" -eq 0 ]; then
         applied_set
         ok "atualização aplicada"
@@ -795,8 +808,10 @@ cmd_macros() {
         ""|--)
             run python3 "$REPO_DIR/scripts/fluidd_macros.py" --check || die "não consegui montar o plano (acima)."
             ask "Aplicar esta organização no Fluidd (portas 80 e 81)?" s || { info "cancelado"; return 0; }
-            run python3 "$REPO_DIR/scripts/fluidd_macros.py" ;;
-        *) die "uso: ultima.sh macros [--check | --revert ARQUIVO]" ;;
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" && echo on > "$MACROS_FILE" ;;
+        --export)
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --export "${2:-}" ;;
+        *) die "uso: ultima.sh macros [--check | --export [ARQUIVO] | --revert ARQUIVO]" ;;
     esac
 }
 
@@ -971,7 +986,7 @@ base_done() {
         && grep -qE '^[0-9.]+[[:space:]]+api\.qidi3dprinter\.com\b' /etc/hosts 2>/dev/null
 }
 setup_restart() { finish; NEED_KLIPPER=0; NEED_FIRMWARE=0; NEED_MOONRAKER=0; CHANGED=0; }
-setup_title() { step "Instalação guiada - passo $1 de 7: $2"; }
+setup_title() { step "Instalação guiada - passo $1 de 8: $2"; }
 cmd_setup() {
     [ -t 0 ] || [ "$ASSUME_YES" -eq 1 ] || die "a instalação guiada precisa de um terminal."
     require_safe
@@ -1056,7 +1071,24 @@ cmd_setup() {
     if [ "${#want[@]}" -gt 0 ]; then PLAN_CONFIRMED=1 cmd_install "${want[@]}"; setup_restart
     else ok "nada novo para instalar"; fi
 
-    setup_title 7 "conferência"
+    setup_title 7 "macros do Fluidd"
+    if [ "$(cat "$MACROS_FILE" 2>/dev/null)" = on ]; then
+        ok "organização das macros já aplicada (ultima.sh macros para reaplicar)"
+    else
+        say "  Organiza o card de macros do Fluidd em categorias e esconde as internas"
+        say "  (fluidd/macros_layout.json, docs/2-instalador/14-macros.md). Feche as abas do Fluidd antes."
+        if ask "Aplicar a organização das macros?" s; then
+            if run python3 "$REPO_DIR/scripts/fluidd_macros.py"; then
+                echo on > "$MACROS_FILE"; ok "macros organizadas: recarregue o Fluidd (F5)"
+            else
+                warn "não consegui aplicar (acima); depois: ultima.sh macros"
+            fi
+        else
+            echo off > "$MACROS_FILE"; ok "registrado: sem organização das macros (ultima.sh macros aplica quando quiser)"
+        fi
+    fi
+
+    setup_title 8 "conferência"
     cmd_status
     say ""
     applied_set
@@ -1133,6 +1165,7 @@ Uso: ./ultima.sh [comando] [opções]
   update                   baixa a versão nova do Ultima-Q2 e atualiza só os módulos cujos arquivos mudaram
   update --check           mostra o que mudou (commits, arquivos, módulos) sem alterar nada
   macros [--check]         organiza as macros do Fluidd em categorias (fluidd/macros_layout.json)
+  macros --export [ARQ]    grava a organização atual do Fluidd no formato do macros_layout.json
   macros --revert ARQUIVO  volta a organização anterior (backup em ~/ultima-backups/fluidd-macros-*.json)
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
   spoolman off             não uso o Spoolman: pula essa parte (e, se pedir, remove a configuração)
