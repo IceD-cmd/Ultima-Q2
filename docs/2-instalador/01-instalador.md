@@ -2,7 +2,7 @@
 
 O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz, na impressora, tudo o que os guias 2.2 a 2.11 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
 
-> **Estado:** versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
+> **Estado:** versão 1.3.0 (04/12/2026): `update` atualiza só os módulos que mudaram, testado fora da impressora com o Happy Hare 3.42 real (patch G alterado entre dois commits: código antigo removido, novo aplicado, F intocado; mudança só de docs não mexe em nada; bootstrap num clone antigo sem registro). Versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
 
 ## Como funciona a distribuição
 
@@ -68,7 +68,8 @@ Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setu
 | `install MÓDULOS` | sim | `core rfid runout printstart orcatemp eject fluidd`, ou `recommended`, ou `all` |
 | `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp eject fluidd` (o `core` não tem remoção) |
 | `reapply` | sim | reinstala tudo o que você escolheu antes |
-| `update` | sim | `git pull` do Ultima-Q2 e `reapply` com a versão nova |
+| `update` | sim | baixa a versão nova do Ultima-Q2 e atualiza **só os módulos cujos arquivos mudaram** (ver "Atualizar o Ultima-Q2" abaixo) |
+| `update --check` | não | mostra os commits novos, os arquivos e os módulos afetados, sem alterar nada |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |
 | `spoolman off` | só se pedir | não uso o Spoolman: registra a escolha (o `doctor`, o `status` e o `check.sh` param de acusar a falta, o `install all` deixa o RFID de fora, `install rfid` é recusado). Se já houver Spoolman configurado, pergunta se remove (`[spoolman]` + `spoolman_support: off`, com backup) |
 | `backup` | — | cria um backup agora |
@@ -88,7 +89,39 @@ Opções: `--yes` responde sim a todas as perguntas, inclusive de `revert` e `re
 - **Reinício certo:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper; Fluidd oficial → só o nginx (`reload`). Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
 - **Alerta:** se o `moonraker.conf` oferece atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
 
-## Depois de atualizações
+## Atualizar o Ultima-Q2
+
+Na impressora, com o GitHub liberado:
+
+```bash
+~/Ultima-Q2/ultima.sh update --check   # o que mudou, sem alterar nada
+~/Ultima-Q2/ultima.sh update           # aplica
+```
+
+(ou opção **8** do menu). O `update`:
+
+1. Baixa a branch atual do clone (`git fetch`) e avança o código. Se o histórico local não se ligar ao do GitHub (clone raso, branch trocada), pergunta antes de alinhar; mudanças locais não commitadas bloqueiam tudo.
+2. Compara a versão **aplicada na impressora** (`~/.ultima-q2/applied`, gravada no fim do `setup`, do `reapply` e de cada `update`) com a nova e lista os arquivos que mudaram.
+3. Mapeia arquivo → módulo e mexe **só nos módulos instalados que mudaram**:
+
+| Mudou | O que o `update` faz |
+| --- | --- |
+| `scripts/apply_patches.sh` | reaplica o `core` (A, B, C: o que já está aplicado é pulado) |
+| `runout/`, `orcatemp/`, `eject/` (+ `scripts/install_*.sh`) | tira **só o código Python** do patch (D, F ou G) do `mmu.py` com os scripts da versão anterior (se falharem, com os da nova) e instala o novo. Parâmetros do `mmu_parameters.cfg`, includes e opções gravadas ficam |
+| `printstart/` | reinstala o E (copia o `.cfg` novo; as edições do `gcode_macro.cfg` reconhecem o que já foi feito; as opções do `ULTIMA_PRINT_OPTS` ficam no `saved_variables.cfg`) |
+| `rfid/` | reinstala o RFID (copia os `.py` e o catálogo). O seu `bb_rfid.cfg` **não** é sobrescrito: se o do repositório mudou, o `update` avisa para comparar |
+| `scripts/install_fluidd.sh` | reinstala o Fluidd oficial (só baixa se a versão fixada mudou) |
+| `orca/` | nada na impressora; avisa para reimportar o preset no OrcaSlicer |
+| `scripts/spoolman_config.py` | nada; avisa para rodar `ultima.sh spoolman <URL>` de novo, se usa Spoolman |
+| `ultima.sh`, `install.sh`, `scripts/check.sh`, docs, testes | nada na impressora |
+
+4. Faz o backup, aplica, e reinicia só o que os módulos atualizados pedem (Klipper, `FIRMWARE_RESTART` ou nada).
+
+Módulos que mudaram mas não estão instalados só são listados (`ultima.sh install X`). Se um módulo falhar, o `applied` não avança: o próximo `update` tenta de novo. Se não houver registro da versão aplicada (instalação anterior à 1.3.0), vale a versão do clone antes do `update`; e o bootstrap, rodado de novo num clone existente, só atualiza o código e grava essa referência, deixando a aplicação para o `update`.
+
+O `reapply` continua existindo para o caso oposto: o código do Ultima-Q2 não mudou, mas um patch sumiu da impressora (AIO reinstalado, Happy Hare atualizado, `restore`).
+
+## Depois de atualizar o AIO, o Happy Hare ou restaurar um backup
 
 O instalador guarda em `~/.ultima-q2/modules` o que você escolheu instalar. Depois de reinstalar o AIO, atualizar o Happy Hare ou restaurar algo, `ultima.sh status` mostra os módulos afetados como `parcial` ou `não instalado` com `*`, e `ultima.sh reapply` põe tudo de volta.
 
