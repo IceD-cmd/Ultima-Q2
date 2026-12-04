@@ -53,4 +53,4 @@ Na instalação guiada aparece no passo 6 (módulos opcionais). Ou:
 
 Precisa de `[screws_tilt_adjust]` e `[respond]` no `printer.cfg` (o do AIO tem os dois). Reinício: `FIRMWARE_RESTART`. O instalador faz `printer.cfg.pre_nivelar.bak` antes da primeira mudança.
 
-Próximo: [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).
+Próximo: [2.14 Organizar as macros no Fluidd](14-macros.md) ou [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).

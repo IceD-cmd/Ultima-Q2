@@ -663,6 +663,9 @@ cmd_apply_update() {
     if printf '%s\n' "$files" | grep -qx 'rfid/bb_rfid.cfg' && mod_installed rfid; then
         info "rfid/bb_rfid.cfg mudou, mas o seu ~/printer_data/config/bb_rfid.cfg não é sobrescrito (tem o seu Spoolman): compare à mão."
     fi
+    if printf '%s\n' "$files" | grep -qx 'fluidd/macros_layout.json'; then
+        info "a organização das macros mudou (fluidd/macros_layout.json): para aplicar, rode 'ultima.sh macros'."
+    fi
     if printf '%s\n' "$files" | grep -qx 'scripts/spoolman_config.py' && spoolman_configured; then
         info "a configuração do Spoolman mudou: para aplicar, rode 'ultima.sh spoolman <URL>' de novo."
     fi
@@ -777,6 +780,24 @@ cmd_aio_fix() {
     ask "Remover os prefixos?" s || return 0
     for f in "${files[@]}"; do cp -p "$f" "$f.aio_disabled.bak"; sed -i 's/^## AIO_DISABLED: //' "$f"; ok "$f"; done
     NEED_FIRMWARE=1; CHANGED=1
+}
+
+# Organização das macros no Fluidd (fluidd/macros_layout.json -> banco do Moonraker)
+cmd_macros() {
+    require_safe
+    step "Organizar as macros no Fluidd"
+    case "${1:-}" in
+        --check) run python3 "$REPO_DIR/scripts/fluidd_macros.py" --check ;;
+        --revert)
+            [ -n "${2:-}" ] || die "diga o backup: ultima.sh macros --revert ~/ultima-backups/fluidd-macros-AAAAMMDD-HHMMSS.json"
+            ask "Restaurar a organização das macros de $2?" s || { info "cancelado"; return 0; }
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --revert "$2" ;;
+        ""|--)
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --check || die "não consegui montar o plano (acima)."
+            ask "Aplicar esta organização no Fluidd (portas 80 e 81)?" s || { info "cancelado"; return 0; }
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" ;;
+        *) die "uso: ultima.sh macros [--check | --revert ARQUIVO]" ;;
+    esac
 }
 
 cmd_spoolman() {
@@ -1111,6 +1132,8 @@ Uso: ./ultima.sh [comando] [opções]
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   baixa a versão nova do Ultima-Q2 e atualiza só os módulos cujos arquivos mudaram
   update --check           mostra o que mudou (commits, arquivos, módulos) sem alterar nada
+  macros [--check]         organiza as macros do Fluidd em categorias (fluidd/macros_layout.json)
+  macros --revert ARQUIVO  volta a organização anterior (backup em ~/ultima-backups/fluidd-macros-*.json)
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
   spoolman off             não uso o Spoolman: pula essa parte (e, se pedir, remove a configuração)
   backup                   cria um backup agora (~/ultima-backups)
@@ -1179,6 +1202,7 @@ main() {
         revert|remove) cmd_revert "$@" ;;
         reapply) cmd_reapply ;;
         update) cmd_update "$@" ;;
+        macros) cmd_macros "$@" ;;
         _apply-update) cmd_apply_update "$@" ;;
         spoolman) cmd_spoolman "$@" ;;
         backup) require_safe; do_backup manual ;;

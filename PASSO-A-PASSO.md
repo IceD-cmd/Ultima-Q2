@@ -125,6 +125,6 @@ Guia completo: [docs/3-orcaslicer/01-orcaslicer.md](docs/3-orcaslicer/01-orcasli
 # Depois
 
 - **Uso no dia a dia** (imprimir, trocar spool, fim de spool, secagem, pausas): [docs/4-uso/01-uso-diario.md](docs/4-uso/01-uso-diario.md).
-- **Atualizações:** não atualize firmware, AIO ou BunnyBox sem planejar. Depois de qualquer uma delas, `~/Ultima-Q2/ultima.sh reapply` reinstala os patches que você escolheu. Para atualizar o próprio Ultima-Q2: `ultima.sh update` (só os módulos cujos arquivos mudaram; `update --check` mostra antes, sem alterar nada).
+- **Atualizações:** não atualize firmware, AIO ou BunnyBox sem planejar. Depois de qualquer uma delas, `~/Ultima-Q2/ultima.sh reapply` reinstala os patches que você escolheu. Para organizar o card de macros do Fluidd em categorias: `ultima.sh macros` ([2.14](docs/2-instalador/14-macros.md)). Para atualizar o próprio Ultima-Q2: `ultima.sh update` (só os módulos cujos arquivos mudaram; `update --check` mostra antes, sem alterar nada).
 - **Deu problema?** [docs/4-uso/02-problemas.md](docs/4-uso/02-problemas.md).
 - **Sem o instalador:** cada guia em `docs/2-instalador/` traz os comandos à mão, script por script.

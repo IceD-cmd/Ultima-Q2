@@ -37,6 +37,7 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Ejetar um gate livre com outro carregado, inclusive imprimindo (no próximo infill, com o bico no bin); os gates do print ficam travados (patch G) | v1 testada na impressora em 01/12/2026; v2 (no infill) ainda não rodou na impressora |
 | Fluidd oficial (v1.38.1, com o painel do Happy Hare) em paralelo na porta 81, sem tocar no Fluidd da QIDI (opcional) | escrito em 02/12/2026, testado fora da impressora; não se sabe ainda se o painel funciona com o BunnyBox |
 | Assistente de nivelamento da mesa: janela guiada no Fluidd/Mainsail (`ULTIMA_NIVELAR`), medição dos 4 manipulos com o bico ou teste do papel (opcional) | escrito em 04/12/2026, testado fora da impressora |
+| Card de macros do Fluidd organizado em categorias, com os M/G/T-codes e macros internas escondidos (`ultima.sh macros`, editável em `fluidd/macros_layout.json`) | escrito em 04/12/2026, testado fora da impressora |
 | Sem nuvem e sem atualização automática | validado |
 
 ## Como instalar
@@ -75,7 +76,7 @@ Depois: [uso no dia a dia](docs/4-uso/01-uso-diario.md).
 | **1. Downgrade** | [1.1 Por que a 1.1.1; ganhos e custos](docs/1-downgrade/01-por-que-1.1.1.md) · [1.2 Downgrade por Windows](docs/1-downgrade/02-downgrade-windows.md) · [1.2 Downgrade por Linux](docs/1-downgrade/02-downgrade-linux.md) |
 | **2. Instalador** | [2.1 O instalador `ultima.sh`](docs/2-instalador/01-instalador.md) |
 | | [2.2 Base: apt e bloqueio da nuvem](docs/2-instalador/02-base.md) · [2.3 AIO do superuser](docs/2-instalador/03-aio-superuser.md) · [2.4 Patches obrigatórios A, B, C](docs/2-instalador/04-patches-obrigatorios.md) · [2.5 Calibração](docs/2-instalador/05-calibracao.md) · [2.6 Spoolman (opcional)](docs/2-instalador/06-spoolman.md) |
-| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) · [2.12 Fluidd oficial em paralelo](docs/2-instalador/12-fluidd.md) · [2.13 Nivelamento da mesa](docs/2-instalador/13-nivelar.md) |
+| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) · [2.12 Fluidd oficial em paralelo](docs/2-instalador/12-fluidd.md) · [2.13 Nivelamento da mesa](docs/2-instalador/13-nivelar.md) · [2.14 Macros no Fluidd](docs/2-instalador/14-macros.md) |
 | **3. OrcaSlicer** | [3.1 Preset, conexão e sincronização](docs/3-orcaslicer/01-orcaslicer.md) |
 | **Uso** | [4.1 Uso no dia a dia e manutenção](docs/4-uso/01-uso-diario.md) · [4.2 Problemas e soluções](docs/4-uso/02-problemas.md) |
 
@@ -104,13 +105,14 @@ sudo systemctl restart klipper
 ultima.sh    o instalador (menu e comandos)
 install.sh   bootstrap: baixa o Ultima-Q2 em ~/Ultima-Q2 e abre o ultima.sh
 docs/        guias (PT-BR), na ordem do passo a passo: 1-downgrade, 2-instalador, 3-orcaslicer, 4-uso
-scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, install_fluidd.sh, install_nivelar.sh, spoolman_config.py, check.sh
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, install_fluidd.sh, install_nivelar.sh, fluidd_macros.py, spoolman_config.py, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg, rfid_config.py
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
 orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
 eject/       hh_eject_free_gate.py (patch G)
 nivelar/     ultima_nivelar.cfg, install_nivelar.py (assistente de nivelamento da mesa)
+fluidd/      macros_layout.json (organização das macros no Fluidd)
 orca/        preset de impressora do OrcaSlicer
 tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
 ```
