@@ -64,6 +64,10 @@ EOF
 
 As chaves existentes aparecem em `python3 -c 'import json,sys; print(list(json.load(open(sys.argv[1]))["result"]["value"]))' <arquivo>`.
 
+## OrcaSlicer
+
+Para a aba Device do OrcaSlicer mostrar este Fluidd, ponha `IP:81` no host da impressora: ver [3.1](../3-orcaslicer/01-orcaslicer.md#aba-device-com-o-fluidd-oficial-porta-81).
+
 ## Câmera
 
 O site não faz proxy da câmera. Use as URLs absolutas do stream da QIDI, como no Mainsail ([2.3](03-aio-superuser.md)): `http://<IP_DA_IMPRESSORA>/webcam/?action=stream` e `.../webcam/?action=snapshot`.
