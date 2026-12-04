@@ -1,0 +1,44 @@
+{
+  "_sobre": "Organizacao das macros no Fluidd (categorias, visiveis/escondidas). Aplicar: ~/Ultima-Q2/ultima.sh macros  (ver docs/2-instalador/14-macros.md). Edite este arquivo e rode de novo. Macros que nao aparecem aqui nem nas regras de esconder ficam como estao.",
+  "categorias": [
+    {
+      "nome": "Impressao",
+      "macros": ["PAUSE", "RESUME", "CANCEL_PRINT", "SET_PAUSE_AT_LAYER", "SET_PAUSE_NEXT_LAYER", "RESUME_INTERRUPTED", "ULTIMA_PRINT_OPTS"]
+    },
+    {
+      "nome": "Box / MMU",
+      "macros": ["MMU__STATUS", "MMU__HOME", "MMU__SELECT_TOOL", "MMU__PRELOAD", "MMU__UNLOAD", "MMU__EJECT",
+                 "MMU__CHECK_GATE", "MMU_CHECK_GATES", "MMU__RECOVER", "MMU__MOTORS_OFF", "MMU__SERVO",
+                 "MMU__SELECT_BYPASS", "MMU__LOAD_BYPASS", "MMU_REMAP_TTG", "MMU_CHANGE_TOOL_STANDALONE", "MMU_QUERY_PSENSOR"]
+    },
+    {
+      "nome": "Secagem",
+      "macros": ["SECAR_BOX", "MMU_HEATER", "DISABLE_BOX_HEATER"]
+    },
+    {
+      "nome": "Filamento e bico",
+      "bloquear_imprimindo": true,
+      "macros": ["E_LOAD", "E_UNLOAD", "E_BOX", "CLEAR_NOZZLE", "BOX_CLEAN_NOZZLE", "BOX_CLEAN_NOZZLE_FULL", "CUT_FILAMENT",
+                 "MMU_COLD_PULL", "BRUSH", "SHAKE_OOZE", "MOVE_TO_TRASH", "BOX_MOVE_TO_TRASH", "BOX_MOVE_TO_CUTTER", "BOX_DO_CUT"]
+    },
+    {
+      "nome": "Calibracao",
+      "bloquear_imprimindo": true,
+      "macros": ["ULTIMA_NIVELAR", "G29", "BED_MESH_CALIBRATE", "SHAPER_CALIBRATE", "AUTOTUNE_SHAPERS", "M4031",
+                 "MOVE_SCREW1", "MOVE_SCREW2", "MOVE_SCREW3", "MOVE_SCREW4", "SET_ZOFFSET", "SAVE_ZOFFSET"]
+    },
+    {
+      "nome": "Luz, som e timelapse",
+      "macros": ["LED_ON", "LED_OFF", "BEEP", "BEEP_ON", "BEEP_OFF", "HYPERLAPSE", "TIMELAPSE_TAKE_FRAME", "TIMELAPSE_RENDER",
+                 "GET_TIMELAPSE_SETUP", "TEST_STREAM_DELAY"]
+    }
+  ],
+  "esconder": ["PRINT_START", "PRINT_END", "BOX_PRINT_START", "MMU_START_SETUP", "MMU_START_CHECK", "MMU_START_LOAD_INITIAL_TOOL",
+               "MMU_END", "MMU_UPDATE_HEIGHT", "MMU_FORM_TIP", "BOX_CUSTOM_PARK", "BOX_HOME_XY", "BOX_CLEAR_FLUSH", "BOX_CLEAR_OOZE",
+               "SET_ACTIVE_SPOOL", "CLEAR_ACTIVE_SPOOL", "CLEAR_LAST_FILE", "SAVE_LAST_FILE", "CLEAR_NOZZLE_PLR", "DETECT_INTERRUPTION",
+               "CLEAR_TOOLCHANGE_STATE", "CUT_FILAMENT_1", "DISABLE_ALL_SENSOR", "ENABLE_ALL_SENSOR", "EXTRUSION_AND_FLUSH",
+               "LINE_PURGE", "LOG_Z", "PRINTER_PARAM", "RESUME_1", "SET_PRINT_STATS_INFO", "BUFFER_MONITORING",
+               "TRY_SELFRECOVERY", "UNLOAD_T0", "UNLOAD_T1", "UNLOAD_T2", "UNLOAD_T3", "WIPE"],
+  "esconder_regex": ["^[MGT][0-9]+$"],
+  "remover_categorias_vazias": true
+}

@@ -40,6 +40,22 @@ echo "RFID"
 [ -f "$KL_DIR/bb_rfid.py" ] && [ -f "$KL_DIR/bb_rfid_formats.py" ]; mark $? "module in klippy/extras"
 grep -q '^\[include bb_rfid.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "include in printer.cfg"
 
+echo "Fluidd oficial em paralelo (opcional)"
+if [ -f "$HOME/fluidd-upstream/release_info.json" ]; then
+    fv=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$HOME/fluidd-upstream/release_info.json" 2>/dev/null)
+    fp=$(sed -n 's/^port=//p' "$HOME/.ultima-q2/fluidd" 2>/dev/null | head -1 || true)
+    [ -e /etc/nginx/sites-enabled/ultima-fluidd ]; mark $? "Fluidd ${fv:-?} em ~/fluidd-upstream, porta ${fp:-81} (site nginx ultima-fluidd)"
+else
+    echo "  [  ] nao instalado (./ultima.sh install fluidd)"
+fi
+
+echo "Nivelamento da mesa (opcional)"
+if [ -f "$HOME/printer_data/config/ultima_nivelar.cfg" ]; then
+    grep -q '^\[include ultima_nivelar.cfg\]' "$HOME/printer_data/config/printer.cfg"; mark $? "ULTIMA_NIVELAR (include no printer.cfg)"
+else
+    echo "  [  ] nao instalado (./ultima.sh install nivelar)"
+fi
+
 echo "Services"
 if command -v curl >/dev/null; then
     st=$(curl -s "$API/printer/info" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["state"])' 2>/dev/null)

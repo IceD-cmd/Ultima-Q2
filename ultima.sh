@@ -14,7 +14,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.1.0"
+ULTIMA_VERSION="1.5.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -24,6 +24,7 @@ KL_DIR="$HOME/klipper/klippy/extras"
 STATE_DIR="$HOME/.ultima-q2"
 STATE_FILE="$STATE_DIR/modules"
 SPOOLMAN_FILE="$STATE_DIR/spoolman"     # "off" = o usuário disse que não usa o Spoolman
+MACROS_FILE="$STATE_DIR/macros"         # "on" = organização das macros aplicada (o update reaplica); "off" = recusada
 BACKUP_DIR="$HOME/ultima-backups"
 LOG_DIR="$BACKUP_DIR/logs"
 MOONRAKER="${ULTIMA_MOONRAKER:-http://127.0.0.1:7125}"
@@ -31,12 +32,13 @@ EXPECT_USER="${ULTIMA_EXPECT_USER:-mks}"
 ISO_FILE="${ULTIMA_ISO_FILE:-$HOME/iso_version.txt}"
 QIDI_HOME="${ULTIMA_QIDI_HOME:-/home/qidi}"
 SUDO="${ULTIMA_SUDO:-sudo}"
+NGINX_DIR="${ULTIMA_NGINX_DIR:-/etc/nginx}"
 KEEP_BACKUPS=10
 
 AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
 AIO_REF="${AIO_REPO_REF:-main}"
 
-MODULES=(core rfid runout printstart orcatemp eject)
+MODULES=(core rfid runout printstart orcatemp eject fluidd nivelar)
 RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
@@ -144,6 +146,8 @@ spoolman_label() {
     else echo "não configurado (opcional)"; fi
 }
 
+fluidd_port() { local p; p=${ULTIMA_FLUIDD_PORT:-$(sed -n 's/^port=//p' "$STATE_DIR/fluidd" 2>/dev/null | head -1 || true)}; echo "${p:-81}"; }
+
 # --- módulos ---------------------------------------------------------------------
 mod_title() {
     case $1 in
@@ -153,6 +157,8 @@ mod_title() {
         printstart) echo "Patch E: print start, troca, fim do print e secagem da box" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
         eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
+        fluidd)     echo "Fluidd oficial em paralelo (porta $(fluidd_port)), com o painel do Happy Hare" ;;
+        nivelar)    echo "Assistente de nivelamento da mesa (ULTIMA_NIVELAR, janela no Fluidd/Mainsail)" ;;
     esac
 }
 mod_doc() {
@@ -160,6 +166,8 @@ mod_doc() {
         core) echo docs/2-instalador/04-patches-obrigatorios.md ;; rfid) echo docs/2-instalador/11-rfid.md ;; runout) echo docs/2-instalador/09-fim-de-spool.md ;;
         printstart) echo docs/2-instalador/07-print-start.md ;; orcatemp) echo docs/2-instalador/08-temperatura-orca.md ;;
         eject) echo docs/2-instalador/10-ejetar-gate-livre.md ;;
+        fluidd) echo docs/2-instalador/12-fluidd.md ;;
+        nivelar) echo docs/2-instalador/13-nivelar.md ;;
     esac
 }
 # 0 = instalado, 1 = não instalado, 2 = parcial
@@ -195,6 +203,14 @@ mod_state() {
             t=2
             grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
+        fluidd)
+            t=2
+            [ -f "$HOME/fluidd-upstream/index.html" ] && n=$((n+1))
+            [ -e "$NGINX_DIR/sites-enabled/ultima-fluidd" ] && n=$((n+1)) ;;
+        nivelar)
+            t=2
+            grep -q '^\[include ultima_nivelar.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1))
+            [ -f "$CFG_DIR/ultima_nivelar.cfg" ] && n=$((n+1)) ;;
     esac
     if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
 }
@@ -318,6 +334,12 @@ install_module() {
             require_hh
             run bash "$REPO_DIR/scripts/install_eject.sh" || rc=$?
             NEED_KLIPPER=1 ;;
+        fluidd)
+            # não mexe no Klipper nem no Moonraker: só arquivos estáticos + um site no nginx
+            run bash "$REPO_DIR/scripts/install_fluidd.sh" || rc=$? ;;
+        nivelar)
+            run bash "$REPO_DIR/scripts/install_nivelar.sh" || rc=$?
+            NEED_FIRMWARE=1 ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -353,6 +375,11 @@ revert_module() {
         eject)
             run bash "$REPO_DIR/scripts/install_eject.sh" --revert || rc=$?
             NEED_KLIPPER=1 ;;
+        fluidd)
+            run bash "$REPO_DIR/scripts/install_fluidd.sh" --revert || rc=$? ;;
+        nivelar)
+            run bash "$REPO_DIR/scripts/install_nivelar.sh" --revert || rc=$?
+            NEED_FIRMWARE=1 ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -429,6 +456,9 @@ preflight_modules() {
                 if ! grep -qs '^\[gcode_macro G29\]' "$CFG_DIR/gcode_macro.cfg"; then
                     die "não achei o [gcode_macro G29] do AIO em $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
                 fi ;;
+            nivelar)
+                grep -qs '^\[screws_tilt_adjust\]' "$CFG_DIR/printer.cfg" \
+                    || die "não achei [screws_tilt_adjust] em $CFG_DIR/printer.cfg (o printer.cfg do AIO tem)." ;;
         esac
     done
 }
@@ -448,7 +478,7 @@ cmd_install() {
 }
 
 cmd_revert() {
-    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject"
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, fluidd, nivelar"
     SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
@@ -473,23 +503,218 @@ cmd_reapply() {
     for m in "${mods[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
     ask "Continuar?" s || { info "cancelado"; return 0; }
     do_backup reapply
-    for m in "${mods[@]}"; do install_module "$m" || true; done
+    local fail=0
+    for m in "${mods[@]}"; do install_module "$m" || fail=1; done
+    [ "$fail" -eq 1 ] || applied_set
+}
+
+# --- atualização: só o que mudou ------------------------------------------------------------
+# ~/.ultima-q2/applied guarda o commit do Ultima-Q2 cujos módulos estão na impressora. O 'update'
+# compara esse commit com o novo e mexe só nos módulos cujos arquivos mudaram. Assim um 'git pull'
+# feito à mão ou um bootstrap rodado de novo também são cobertos no próximo 'update'.
+APPLIED_FILE="$STATE_DIR/applied"
+applied_get() {
+    local c; c=$(head -1 "$APPLIED_FILE" 2>/dev/null || true)
+    [ -n "$c" ] && git -C "$REPO_DIR" cat-file -e "$c^{commit}" 2>/dev/null && echo "$c"
+    return 0
+}
+applied_set() {
+    local c; c=$(git -C "$REPO_DIR" rev-parse HEAD 2>/dev/null) || return 0
+    mkdir -p "$STATE_DIR"; echo "$c" > "$APPLIED_FILE"
+}
+
+# arquivos do repositório -> módulo que os instala (um por linha, sem repetir)
+mods_for_files() {
+    local f
+    while IFS= read -r f; do
+        case $f in
+            scripts/apply_patches.sh) echo core ;;
+            rfid/*|scripts/install_rfid.sh) echo rfid ;;
+            runout/*|scripts/install_runout.sh) echo runout ;;
+            printstart/*|scripts/install_printstart.sh) echo printstart ;;
+            orcatemp/*|scripts/install_orcatemp.sh) echo orcatemp ;;
+            eject/*|scripts/install_eject.sh) echo eject ;;
+            scripts/install_fluidd.sh) echo fluidd ;;
+            nivelar/*|scripts/install_nivelar.sh) echo nivelar ;;
+        esac
+    done | sort -u
+}
+mod_installed() { local st=0; mod_state "$1" || st=$?; state_has "$1" || [ "$st" -ne 1 ]; }
+
+# Tira só o código Python que um patch pôs no Happy Hare, com os scripts de uma árvore (a versão
+# anterior ou a atual). Só o código: parâmetros do mmu_parameters.cfg, includes e opções
+# gravadas ficam, e a reinstalação reaproveita o que já existe.
+revert_from() {
+    local m=$1 src=$2
+    case $m in
+        runout)   run python3 "$src/runout/hh_runout_remaining.py" --revert ;;
+        orcatemp) run python3 "$src/orcatemp/hh_orca_temp.py" --revert ;;
+        eject)    run python3 "$src/eject/hh_eject_free_gate.py" --revert ;;
+        *) return 0 ;;
+    esac
+}
+
+# Atualiza um módulo instalado. Os patches D, F e G só entram no mmu.py onde não há código deles
+# (marcadores), então código novo exige tirar o antigo antes: com os scripts da versão anterior
+# (que conhecem o código instalado) e, se falharem, com os da nova. core, rfid, printstart (E) e
+# fluidd se atualizam reinstalando: cópia de arquivos e edições que reconhecem o que já foi feito.
+refresh_module() {
+    local m=$1 old=$2
+    case $m in
+        runout|orcatemp|eject)
+            step "Atualizar: $(mod_title "$m")"
+            dim "tirando o código da versão anterior antes de pôr o novo"
+            if [ -n "$old" ] && [ -d "$old" ] && revert_from "$m" "$old"; then
+                ok "código anterior removido"
+            elif revert_from "$m" "$REPO_DIR"; then
+                ok "código anterior removido (com os scripts da versão nova)"
+            else
+                bad "$(mod_title "$m"): não consegui tirar o código anterior; o módulo ficou como estava. Veja $(mod_doc "$m")."
+                return 1
+            fi
+            CHANGED=1 ;;
+    esac
+    install_module "$m"
 }
 
 cmd_update() {
     require_safe
+    local check=0
+    [ "${1:-}" = "--check" ] && check=1
     step "Atualizar o Ultima-Q2"
     git -C "$REPO_DIR" rev-parse --git-dir >/dev/null 2>&1 \
-        || die "$REPO_DIR não é um clone git (copiado por scp?). Atualize copiando a pasta nova por cima."
+        || die "$REPO_DIR não é um clone git (copiado por scp?). Rode o bootstrap de novo (README), ele troca a cópia por um clone."
     [ -z "$(git -C "$REPO_DIR" status --porcelain)" ] \
         || die "há mudanças locais em $REPO_DIR (git status). Guarde ou descarte antes de atualizar."
-    local before; before=$(git -C "$REPO_DIR" rev-parse --short HEAD)
-    run git -C "$REPO_DIR" pull --ff-only || die "git pull falhou (sem acesso ao GitHub? repositório privado?)."
-    local after; after=$(git -C "$REPO_DIR" rev-parse --short HEAD)
-    if [ "$before" = "$after" ]; then ok "já está na versão mais recente ($after)"; return 0; fi
-    ok "atualizado: $before -> $after"
-    dim "o instalador mudou: rodando a versão nova para reaplicar"
-    exec "$REPO_DIR/ultima.sh" reapply "$([ "$ASSUME_YES" -eq 1 ] && echo --yes || echo --)"
+    local branch; branch=$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD)
+    [ "$branch" != HEAD ] || die "o clone não está em uma branch (detached HEAD): git -C $REPO_DIR checkout main"
+    local remote="origin/$branch"
+    run git -C "$REPO_DIR" fetch --depth 50 origin "+refs/heads/$branch:refs/remotes/$remote" \
+        || die "git fetch falhou (sem acesso ao GitHub? a branch '$branch' existe no GitHub?)."
+    local head new base
+    head=$(git -C "$REPO_DIR" rev-parse HEAD)
+    new=$(git -C "$REPO_DIR" rev-parse "$remote")
+    base=$(applied_get); base=${base:-$head}
+
+    if [ "$head" != "$new" ]; then
+        say "  Commits novos em $branch:"
+        git -C "$REPO_DIR" log --oneline "$head..$new" 2>/dev/null | head -20 | sed 's/^/    /' \
+            || say "    (histórico raso: $(git -C "$REPO_DIR" rev-parse --short "$head") -> $(git -C "$REPO_DIR" rev-parse --short "$new"))"
+    fi
+    local files; files=$(git -C "$REPO_DIR" diff --name-only "$base" "$new" 2>/dev/null || true)
+    if [ "$check" -eq 1 ]; then
+        if [ -z "$files" ]; then ok "nada a atualizar ($branch, $(git -C "$REPO_DIR" rev-parse --short "$new"))"; return 0; fi
+        say "  Arquivos que mudaram desde o que está instalado na impressora:"
+        printf '%s\n' "$files" | sed 's/^/    /'
+        local mm; mm=$(printf '%s\n' "$files" | mods_for_files | tr '\n' ' ')
+        say "  Módulos afetados: ${mm:-nenhum (só instalador/docs)}"
+        dim "nada foi alterado ('--check'). Para aplicar: ultima.sh update"
+        return 0
+    fi
+
+    if [ "$head" != "$new" ]; then
+        if git -C "$REPO_DIR" merge-base --is-ancestor "$head" "$new" 2>/dev/null; then
+            run git -C "$REPO_DIR" merge --ff-only "$remote" || die "git merge falhou."
+        elif git -C "$REPO_DIR" merge-base --is-ancestor "$new" "$head" 2>/dev/null; then
+            info "o clone local está à frente do GitHub; nada a baixar"
+        else
+            warn "o histórico local e o do GitHub não se ligam (clone raso ou branch trocada)."
+            ask "Alinhar $REPO_DIR com o GitHub ($remote)? Não há mudanças locais a perder." s || { info "cancelado"; return 0; }
+            run git -C "$REPO_DIR" reset --hard "$remote" || die "git reset falhou."
+        fi
+        git -C "$REPO_DIR" branch --set-upstream-to="$remote" >/dev/null 2>&1 || true
+        ok "Ultima-Q2: $(git -C "$REPO_DIR" rev-parse --short "$head") -> $(git -C "$REPO_DIR" rev-parse --short HEAD)"
+    fi
+    if [ "$base" = "$(git -C "$REPO_DIR" rev-parse HEAD)" ]; then
+        ok "a impressora já está com a versão $(git -C "$REPO_DIR" rev-parse --short HEAD); nada a aplicar"
+        return 0
+    fi
+    dim "aplicando com o instalador novo"
+    exec "$REPO_DIR/ultima.sh" _apply-update "$base" "$([ "$ASSUME_YES" -eq 1 ] && echo --yes || echo --)" \
+        "$([ "$NO_RESTART" -eq 1 ] && echo --no-restart || echo --)"
+}
+
+# Chamado pelo 'update' depois do git: aplica só os módulos cujos arquivos mudaram desde BASE.
+cmd_apply_update() {
+    require_safe
+    local base=${1:-} files known=1
+    if [ -n "$base" ] && git -C "$REPO_DIR" cat-file -e "$base^{commit}" 2>/dev/null; then
+        files=$(git -C "$REPO_DIR" diff --name-only "$base" HEAD)
+    else
+        known=0; files=""
+    fi
+    step "Aplicar a atualização ($( [ "$known" -eq 1 ] && git -C "$REPO_DIR" rev-parse --short "$base" || echo '?') -> $(git -C "$REPO_DIR" rev-parse --short HEAD))"
+    local todo=() avail=() m
+    if [ "$known" -eq 0 ]; then
+        warn "não sei qual versão está aplicada na impressora: vou atualizar todos os módulos instalados."
+        for m in "${MODULES[@]}"; do mod_installed "$m" && todo+=("$m"); done
+    else
+        local changed; changed=$(printf '%s\n' "$files" | mods_for_files)
+        for m in "${MODULES[@]}"; do
+            printf '%s\n' "$changed" | grep -qx "$m" || continue
+            if mod_installed "$m"; then todo+=("$m"); else avail+=("$m"); fi
+        done
+        say "  Arquivos que mudaram: $(printf '%s\n' "$files" | grep -c .)"
+        printf '%s\n' "$files" | sed 's/^/    /'
+    fi
+    # avisos sobre o que não é aplicado na impressora
+    if printf '%s\n' "$files" | grep -q '^orca/'; then
+        info "o preset do OrcaSlicer mudou (pasta orca/): reimporte no PC (docs/3-orcaslicer/01-orcaslicer.md)."
+    fi
+    if printf '%s\n' "$files" | grep -qx 'rfid/bb_rfid.cfg' && mod_installed rfid; then
+        info "rfid/bb_rfid.cfg mudou, mas o seu ~/printer_data/config/bb_rfid.cfg não é sobrescrito (tem o seu Spoolman): compare à mão."
+    fi
+    local macros_redo=0
+    if printf '%s\n' "$files" | grep -qx 'fluidd/macros_layout.json'; then
+        if [ "$(cat "$MACROS_FILE" 2>/dev/null)" = on ]; then
+            macros_redo=1
+            info "a organização das macros mudou: vai ser reaplicada no fim (feche as abas do Fluidd)."
+        else
+            info "a organização das macros mudou (fluidd/macros_layout.json): para aplicar, rode 'ultima.sh macros'."
+        fi
+    fi
+    if printf '%s\n' "$files" | grep -qx 'scripts/spoolman_config.py' && spoolman_configured; then
+        info "a configuração do Spoolman mudou: para aplicar, rode 'ultima.sh spoolman <URL>' de novo."
+    fi
+    for m in "${avail[@]+"${avail[@]}"}"; do
+        info "mudou, mas não está instalado: $(mod_title "$m")  (ultima.sh install $m)"
+    done
+    for m in "${MODULES[@]}"; do
+        if [ "$known" -eq 1 ] && ! printf '%s\n' "${todo[@]+"${todo[@]}"}" | grep -qx "$m" && state_has "$m"; then
+            local st=0; mod_state "$m" || st=$?
+            [ "$st" -eq 0 ] || warn "$(mod_title "$m") está $(mod_state_label "$m") e não mudou nesta versão: use 'ultima.sh reapply'."
+        fi
+    done
+    if [ "${#todo[@]}" -eq 0 ]; then
+        ok "nenhum módulo instalado mudou"
+        if [ "$macros_redo" -eq 1 ] && ask "Reaplicar a organização das macros no Fluidd?" s; then
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" || warn "macros: não aplicou (acima); depois: ultima.sh macros"
+        fi
+        applied_set
+        return 0
+    fi
+    preflight_modules "${todo[@]}"
+    say ""
+    say "  Módulos a atualizar (só estes; o resto fica como está):"
+    for m in "${todo[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
+    ask "Continuar?" s || { info "cancelado (rode 'ultima.sh update' de novo para aplicar)"; return 0; }
+    do_backup update
+    local old="" fail=0
+    if [ "$known" -eq 1 ]; then
+        old=$(mktemp -d)
+        git -C "$REPO_DIR" archive "$base" | tar -x -C "$old" || { warn "não consegui extrair a versão anterior; uso só a nova"; rm -rf "$old"; old=""; }
+    fi
+    for m in "${todo[@]}"; do refresh_module "$m" "$old" || fail=1; done
+    [ -z "$old" ] || rm -rf "$old"
+    if [ "$macros_redo" -eq 1 ]; then
+        run python3 "$REPO_DIR/scripts/fluidd_macros.py" || warn "macros: não aplicou (acima); depois: ultima.sh macros"
+    fi
+    if [ "$fail" -eq 0 ]; then
+        applied_set
+        ok "atualização aplicada"
+    else
+        warn "algum módulo não atualizou (acima). O próximo 'ultima.sh update' tenta de novo; para voltar: 'ultima.sh restore'."
+    fi
 }
 
 # --- base do sistema -----------------------------------------------------------------------
@@ -568,6 +793,26 @@ cmd_aio_fix() {
     ask "Remover os prefixos?" s || return 0
     for f in "${files[@]}"; do cp -p "$f" "$f.aio_disabled.bak"; sed -i 's/^## AIO_DISABLED: //' "$f"; ok "$f"; done
     NEED_FIRMWARE=1; CHANGED=1
+}
+
+# Organização das macros no Fluidd (fluidd/macros_layout.json -> banco do Moonraker)
+cmd_macros() {
+    require_safe
+    step "Organizar as macros no Fluidd"
+    case "${1:-}" in
+        --check) run python3 "$REPO_DIR/scripts/fluidd_macros.py" --check ;;
+        --revert)
+            [ -n "${2:-}" ] || die "diga o backup: ultima.sh macros --revert ~/ultima-backups/fluidd-macros-AAAAMMDD-HHMMSS.json"
+            ask "Restaurar a organização das macros de $2?" s || { info "cancelado"; return 0; }
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --revert "$2" ;;
+        ""|--)
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --check || die "não consegui montar o plano (acima)."
+            ask "Aplicar esta organização no Fluidd (portas 80 e 81)?" s || { info "cancelado"; return 0; }
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" && echo on > "$MACROS_FILE" ;;
+        --export)
+            run python3 "$REPO_DIR/scripts/fluidd_macros.py" --export "${2:-}" ;;
+        *) die "uso: ultima.sh macros [--check | --export [ARQUIVO] | --revert ARQUIVO]" ;;
+    esac
 }
 
 cmd_spoolman() {
@@ -741,7 +986,7 @@ base_done() {
         && grep -qE '^[0-9.]+[[:space:]]+api\.qidi3dprinter\.com\b' /etc/hosts 2>/dev/null
 }
 setup_restart() { finish; NEED_KLIPPER=0; NEED_FIRMWARE=0; NEED_MOONRAKER=0; CHANGED=0; }
-setup_title() { step "Instalação guiada - passo $1 de 7: $2"; }
+setup_title() { step "Instalação guiada - passo $1 de 8: $2"; }
 cmd_setup() {
     [ -t 0 ] || [ "$ASSUME_YES" -eq 1 ] || die "a instalação guiada precisa de um terminal."
     require_safe
@@ -805,7 +1050,7 @@ cmd_setup() {
 
     setup_title 6 "módulos opcionais"
     local want=() pend=() m
-    for m in printstart orcatemp runout eject rfid; do
+    for m in printstart orcatemp runout eject rfid fluidd nivelar; do
         st=0; mod_state "$m" || st=$?
         if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
@@ -826,9 +1071,27 @@ cmd_setup() {
     if [ "${#want[@]}" -gt 0 ]; then PLAN_CONFIRMED=1 cmd_install "${want[@]}"; setup_restart
     else ok "nada novo para instalar"; fi
 
-    setup_title 7 "conferência"
+    setup_title 7 "macros do Fluidd"
+    if [ "$(cat "$MACROS_FILE" 2>/dev/null)" = on ]; then
+        ok "organização das macros já aplicada (ultima.sh macros para reaplicar)"
+    else
+        say "  Organiza o card de macros do Fluidd em categorias e esconde as internas"
+        say "  (fluidd/macros_layout.json, docs/2-instalador/14-macros.md). Feche as abas do Fluidd antes."
+        if ask "Aplicar a organização das macros?" s; then
+            if run python3 "$REPO_DIR/scripts/fluidd_macros.py"; then
+                echo on > "$MACROS_FILE"; ok "macros organizadas: recarregue o Fluidd (F5)"
+            else
+                warn "não consegui aplicar (acima); depois: ultima.sh macros"
+            fi
+        else
+            echo off > "$MACROS_FILE"; ok "registrado: sem organização das macros (ultima.sh macros aplica quando quiser)"
+        fi
+    fi
+
+    setup_title 8 "conferência"
     cmd_status
     say ""
+    applied_set
     info "Parte 2 concluída. Próximo: ${C_BOLD}parte 3, OrcaSlicer${C_0} (docs/3-orcaslicer/01-orcaslicer.md)."
     dim "Volte a bloquear a internet da impressora no roteador quando terminar."
 }
@@ -858,7 +1121,7 @@ menu() {
         say "  i) INSTALAÇÃO GUIADA: tudo, na ordem (base, AIO, patches, Spoolman, módulos)"
         say "  1) Diagnóstico                       6) Spoolman (opcional)"
         say "  2) Base do sistema (apt + nuvem)      7) Reaplicar o que estava instalado"
-        say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 e reaplicar"
+        say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 (só o que mudou)"
         say "  4) Instalar o recomendado (A-C, E, F) 9) Backup agora / restaurar"
         say "  5) Instalar ou remover módulos        s) Status    0) Sair"
         local c; read -r -p "> " c || exit 0
@@ -896,10 +1159,14 @@ Uso: ./ultima.sh [comando] [opções]
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
   aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
-  install MÓDULOS          instala: core rfid runout printstart orcatemp eject | recommended | all
-  revert MÓDULOS           remove: rfid runout printstart orcatemp eject
+  install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd nivelar | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd nivelar
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
-  update                   git pull do Ultima-Q2 + reapply
+  update                   baixa a versão nova do Ultima-Q2 e atualiza só os módulos cujos arquivos mudaram
+  update --check           mostra o que mudou (commits, arquivos, módulos) sem alterar nada
+  macros [--check]         organiza as macros do Fluidd em categorias (fluidd/macros_layout.json)
+  macros --export [ARQ]    grava a organização atual do Fluidd no formato do macros_layout.json
+  macros --revert ARQUIVO  volta a organização anterior (backup em ~/ultima-backups/fluidd-macros-*.json)
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
   spoolman off             não uso o Spoolman: pula essa parte (e, se pedir, remove a configuração)
   backup                   cria um backup agora (~/ultima-backups)
@@ -913,6 +1180,8 @@ Módulos:
   runout      patch D: imprimir a sobra do tubo           2.9
   eject       patch G: ejetar gate livre, até imprimindo  2.10
   rfid        RFID na box (precisa do Spoolman)           2.11
+  fluidd      Fluidd oficial em paralelo (porta 81)       2.12
+  nivelar     Assistente de nivelamento da mesa           2.13
   (números = guias em docs/2-instalador/)
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.
@@ -965,7 +1234,9 @@ main() {
         install) cmd_install "$@" ;;
         revert|remove) cmd_revert "$@" ;;
         reapply) cmd_reapply ;;
-        update) cmd_update ;;
+        update) cmd_update "$@" ;;
+        macros) cmd_macros "$@" ;;
+        _apply-update) cmd_apply_update "$@" ;;
         spoolman) cmd_spoolman "$@" ;;
         backup) require_safe; do_backup manual ;;
         restore) cmd_restore "$@" ;;

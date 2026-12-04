@@ -19,8 +19,23 @@ die() { say "ERRO: $*"; exit 1; }
 command -v curl >/dev/null || die "curl não encontrado."
 
 if [ -d "$DEST/.git" ]; then
-    say ":: atualizando $DEST (git pull)"
-    git -C "$DEST" pull --ff-only || die "git pull falhou em $DEST."
+    # Clone existente: só o código é atualizado aqui. O que muda na impressora fica para o
+    # 'ultima.sh update', que compara com a versão aplicada (~/.ultima-q2/applied).
+    [ -z "$(git -C "$DEST" status --porcelain)" ] \
+        || die "há mudanças locais em $DEST (git -C $DEST status). Guarde ou descarte antes."
+    state="$HOME/.ultima-q2"
+    if [ ! -s "$state/applied" ] && [ -s "$state/modules" ]; then
+        # instalação anterior ao 'applied': o que está na impressora veio do commit atual
+        git -C "$DEST" rev-parse HEAD > "$state/applied"
+    fi
+    say ":: atualizando $DEST ($BRANCH)"
+    git -C "$DEST" fetch --depth 50 origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH" \
+        || die "git fetch falhou em $DEST (sem acesso ao GitHub? a branch '$BRANCH' existe?)."
+    git -C "$DEST" checkout -q -B "$BRANCH" "origin/$BRANCH" || die "git checkout falhou em $DEST."
+    git -C "$DEST" branch -q --set-upstream-to="origin/$BRANCH" >/dev/null 2>&1 || true
+    if [ -s "$state/applied" ] && [ "$(cat "$state/applied")" != "$(git -C "$DEST" rev-parse HEAD)" ]; then
+        say ":: código atualizado. Para aplicar na impressora só o que mudou: ~/Ultima-Q2/ultima.sh update"
+    fi
 elif [ -e "$DEST" ] && ! command -v git >/dev/null; then
     say ":: $DEST já existe (sem git) e o git ainda não está instalado: usando como está."
 elif command -v git >/dev/null; then

@@ -35,6 +35,9 @@ Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que us
 | Secagem da box girando só os gates vazios, pelo `SECAR_BOX` ou pelo botão da HelixScreen (patch E) | escrito em 01/12/2026; a primeira versão era recusada pelo Klipper, corrigida no mesmo dia, ainda não rodou |
 | Temperatura técnica só do OrcaSlicer, nunca do Spoolman (patch F) | instalado em 28/11/2026, aguardando o primeiro print |
 | Ejetar um gate livre com outro carregado, inclusive imprimindo (no próximo infill, com o bico no bin); os gates do print ficam travados (patch G) | v1 testada na impressora em 01/12/2026; v2 (no infill) ainda não rodou na impressora |
+| Fluidd oficial (v1.38.1, com o painel do Happy Hare) em paralelo na porta 81, sem tocar no Fluidd da QIDI (opcional) | escrito em 02/12/2026, testado fora da impressora; não se sabe ainda se o painel funciona com o BunnyBox |
+| Assistente de nivelamento da mesa: janela guiada no Fluidd/Mainsail (`ULTIMA_NIVELAR`), medição dos 4 manipulos com o bico ou teste do papel (opcional) | escrito em 04/12/2026, testado fora da impressora |
+| Card de macros do Fluidd organizado em categorias, com os M/G/T-codes e macros internas escondidos (passo 7 da instalação guiada; `ultima.sh macros`, editável em `fluidd/macros_layout.json`) | aplicado na impressora em 04/12/2026 |
 | Sem nuvem e sem atualização automática | validado |
 
 ## Como instalar
@@ -73,7 +76,7 @@ Depois: [uso no dia a dia](docs/4-uso/01-uso-diario.md).
 | **1. Downgrade** | [1.1 Por que a 1.1.1; ganhos e custos](docs/1-downgrade/01-por-que-1.1.1.md) · [1.2 Downgrade por Windows](docs/1-downgrade/02-downgrade-windows.md) · [1.2 Downgrade por Linux](docs/1-downgrade/02-downgrade-linux.md) |
 | **2. Instalador** | [2.1 O instalador `ultima.sh`](docs/2-instalador/01-instalador.md) |
 | | [2.2 Base: apt e bloqueio da nuvem](docs/2-instalador/02-base.md) · [2.3 AIO do superuser](docs/2-instalador/03-aio-superuser.md) · [2.4 Patches obrigatórios A, B, C](docs/2-instalador/04-patches-obrigatorios.md) · [2.5 Calibração](docs/2-instalador/05-calibracao.md) · [2.6 Spoolman (opcional)](docs/2-instalador/06-spoolman.md) |
-| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) |
+| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) · [2.12 Fluidd oficial em paralelo](docs/2-instalador/12-fluidd.md) · [2.13 Nivelamento da mesa](docs/2-instalador/13-nivelar.md) · [2.14 Macros no Fluidd](docs/2-instalador/14-macros.md) |
 | **3. OrcaSlicer** | [3.1 Preset, conexão e sincronização](docs/3-orcaslicer/01-orcaslicer.md) |
 | **Uso** | [4.1 Uso no dia a dia e manutenção](docs/4-uso/01-uso-diario.md) · [4.2 Problemas e soluções](docs/4-uso/02-problemas.md) |
 
@@ -91,6 +94,8 @@ cd ~/Ultima-Q2
 ./scripts/install_runout.sh      # patch D (opcional): imprimir a sobra do tubo no fim do spool
 ./scripts/install_eject.sh       # patch G (opcional): ejetar gate livre com outro carregado, inclusive imprimindo
 ./scripts/install_rfid.sh        # RFID (opcional, precisa do Spoolman): módulo + include no printer.cfg
+./scripts/install_fluidd.sh      # Fluidd oficial em paralelo na porta 81 (opcional; não mexe no Klipper)
+./scripts/install_nivelar.sh     # assistente de nivelamento da mesa (opcional): include no printer.cfg
 sudo systemctl restart klipper
 ```
 
@@ -100,12 +105,14 @@ sudo systemctl restart klipper
 ultima.sh    o instalador (menu e comandos)
 install.sh   bootstrap: baixa o Ultima-Q2 em ~/Ultima-Q2 e abre o ultima.sh
 docs/        guias (PT-BR), na ordem do passo a passo: 1-downgrade, 2-instalador, 3-orcaslicer, 4-uso
-scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, spoolman_config.py, check.sh
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, install_fluidd.sh, install_nivelar.sh, fluidd_macros.py, spoolman_config.py, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg, rfid_config.py
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
 orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
 eject/       hh_eject_free_gate.py (patch G)
+nivelar/     ultima_nivelar.cfg, install_nivelar.py (assistente de nivelamento da mesa)
+fluidd/      macros_layout.json (organização das macros no Fluidd)
 orca/        preset de impressora do OrcaSlicer
 tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
 ```
@@ -113,6 +120,9 @@ tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser 
 ## Créditos
 
 - u/BBQShapesNumba1, no r/QidiTech3D ("How to revert QIDI Q2 to V1.1.1 if you're like me and hate the update..."), com a dica de u/Own-Procedure3178 — procedimento do downgrade por Windows ([docs/1-downgrade/02-downgrade-windows.md](docs/1-downgrade/02-downgrade-windows.md))
+- [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2) — procedimento de calibração da plataforma da QIDI (`M4031`, `M4030`, `move_screwN`), base do assistente de nivelamento
+- [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) — ideia da tela "Bed Screws" (medir com o bico, fração de volta por canto, meta de dispersão); nenhum código usado
+- [fluidd-core/fluidd](https://github.com/fluidd-core/fluidd) — Fluidd oficial com o painel do Happy Hare, baixado da release original pelo módulo `fluidd`
 - [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload) — `runout_use_remaining` (patch 0009), base do patch D
 - [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO, `gcode_macro.cfg` e KAMP de que o patch E parte
 - [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) — ideia das opções de print start por impressão (nenhum código usado)
