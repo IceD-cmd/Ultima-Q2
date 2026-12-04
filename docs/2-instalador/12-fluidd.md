@@ -66,7 +66,7 @@ As chaves existentes aparecem em `python3 -c 'import json,sys; print(list(json.l
 
 ## OrcaSlicer
 
-Para a aba Device do OrcaSlicer mostrar este Fluidd, ponha `IP:81` no host da impressora: ver [3.1](../3-orcaslicer/01-orcaslicer.md#aba-device-com-o-fluidd-oficial-porta-81).
+Para a aba Device do OrcaSlicer mostrar este Fluidd, ponha `http://IP:81` no campo **Device UI URL** da janela Physical Printer (o host continua o IP sem porta): ver [3.1](../3-orcaslicer/01-orcaslicer.md#aba-device-com-o-fluidd-oficial-porta-81).
 
 ## Câmera
 
