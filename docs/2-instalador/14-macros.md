@@ -42,7 +42,9 @@ Regras:
 2. macro em `esconder` ou na regex → escondida;
 3. o resto → **fica como estava**. O plano lista essas macros, para você decidir se entram no arquivo.
 
-Categorias que você já criou com o mesmo nome são reaproveitadas; outras categorias suas continuam existindo. Uma macro que você tinha posto numa categoria sua e que está no arquivo muda para a categoria do arquivo. Macros que começam com `_` o Fluidd já esconde sozinho, e o script não mexe nelas.
+Categorias que você já criou com o mesmo nome são reaproveitadas. Com `"remover_categorias_vazias": true` (padrão), categorias que não são do arquivo e ficaram sem nenhuma macro visível são apagadas; as que ainda têm macros suas continuam.
+
+Os nomes das macros são gravados em minúsculas. O Fluidd da QIDI (v1.30.5, porta 80) só reconhece a configuração de uma macro se o nome guardado for o do Klipper em minúsculas (comparação exata, `src/store/macros/getters.ts` da v1.30.5); o oficial (v1.38.1, porta 81) compara sem diferenciar maiúsculas desde a v1.31.1. Se você editar macros pelo Fluidd da porta 81, ele grava o nome como o Klipper escreve (maiúsculas, desde a v1.34.3) e o da porta 80 deixa de ver aquela mudança: rode `ultima.sh macros` de novo, ou edite pelo arquivo. Uma macro que você tinha posto numa categoria sua e que está no arquivo muda para a categoria do arquivo. Macros que começam com `_` o Fluidd já esconde sozinho, e o script não mexe nelas.
 
 ## Voltar
 

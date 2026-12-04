@@ -6,6 +6,8 @@ Fluidd usa para o card de macros:
   macros.categories  [{id, name}]
   macros.stored      [{name, visible, categoryId, order, alias, color, disabledWhilePrinting}]
 (formato de src/store/macros do Fluidd; o Fluidd da QIDI, na porta 80, e o oficial, na 81, leem as mesmas).
+Os nomes vao em minusculas: o Fluidd v1.30.5 da QIDI so acha a macro se o nome guardado for o nome do
+Klipper em minusculas (getters.ts: macro.name === name); a v1.38.1 compara sem diferenciar maiusculas.
 
 Regras, nesta ordem:
   1. macro listada numa categoria -> nessa categoria, visivel, na ordem da lista
@@ -109,8 +111,10 @@ def main():
     counts = {"categoria": 0, "escondida": 0, "intocada": 0}
     per_cat, hidden, untouched = {}, [], []
     for low, name in sorted(have.items()):
-        s = dict(stored.get(low, {"name": name}))
-        s["name"] = name
+        s = dict(stored.get(low, {"name": low}))
+        # nome em minusculas: o Fluidd da QIDI (v1.30.5, porta 80) compara o nome exato em
+        # minusculas; o oficial (v1.38.1, porta 81) compara sem diferenciar maiusculas
+        s["name"] = low
         if low in assign:
             cid, cname, order = assign[low]
             s.update(categoryId=cid, visible=True, order=order, disabledWhilePrinting=block[low])
@@ -127,6 +131,12 @@ def main():
                 continue                        # nada guardado e nada a mudar
         stored[low] = s
     missing = sorted(m for m in assign if m not in have)
+    removed = []
+    if layout.get("remover_categorias_vazias"):
+        keep = {c["nome"].lower() for c in layout["categorias"]}
+        used = {s.get("categoryId") for s in stored.values() if s.get("visible", True)}
+        removed = [c["name"] for c in cats if c["name"].strip().lower() not in keep and c["id"] not in used]
+        cats = [c for c in cats if c["name"] not in removed]
 
     print("Macros no Klipper (sem as _internas): %d" % len(have))
     for c in layout["categorias"]:
@@ -137,6 +147,8 @@ def main():
     if untouched:
         print("  como estavam (%d): %s" % (len(untouched), ", ".join(untouched)))
         print("    -> ponha em fluidd/macros_layout.json para organizar estas tambem")
+    if removed:
+        print("  categorias sem nenhuma macro visivel, removidas: %s" % ", ".join(removed))
     if missing:
         print("  na lista mas nao existem nesta impressora (ignoradas): %s" % ", ".join(m.upper() for m in missing))
 
