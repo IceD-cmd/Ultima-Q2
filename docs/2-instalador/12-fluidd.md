@@ -77,4 +77,4 @@ O site não faz proxy da câmera. Use as URLs absolutas do stream da QIDI, como 
 - **Atualizar:** quando o Ultima-Q2 fixar uma versão nova, `ultima.sh update` (ou `reapply`) baixa e troca. Rodar de novo com a mesma versão não baixa nada. O Fluidd **não** é registrado no `update_manager` do Moonraker de propósito: assim nem ele nem o Happy Hare aparecem para atualizar pela interface.
 - **Remover:** `ultima.sh revert fluidd` apaga o site do nginx e `~/fluidd-upstream`. O nginx continua (o Mainsail usa o mesmo), e as configurações do namespace `fluidd` também (são as do Fluidd da porta 80).
 
-Próximo: [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).
+Próximo: [2.13 Assistente de nivelamento](13-nivelar.md) (opcional) ou [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).

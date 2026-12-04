@@ -49,6 +49,13 @@ else
     echo "  [  ] nao instalado (./ultima.sh install fluidd)"
 fi
 
+echo "Nivelamento da mesa (opcional)"
+if [ -f "$HOME/printer_data/config/ultima_nivelar.cfg" ]; then
+    grep -q '^\[include ultima_nivelar.cfg\]' "$HOME/printer_data/config/printer.cfg"; mark $? "ULTIMA_NIVELAR (include no printer.cfg)"
+else
+    echo "  [  ] nao instalado (./ultima.sh install nivelar)"
+fi
+
 echo "Services"
 if command -v curl >/dev/null; then
     st=$(curl -s "$API/printer/info" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["state"])' 2>/dev/null)

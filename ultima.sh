@@ -14,7 +14,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.3.0"
+ULTIMA_VERSION="1.4.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -37,7 +37,7 @@ KEEP_BACKUPS=10
 AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
 AIO_REF="${AIO_REPO_REF:-main}"
 
-MODULES=(core rfid runout printstart orcatemp eject fluidd)
+MODULES=(core rfid runout printstart orcatemp eject fluidd nivelar)
 RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
@@ -157,6 +157,7 @@ mod_title() {
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
         eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
         fluidd)     echo "Fluidd oficial em paralelo (porta $(fluidd_port)), com o painel do Happy Hare" ;;
+        nivelar)    echo "Assistente de nivelamento da mesa (ULTIMA_NIVELAR, janela no Fluidd/Mainsail)" ;;
     esac
 }
 mod_doc() {
@@ -165,6 +166,7 @@ mod_doc() {
         printstart) echo docs/2-instalador/07-print-start.md ;; orcatemp) echo docs/2-instalador/08-temperatura-orca.md ;;
         eject) echo docs/2-instalador/10-ejetar-gate-livre.md ;;
         fluidd) echo docs/2-instalador/12-fluidd.md ;;
+        nivelar) echo docs/2-instalador/13-nivelar.md ;;
     esac
 }
 # 0 = instalado, 1 = não instalado, 2 = parcial
@@ -204,6 +206,10 @@ mod_state() {
             t=2
             [ -f "$HOME/fluidd-upstream/index.html" ] && n=$((n+1))
             [ -e "$NGINX_DIR/sites-enabled/ultima-fluidd" ] && n=$((n+1)) ;;
+        nivelar)
+            t=2
+            grep -q '^\[include ultima_nivelar.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null && n=$((n+1))
+            [ -f "$CFG_DIR/ultima_nivelar.cfg" ] && n=$((n+1)) ;;
     esac
     if [ "$n" -eq "$t" ]; then return 0; elif [ "$n" -eq 0 ]; then return 1; else return 2; fi
 }
@@ -330,6 +336,9 @@ install_module() {
         fluidd)
             # não mexe no Klipper nem no Moonraker: só arquivos estáticos + um site no nginx
             run bash "$REPO_DIR/scripts/install_fluidd.sh" || rc=$? ;;
+        nivelar)
+            run bash "$REPO_DIR/scripts/install_nivelar.sh" || rc=$?
+            NEED_FIRMWARE=1 ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -367,6 +376,9 @@ revert_module() {
             NEED_KLIPPER=1 ;;
         fluidd)
             run bash "$REPO_DIR/scripts/install_fluidd.sh" --revert || rc=$? ;;
+        nivelar)
+            run bash "$REPO_DIR/scripts/install_nivelar.sh" --revert || rc=$?
+            NEED_FIRMWARE=1 ;;
     esac
     CHANGED=1
     local st=0; mod_state "$m" || st=$?
@@ -443,6 +455,9 @@ preflight_modules() {
                 if ! grep -qs '^\[gcode_macro G29\]' "$CFG_DIR/gcode_macro.cfg"; then
                     die "não achei o [gcode_macro G29] do AIO em $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
                 fi ;;
+            nivelar)
+                grep -qs '^\[screws_tilt_adjust\]' "$CFG_DIR/printer.cfg" \
+                    || die "não achei [screws_tilt_adjust] em $CFG_DIR/printer.cfg (o printer.cfg do AIO tem)." ;;
         esac
     done
 }
@@ -462,7 +477,7 @@ cmd_install() {
 }
 
 cmd_revert() {
-    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, fluidd"
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, fluidd, nivelar"
     SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
@@ -519,6 +534,7 @@ mods_for_files() {
             orcatemp/*|scripts/install_orcatemp.sh) echo orcatemp ;;
             eject/*|scripts/install_eject.sh) echo eject ;;
             scripts/install_fluidd.sh) echo fluidd ;;
+            nivelar/*|scripts/install_nivelar.sh) echo nivelar ;;
         esac
     done | sort -u
 }
@@ -998,7 +1014,7 @@ cmd_setup() {
 
     setup_title 6 "módulos opcionais"
     local want=() pend=() m
-    for m in printstart orcatemp runout eject rfid fluidd; do
+    for m in printstart orcatemp runout eject rfid fluidd nivelar; do
         st=0; mod_state "$m" || st=$?
         if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
@@ -1090,8 +1106,8 @@ Uso: ./ultima.sh [comando] [opções]
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
   aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
-  install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd | recommended | all
-  revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd
+  install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd nivelar | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd nivelar
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   baixa a versão nova do Ultima-Q2 e atualiza só os módulos cujos arquivos mudaram
   update --check           mostra o que mudou (commits, arquivos, módulos) sem alterar nada
@@ -1109,6 +1125,7 @@ Módulos:
   eject       patch G: ejetar gate livre, até imprimindo  2.10
   rfid        RFID na box (precisa do Spoolman)           2.11
   fluidd      Fluidd oficial em paralelo (porta 81)       2.12
+  nivelar     Assistente de nivelamento da mesa           2.13
   (números = guias em docs/2-instalador/)
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.

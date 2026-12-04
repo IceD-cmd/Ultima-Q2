@@ -128,5 +128,51 @@ run(ps,'gcode_macro G29',{},P(homed=''),'G29 sem home')
 print('runout')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_WIPE',{},P(),'wipe')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_PARK',{},P(homed='z'),'park')
+print('nivelar')
+import math
+nv=load(R+'nivelar/ultima_nivelar.cfg')
+NV={'bed_temp':60,'clean_temp':250,'probe_temp':140,'target':0.05,'ok_mm':0.02}
+STA={'screw1':[30.0,30.0],'screw2':[240.0,30.0],'screw3':[240.0,240.0],'screw4':[30.0,240.0],'screw_thread':'CW-M4'}
+def stilt(zs, factor=0.7):
+    # mesmo calculo do klippy/extras/screws_tilt_adjust.py (base = screw1, rosca CW)
+    out={}; zb=zs[0]
+    for i,z in enumerate(zs):
+        k='screw%d'%(i+1)
+        if i==0: out[k]={'z':z,'sign':'CW','adjust':'00:00','is_base':True}; continue
+        d=zb-z; adj=0 if abs(d)<0.001 else d/factor
+        sign='CW' if adj>=0 else 'CCW'; adj=abs(adj); ft=math.trunc(adj); mn=round((adj-ft)*60,0)
+        out[k]={'z':z,'sign':sign,'adjust':'%02d:%02d'%(ft,mn),'is_base':False}
+    return out
+def PN(state='standby', results=None, homed='xyz', m4031=True, opts=True, sta=True, clear=True):
+    p=P(homed=homed)
+    p['print_stats']={'state':state}
+    p['gcode_macro _ULTIMA_NIV_VARS']=dict(NV)
+    p['configfile']={'settings':({'screws_tilt_adjust':STA} if sta else {})}
+    p['screws_tilt_adjust']={'results':results or {},'error':False,'max_deviation':None}
+    if m4031: p['gcode_macro M4031']={}
+    if clear: p['gcode_macro CLEAR_NOZZLE']={}
+    if not opts:
+        p.pop('gcode_macro ULTIMA_PRINT_OPTS',None); p.pop('gcode macro ULTIMA_PRINT_OPTS',None)
+    return p
+run(nv,'gcode_macro ULTIMA_NIVELAR',{},PN(),'menu')
+run(nv,'gcode_macro ULTIMA_NIVELAR',{},PN(m4031=False),'menu sem M4031')
+run(nv,'gcode_macro ULTIMA_NIVELAR',{},PN(state='printing'),'menu imprimindo',expect_error=True)
+run(nv,'gcode_macro ULTIMA_NIVELAR',{},PN(sta=False),'menu sem screws_tilt_adjust',expect_error=True)
+run(nv,'gcode_macro _ULTIMA_NIV_EQUILIBRAR',{},PN(),'equilibrar')
+run(nv,'gcode_macro _ULTIMA_NIV_PREPARAR',{'MODE':'medir'},PN(homed=''),'preparar medir')
+run(nv,'gcode_macro _ULTIMA_NIV_PREPARAR',{'MODE':'papel','LIMPAR':'0'},PN(),'preparar papel sem limpar')
+run(nv,'gcode_macro _ULTIMA_NIV_PREPARAR',{},PN(clear=False),'preparar sem CLEAR_NOZZLE')
+run(nv,'gcode_macro _ULTIMA_NIV_MEDIR',{},PN(homed=''),'medir sem home')
+run(nv,'gcode_macro _ULTIMA_NIV_RESULTADO',{},PN(results=stilt([2.4875,2.36,2.41,2.52])),'resultado torto')
+run(nv,'gcode_macro _ULTIMA_NIV_RESULTADO',{},PN(results=stilt([2.40,2.41,2.395,2.43])),'resultado quase ok')
+run(nv,'gcode_macro _ULTIMA_NIV_RESULTADO',{},PN(results=stilt([2.0,2.0,2.0,2.0])),'resultado nivelado')
+run(nv,'gcode_macro _ULTIMA_NIV_RESULTADO',{},PN(results=stilt([2.0,3.4,1.1,2.2])),'resultado muito torto (>1 volta)')
+run(nv,'gcode_macro _ULTIMA_NIV_RESULTADO',{},PN(),'resultado vazio')
+for n in ('0','1','3','4'):
+    run(nv,'gcode_macro _ULTIMA_NIV_PAPEL',{'N':n},PN(),'papel N=%s'%n)
+run(nv,'gcode_macro _ULTIMA_NIV_FIM',{'MALHA':'1'},PN(),'fim com malha')
+run(nv,'gcode_macro _ULTIMA_NIV_FIM',{'MALHA':'1'},PN(opts=False),'fim com malha sem patch E')
+run(nv,'gcode_macro _ULTIMA_NIV_FIM',{},PN(homed=''),'fim sem home')
+run(nv,'gcode_macro _ULTIMA_NIV_VARS',{},PN(),'vars')
 print('FALHAS:',fails)
 sys.exit(1 if fails else 0)
