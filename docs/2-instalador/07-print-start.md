@@ -1,5 +1,7 @@
 # 2.7 Print start (patch E, opcional)
 
+> **Item 10 (`WIPE_SPEED`), 07/12/2026:** a limpeza do bico no `PRINT_END` passa a rodar a 120% da velocidade do AIO (F6000 em vez de F5000). Escolha do autor pelo barulho da limpeza, ainda sem medição na impressora. Testado fora da impressora: macro renderizada com o Jinja do Klipper e saída comparada linha a linha com o `WIPE` do AIO (a 100%, idêntica). **Ainda não rodou na impressora.**
+>
 > **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (pega esse erro na versão antiga, 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
 >
 > **Itens 5, 6 e 7 (`HEAT`, `CUT`, `END_DROP`), 01/12/2026:** escritos depois da leitura do `BOX_CUSTOM_PARK` da impressora do autor. Testados fora da impressora: instalador (instalar, repetir, reverter) numa cópia do `gcode_macro.cfg` do AIO e macros renderizadas com Jinja em 10 cenários. **Ainda não rodaram num print.**
@@ -49,6 +51,7 @@ O que isso mostra:
 
 8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [../4-uso/01-uso-diario.md](../4-uso/01-uso-diario.md#secar-os-filamentos-na-box).
 9. **Botão de secagem da HelixScreen gira os vazios** (`DRY_ROTATE=auto`, padrão): uma macro `MMU_HEATER` (`rename_existing: _ULTIMA_MMU_HEATER_BASE`) acrescenta `GATES=<vazios> ROTATE=1` a um `MMU_HEATER DRY=1` que chegue sem `ROTATE`, `GATES`, `GATE` ou `STOP`. Qualquer outro uso passa igual. `ULTIMA_PRINT_OPTS DRY_ROTATE=off` desliga.
+10. **Limpeza do bico mais rápida** (`WIPE_SPEED`, padrão 120). O `WIPE` do AIO (chamado pelo `PRINT_END`) esfria o bico para alvo − 35 °C e esfrega o bico no limpador do bin com 17 idas e voltas em X (90↔103 e 100↔114, em Y286) a F5000 (83,3 mm/s), aceleração 5000. O `ultima_print_start.cfg` redefine `[gcode_macro WIPE]` (mesmo mecanismo do `G29`: vem depois do `gcode_macro.cfg`) com tudo igual, menos a velocidade das idas e voltas: F5000 × `WIPE_SPEED`/100. Padrão 120% = F6000 (100 mm/s). `ULTIMA_PRINT_OPTS WIPE_SPEED=100` volta à velocidade do AIO; aceita de 50 a 150. O `gcode_macro.cfg` não é editado.
 
 ### O que o patch E não muda (e por quê)
 
@@ -97,6 +100,7 @@ ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (padrão)
 ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO; vale após FIRMWARE_RESTART)
 ULTIMA_PRINT_OPTS END_DROP=70         ; fim do print: mesa desce 70 mm (limite Z251)
 ULTIMA_PRINT_OPTS DRY_ROTATE=off      ; botão de secagem da HelixScreen sem giro (padrão: auto)
+ULTIMA_PRINT_OPTS WIPE_SPEED=120      ; limpeza do bico no fim do print: % da velocidade do AIO (padrão 120; 100 = AIO)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 
