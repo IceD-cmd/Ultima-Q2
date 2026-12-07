@@ -31,8 +31,8 @@ grep -q '^\[include ultima_print_start.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null
 ! grep -qE '^\s*M206 P3 S0' "$CFG_DIR/gcode_macro.cfg" 2>/dev/null; mark $? "E  _IDLE_SHUTDOWN desliga o exaustor (M106)"
 grep -qE '^\s*_ULTIMA_HEAT_AT_BIN' "$CFG_DIR/gcode_macro.cfg" 2>/dev/null; mark $? "E  PRINT_START chama _ULTIMA_HEAT_AT_BIN (aquecer no bin)"
 grep -qE '^\s*_ULTIMA_END_LOWER_BED' "$CFG_DIR/gcode_macro.cfg" 2>/dev/null; mark $? "E  PRINT_END chama _ULTIMA_END_LOWER_BED (mesa desce END_DROP mm)"
-opts=$(grep -E '^ultima_(mesh|unload|heat|cut|end_drop)' "$CFG_DIR/saved_variables.cfg" 2>/dev/null | tr '\n' ' ')
-echo "       opcoes gravadas: ${opts:-nenhuma (padrao: malha adaptive, filamento fica no bico no fim, aquecer no bin, corte direto, fim desce 70 mm)}"
+opts=$(grep -E '^ultima_(mesh|unload|heat|cut|end_drop|wipe_speed)' "$CFG_DIR/saved_variables.cfg" 2>/dev/null | tr '\n' ' ')
+echo "       opcoes gravadas: ${opts:-nenhuma (padrao: malha adaptive, filamento fica no bico no fim, aquecer no bin, corte direto, fim desce 70 mm, limpeza 120%)}"
 n=$(ls "$CFG_DIR"/printer-2*.cfg 2>/dev/null | wc -l)
 echo "       backups printer-AAAAMMDD_*.cfg criados pelo SAVE_CONFIG_QD: $n"
 

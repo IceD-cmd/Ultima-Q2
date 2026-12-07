@@ -68,10 +68,11 @@ def run(cp, sec, params, printer, label, variables=None, expect_error=False):
 
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + os.sep
 ps=load(R+'printstart/ultima_print_start.cfg'); ro=load(R+'runout/runout_remains.cfg')
-def P(sv=None, gs=(0,1,1,1), homed='xyz', z=10.0, printing=True, paused=False, objects=1, profiles=('default',), kamp=True, box=True):
+def P(sv=None, gs=(0,1,1,1), homed='xyz', z=10.0, printing=True, paused=False, objects=1, profiles=('default',), kamp=True, box=True, target=210.0):
     p={'save_variables':{'variables':dict(sv or {})},
        'mmu':{'gate_status':list(gs),'print_state':'printing' if printing else 'ready'},
        'pause_resume':{'is_paused':paused},
+       'extruder':{'target':target},
        'toolhead':{'homed_axes':homed,'axis_maximum':{'z':256.0,'x':270,'y':290}},
        'gcode_move':{'gcode_position':{'z':z},'homing_origin':{'z':0.0}},
        'gcode macro ULTIMA_PRINT_OPTS':{'next_mesh':''},
@@ -107,6 +108,8 @@ run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'CUT':'direct'},P(),'CUT direct')
 run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'HEAT':'x'},P(),'HEAT invalido',expect_error=True)
 run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'END_DROP':'400'},P(),'END_DROP invalido',expect_error=True)
 run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'DRY_ROTATE':'sim'},P(),'DRY_ROTATE invalido',expect_error=True)
+run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'WIPE_SPEED':'120'},P(),'WIPE_SPEED 120')
+run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'WIPE_SPEED':'200'},P(),'WIPE_SPEED invalido',expect_error=True)
 run(ps,'gcode_macro _ULTIMA_PRINT_OPTS_SHOW',{},P(sv={'ultima_mesh':'saved','ultima_end_drop':70.0}),'show')
 run(ps,'delayed_gcode _ULTIMA_PRINT_OPTS_INIT',{},P(),'init')
 run(ps,'delayed_gcode _ULTIMA_PRINT_OPTS_INIT',{},P(sv={'ultima_cut':'bin','ultima_unload':1}),'init cut=bin')
@@ -125,6 +128,10 @@ for mode,kw in [('adaptive',{}),('saved',{}),('full',{}),('adaptive sem objetos'
     run(ps,'gcode_macro G29',{} ,P(sv={'ultima_mesh':m},**kw),'G29 '+mode)
 run(ps,'gcode_macro G29',{'MESH':'xx'},P(),'G29 invalido',expect_error=True)
 run(ps,'gcode_macro G29',{},P(homed=''),'G29 sem home')
+print('WIPE')
+run(ps,'gcode_macro WIPE',{},P(),'wipe padrao (120%)')
+run(ps,'gcode_macro WIPE',{},P(sv={'ultima_wipe_speed':100.0}),'wipe 100% (AIO)')
+run(ps,'gcode_macro WIPE',{},P(target=0),'wipe sem alvo de temperatura')
 print('runout')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_WIPE',{},P(),'wipe')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_PARK',{},P(homed='z'),'park')
