@@ -134,6 +134,8 @@ run(ps,'gcode_macro WIPE',{},P(sv={'ultima_wipe_speed':100.0}),'wipe 100% (AIO)'
 run(ps,'gcode_macro WIPE',{},P(target=0),'wipe sem alvo de temperatura')
 run(ps,'gcode_macro BOX_CLEAR_FLUSH',{},P(),'flush troca padrao (120%)')
 run(ps,'gcode_macro BOX_CLEAR_FLUSH',{},P(sv={'ultima_wipe_speed':100.0}),'flush troca 100% (AIO)')
+run(ps,'gcode_macro BOX_CLEAN_NOZZLE',{},P(target=250.0),'limpeza troca: espera alvo cheio')
+run(ps,'gcode_macro BOX_CLEAN_NOZZLE',{},P(target=0.0),'limpeza troca sem alvo')
 print('runout')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_WIPE',{},P(),'wipe')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_PARK',{},P(homed='z'),'park')
