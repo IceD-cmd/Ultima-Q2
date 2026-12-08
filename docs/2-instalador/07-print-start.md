@@ -52,6 +52,7 @@ O que isso mostra:
 8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [../4-uso/01-uso-diario.md](../4-uso/01-uso-diario.md#secar-os-filamentos-na-box).
 9. **Botão de secagem da HelixScreen gira os vazios** (`DRY_ROTATE=auto`, padrão): uma macro `MMU_HEATER` (`rename_existing: _ULTIMA_MMU_HEATER_BASE`) acrescenta `GATES=<vazios> ROTATE=1` a um `MMU_HEATER DRY=1` que chegue sem `ROTATE`, `GATES`, `GATE` ou `STOP`. Qualquer outro uso passa igual. `ULTIMA_PRINT_OPTS DRY_ROTATE=off` desliga.
 10. **Limpeza do bico mais rápida** (`WIPE_SPEED`, padrão 120). O `WIPE` do AIO (chamado pelo `PRINT_END`) esfria o bico para alvo − 35 °C e esfrega o bico no limpador do bin com 17 idas e voltas em X (90↔103 e 100↔114, em Y286) a F5000 (83,3 mm/s), aceleração 5000. O `ultima_print_start.cfg` redefine `[gcode_macro WIPE]` (mesmo mecanismo do `G29`: vem depois do `gcode_macro.cfg`) com tudo igual, menos a velocidade das idas e voltas: F5000 × `WIPE_SPEED`/100. Padrão 120% = F6000 (100 mm/s). `ULTIMA_PRINT_OPTS WIPE_SPEED=100` volta à velocidade do AIO; aceita de 50 a 150. O `gcode_macro.cfg` não é editado.
+    Nas **trocas de filamento** a limpeza não é o `WIPE`: o `_MMU_POST_LOAD` do Happy Hare chama `BOX_CLEAN_NOZZLE`, que esfria o bico até alvo − 30 °C, roda `BOX_CLEAR_FLUSH` (as mesmas 17 idas e voltas, via `_WIGGLE` a F5000) e reaquece. O `ultima_print_start.cfg` também redefine `BOX_CLEAR_FLUSH` com a mesma `WIPE_SPEED`; os deslocamentos até a lixeira continuam a F5000. O `bunnybox_macros.cfg` não é editado.
 
 ### O que o patch E não muda (e por quê)
 
@@ -100,7 +101,7 @@ ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (padrão)
 ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO; vale após FIRMWARE_RESTART)
 ULTIMA_PRINT_OPTS END_DROP=70         ; fim do print: mesa desce 70 mm (limite Z251)
 ULTIMA_PRINT_OPTS DRY_ROTATE=off      ; botão de secagem da HelixScreen sem giro (padrão: auto)
-ULTIMA_PRINT_OPTS WIPE_SPEED=120      ; limpeza do bico no fim do print: % da velocidade do AIO (padrão 120; 100 = AIO)
+ULTIMA_PRINT_OPTS WIPE_SPEED=120      ; limpeza do bico (fim do print e trocas): % da velocidade do AIO (padrão 120; 100 = AIO)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 
