@@ -48,7 +48,7 @@ O [**PASSO-A-PASSO.md**](PASSO-A-PASSO.md) tem três partes:
    bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
    ```
 
-   e, no menu, **`i` (instalação guiada)**: base do sistema, AIO do superuser (Happy Hare/BunnyBox, HelixScreen e Mainsail, baixados da fonte original), patches obrigatórios, calibração (à mão; o instalador espera), Spoolman (opcional) e módulos opcionais. Retomável: rodar de novo continua de onde parou. Sem GitHub na impressora: `scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/` e `~/Ultima-Q2/ultima.sh`.
+   e, no menu, **`i` (instalação guiada)**: base do sistema, AIO do superuser (Happy Hare/BunnyBox, HelixScreen e Mainsail, com versões fixas, ver [third_party/VERSIONS.md](third_party/VERSIONS.md)), patches obrigatórios, calibração (à mão; o instalador espera), Spoolman (opcional) e módulos opcionais. Retomável: rodar de novo continua de onde parou. Sem GitHub na impressora: `scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/` e `~/Ultima-Q2/ultima.sh`.
 3. **OrcaSlicer**: importar o preset de [`orca/`](orca/), conectar pelo agente Moonraker, sincronizar os gates.
 
 Depois: [uso no dia a dia](docs/4-uso/01-uso-diario.md).
@@ -60,7 +60,7 @@ Depois: [uso no dia a dia](docs/4-uso/01-uso-diario.md).
 | Impressora | QIDI Q2 Combo, firmware oficial **1.1.1** (layout `legacy_mks`, usuário `mks`) |
 | Sistema | Debian 11 bullseye, Python 3.9.2 (klippy-env) |
 | Box | MCU STM32F401, firmware `KLP_MCU_MKS_V2_1.1.3` (stock), 2 leitores FM17550 |
-| Mod | Qidi-Q2-superuser AIO **RC3.04**, opção 1 (BunnyBox = Happy Hare 3.4.2 fork) + HelixScreen 1.0.10 + Mainsail |
+| Mod | Qidi-Q2-superuser AIO **RC3.04** (`cd5bd95`), opção 1 (BunnyBox = Happy Hare 3.4.2 fork, `5bf0cc4`) + HelixScreen **v1.1.2** + Mainsail **v2.19.0** |
 | Patches deste repositório | A, B, C (obrigatórios); D, E, F, G e RFID (opcionais) |
 | Spoolman | 0.27.0 (docker), modo `push` |
 | Slicer | OrcaSlicer 2.5.2, Printer Agent **Moonraker** |
@@ -126,6 +126,6 @@ tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser 
 
 ## Licença
 
-GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, do qual vêm parte do código e o catálogo em `rfid/`. O Ultima-Q2 distribui só o próprio código; o que é de terceiros é baixado da fonte original na instalação. Licença de cada componente, o que foi portado e de onde: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, do qual vêm parte do código e o catálogo em `rfid/`. O código de terceiros vem com versões fixas, quase todo dentro de `third_party/`. Licença de cada componente, o que foi portado e de onde: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Projeto independente: não é feito, endossado nem suportado pela QIDI nem pelos autores dos projetos citados.

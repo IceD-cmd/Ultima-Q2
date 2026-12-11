@@ -1,6 +1,6 @@
 # Avisos de terceiros
 
-O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Ele distribui só o próprio código: os programas de terceiros que a instalação usa são **baixados da fonte original na hora da instalação** (o comando `aio` do [`ultima.sh`](ultima.sh) baixa o instalador do Qidi-Q2-superuser, que por sua vez baixa o Happy Hare/BunnyBox, a HelixScreen e os demais).
+O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Os programas de terceiros que a instalação usa vêm com **versões fixas**: o AIO do Qidi-Q2-superuser, o Happy Hare (fork BunnyBox), os configs da Q2 e o Mainsail estão em [`third_party/`](third_party/VERSIONS.md); o HelixScreen v1.1.2 e o `bunnybox_macros.cfg` são baixados da fonte original numa versão fixa e conferidos por sha256 (o HelixScreen tem ~80 MB, grande demais para o repositório; o `bunnybox_macros.cfg` não tem licença, então não pode ser redistribuído).
 
 Licenças conferidas nos arquivos `LICENSE`/`COPYING` de cada repositório em 28/11/2026.
 
@@ -26,6 +26,9 @@ Cópias sem modificação, cada uma no commit validado. Versões, datas e como c
 | `third_party/happy-hare/` | [Wazzup77/Happy-Hare](https://github.com/Wazzup77/Happy-Hare) `bunnybox` `5bf0cc4` | GPLv3 (`LICENSE` incluído) |
 | `third_party/bunnybox-q2-configs/` | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) `4268cc8`, só os arquivos derivados do Happy Hare e do Klipper | GPLv3 |
 | `third_party/mainsail/mainsail-v2.19.0.zip` | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) `v2.19.0` | GPLv3 |
+| `third_party/bunnybox-q2-configs/klippy-extras/aht10.py` | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) `4268cc8`; cabeçalho: Scott Mudge e Lev Voronov, derivado do Klipper | GPLv3 |
+
+O `ultima.sh aio` usa uma versão **modificada** do `aio_menu.sh` e do `install-mainsail.sh`, gerada na hora por [`scripts/prepare_aio.py`](scripts/prepare_aio.py) a partir das cópias acima: só os endereços de download mudam (para `third_party/` e para as versões fixas), e o cabeçalho do arquivo gerado registra a modificação. O instalador do BunnyBox do Bunny-Box (`install-bb-q2.sh`, sem licença) não é usado: no lugar dele, o AIO chama [`scripts/install_bunnybox.sh`](scripts/install_bunnybox.sh), escrito do zero para o Ultima-Q2.
 
 ## Código de terceiros que os patches alteram na impressora (não distribuído aqui)
 
