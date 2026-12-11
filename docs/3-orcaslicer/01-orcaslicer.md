@@ -37,16 +37,16 @@ Opcional, para um print sem sondar a mesa: ponha `ULTIMA_PRINT_OPTS MESH=saved O
 
 ## Aba Device com o Fluidd oficial (porta 81)
 
-A aba Device mostra uma página web. Por padrão é a do host da impressora: sem porta, o Fluidd da QIDI (v1.30.5, sem o painel da box). Para ver o Fluidd oficial com o painel do Happy Hare ([2.12](../2-instalador/12-fluidd.md)):
+A aba Device mostra uma página web. Por padrão, é a do host da impressora: sem porta, o Fluidd da QIDI (v1.30.5, sem o painel da box). Para ver o Fluidd oficial com o painel do Happy Hare ([2.12](../2-instalador/12-fluidd.md)):
 
 1. Aba **Prepare** → no painel da impressora, clique no ícone de **rede/Wi-Fi** ao lado do nome da impressora → abre a janela **Physical Printer**.
 2. **Hostname, IP or URL**: deixe o IP sem porta (`192.168.0.134`). É por ele que o Orca envia arquivos e sincroniza os gates.
-3. **Device UI URL** (campo opcional): ponha **`http://192.168.0.134:81`** (o seu IP, com `:81` ou a porta do `ULTIMA_FLUIDD_PORT`).
+3. **Device UI URL** (campo opcional): coloque **`http://192.168.0.134:81`** (o seu IP, com `:81` ou a porta do `ULTIMA_FLUIDD_PORT`).
 4. **Test** → **OK**. A aba Device passa a abrir o Fluidd oficial (confira em `http://IP:81/release_info.json`).
 
-Assim só a página da aba Device usa a porta 81; envio e sincronização continuam direto no host, sem depender do nginx do módulo `fluidd`.
+Assim, só a página da aba Device usa a porta 81; envio e sincronização continuam direto no host, sem depender do nginx do módulo `fluidd`.
 
-Se a sua versão do Orca não tiver o campo Device UI URL, a alternativa é pôr `192.168.0.134:81` no próprio Hostname: o site da porta 81 repassa para o Moonraker a API que o Orca usa (`/server`, `/printer`, `/api`, `/access`, `/machine`, `/websocket`, upload até 1 GB). Nesse caso o Orca inteiro passa a depender do nginx: se remover o módulo (`ultima.sh revert fluidd`), volte o host para o IP sem porta.
+Se a sua versão do Orca não tiver o campo Device UI URL, a alternativa é colocar `192.168.0.134:81` no próprio Hostname: o site da porta 81 repassa para o Moonraker a API que o Orca usa (`/server`, `/printer`, `/api`, `/access`, `/machine`, `/websocket`, upload até 1 GB). Nesse caso, o Orca inteiro passa a depender do nginx: se você remover o módulo (`ultima.sh revert fluidd`), volte o host para o IP sem porta.
 
 ## Antes de formatar o PC
 

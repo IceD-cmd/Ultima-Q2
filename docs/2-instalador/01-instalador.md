@@ -90,7 +90,7 @@ Opções: `--yes` responde sim a todas as perguntas, inclusive de `revert` e `re
 - **Uma execução por vez** (trava em `~/.ultima-q2/lock`).
 - **Remoção independente da ordem:** cada patch desfaz só o que ele escreveu. Remover o D não desfaz o F nem o G, e o contrário.
 - **Reinstalar o que já está instalado** (`install` de novo, `reapply`) não muda nada nem acusa erro: cada script reconhece o próprio código e segue.
-- **Reinício certo:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper; Fluidd oficial → só o nginx (`reload`). Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
+- **Reinício adequado:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper; Fluidd oficial → só o nginx (`reload`). Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
 - **Alerta:** se o `moonraker.conf` oferece atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
 
 ## Atualizar o Ultima-Q2
@@ -121,13 +121,13 @@ Na impressora, com o GitHub liberado:
 | `scripts/spoolman_config.py` | nada; avisa para rodar `ultima.sh spoolman <URL>` de novo, se usa Spoolman |
 | `ultima.sh`, `install.sh`, `scripts/check.sh`, docs, testes | nada na impressora |
 
-4. Faz o backup, aplica, e reinicia só o que os módulos atualizados pedem (Klipper, `FIRMWARE_RESTART` ou nada).
+4. Faz o backup, aplica e reinicia só o que os módulos atualizados pedem (Klipper, `FIRMWARE_RESTART` ou nada).
 
-Módulos que mudaram mas não estão instalados só são listados (`ultima.sh install X`). Se um módulo falhar, o `applied` não avança: o próximo `update` tenta de novo. Se não houver registro da versão aplicada (instalação anterior à 1.3.0), vale a versão do clone antes do `update`; e o bootstrap, rodado de novo num clone existente, só atualiza o código e grava essa referência, deixando a aplicação para o `update`.
+Módulos que mudaram, mas não estão instalados, só são listados (`ultima.sh install X`). Se um módulo falhar, o `applied` não avança: o próximo `update` tenta de novo. Se não houver registro da versão aplicada (instalação anterior à 1.3.0), vale a versão do clone antes do `update`; e o bootstrap, rodado de novo num clone existente, só atualiza o código e grava essa referência, deixando a aplicação para o `update`.
 
 O `reapply` continua existindo para o caso oposto: o código do Ultima-Q2 não mudou, mas um patch sumiu da impressora (AIO reinstalado, Happy Hare atualizado, `restore`).
 
-## Depois de atualizar o AIO, o Happy Hare ou restaurar um backup
+## Depois de atualizar o AIO ou o Happy Hare, ou de restaurar um backup
 
 O instalador guarda em `~/.ultima-q2/modules` o que você escolheu instalar. Depois de reinstalar o AIO, atualizar o Happy Hare ou restaurar algo, `ultima.sh status` mostra os módulos afetados como `parcial` ou `não instalado` com `*`, e `ultima.sh reapply` reinstala tudo.
 

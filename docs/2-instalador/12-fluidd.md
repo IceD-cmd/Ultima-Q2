@@ -6,7 +6,7 @@
 
 O Fluidd que vem na Q2 1.1.1 é a **v1.30.5**, modificada pela QIDI. O painel do Happy Hare só entrou no Fluidd oficial na **v1.34.0** (abril de 2025, "Happy Hare integration", [CHANGELOG do Fluidd](https://github.com/fluidd-core/fluidd/blob/develop/CHANGELOG.md)), e o próprio AIO do superuser avisa que a interface da QIDI e o Fluidd dela não detectam a box quando o BunnyBox a controla. A [documentação do Fluidd](https://docs.fluidd.xyz/features/third-party-integrations/) diz que o card MMU aparece sozinho quando ele encontra o objeto `mmu` no Klipper.
 
-Este módulo põe o **Fluidd oficial** (versão fixada: **v1.38.1**, de 17/11/2026) **ao lado** do da QIDI, sem trocar nada:
+Este módulo instala o **Fluidd oficial** (versão fixada: **v1.38.1**, de 17/11/2026) **ao lado** do da QIDI, sem trocar nada:
 
 | Interface | Endereço | Servida por |
 | --- | --- | --- |
@@ -25,14 +25,14 @@ Na instalação guiada, aparece no passo 6 (módulos opcionais). Ou, na impresso
 O que acontece (`scripts/install_fluidd.sh`):
 
 1. Baixa o `fluidd.zip` da release fixada no GitHub do Fluidd, confere que é mesmo o Fluidd (`release_info.json`) e extrai em `~/fluidd-upstream` (pelo Python: a 1.1.1 pode vir sem `unzip`).
-2. Antes de pôr uma versão nova no lugar, salva as configurações do Fluidd do Moonraker em `~/ultima-backups/fluidd-db-<data>.json` (motivo abaixo).
-3. Se o nginx não estiver instalado (sem Mainsail), instala pelo apt **sem deixar ele subir na porta 80** e desliga o site padrão dele. Precisa do passo `base` feito antes (apt do Debian oficial).
+2. Antes de instalar uma versão nova, salva as configurações do Fluidd do Moonraker em `~/ultima-backups/fluidd-db-<data>.json` (motivo abaixo).
+3. Se o nginx não estiver instalado (sem Mainsail), instala pelo apt **sem deixá-lo subir na porta 80** e desliga o site padrão dele. Precisa do passo `base` feito antes (apt do Debian oficial).
 4. Cria `/etc/nginx/sites-available/ultima-fluidd` (porta 81, proxy para o Moonraker em `127.0.0.1:7125`), liga o site e roda `nginx -t`. Se o nginx recusar, desliga só o site do Ultima-Q2 e para; os outros sites ficam como estavam.
 5. Confere que o Fluidd e o proxy do Moonraker respondem na porta.
 
 Não reinicia o Klipper nem o Moonraker.
 
-**Outra porta:** `ULTIMA_FLUIDD_PORT=8081 ~/Ultima-Q2/ultima.sh install fluidd`. A porta escolhida fica gravada em `~/.ultima-q2/fluidd` e o `reapply` mantém. A 80 é recusada (é do Fluidd da QIDI), e uma porta já ocupada por outro serviço também.
+**Outra porta:** `ULTIMA_FLUIDD_PORT=8081 ~/Ultima-Q2/ultima.sh install fluidd`. A porta escolhida fica gravada em `~/.ultima-q2/fluidd`, e o `reapply` a mantém. A 80 é recusada (é do Fluidd da QIDI), e uma porta já ocupada por outro serviço também.
 
 **Sem GitHub na impressora:** baixe no PC `https://github.com/fluidd-core/fluidd/releases/download/v1.38.1/fluidd.zip`, copie (`scp fluidd.zip mks@<IP_DA_IMPRESSORA>:~/`) e rode o `install fluidd`: se o download falhar, ele usa o `~/fluidd.zip`. Para forçar um zip: `ULTIMA_FLUIDD_ZIP=/caminho/fluidd.zip`.
 
@@ -66,7 +66,7 @@ As chaves existentes aparecem em `python3 -c 'import json,sys; print(list(json.l
 
 ## OrcaSlicer
 
-Para a aba Device do OrcaSlicer mostrar este Fluidd, ponha `http://IP:81` no campo **Device UI URL** da janela Physical Printer (o host continua o IP sem porta): ver [3.1](../3-orcaslicer/01-orcaslicer.md#aba-device-com-o-fluidd-oficial-porta-81).
+Para que a aba Device do OrcaSlicer mostre este Fluidd, coloque `http://IP:81` no campo **Device UI URL** da janela Physical Printer (o host continua o IP sem porta): ver [3.1](../3-orcaslicer/01-orcaslicer.md#aba-device-com-o-fluidd-oficial-porta-81).
 
 ## Câmera
 

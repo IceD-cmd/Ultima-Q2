@@ -6,11 +6,11 @@
 
 Com o AIO e o Happy Hare, o card de macros do Fluidd mostra mais de 100 botões numa categoria só ("Uncategorized"). Muitos não foram feitos para virar botão: são substituições de G-code chamadas pelo slicer ou pelo firmware (`M106`, `M109`, `T0`…`T3`, `G31`, `PRINT_START`…).
 
-O Fluidd guarda a organização do card no banco do Moonraker (namespace `fluidd`, chaves `macros.categories` e `macros.stored`). Por isso ela vale para os dois Fluidd (o da QIDI na porta 80 e o [oficial na 81](12-fluidd.md)) e não se perde ao trocar de navegador. E por isso dá para aplicar uma organização pronta.
+O Fluidd guarda a organização do card no banco do Moonraker (namespace `fluidd`, chaves `macros.categories` e `macros.stored`). Por isso ela vale para os dois Fluidd (o da QIDI na porta 80 e o [oficial na 81](12-fluidd.md)) e não se perde ao trocar de navegador. Por isso, também é possível aplicar uma organização pronta.
 
 ## Aplicar
 
-Na instalação guiada é o **passo 7** (pergunta, padrão sim). Fora dela, na impressora:
+Na instalação guiada, é o **passo 7** (pergunta, padrão sim). Fora dela, na impressora:
 
 ```bash
 ~/Ultima-Q2/ultima.sh macros --check   # mostra o plano, não altera nada
@@ -34,7 +34,7 @@ Fica em [`fluidd/macros_layout.json`](../../fluidd/macros_layout.json), que voc�
 
 "Bloqueada imprimindo" liga a opção *Disabled while printing* do Fluidd nesses botões.
 
-Escondidas: as macros em `esconder` (PRINT_START, PRINT_END, as do início/fim do Happy Hare, power-loss, sensores…) e todas as que casam com `esconder_regex` (`M`, `G` e `T` seguidos de número). Uma macro listada numa categoria vale mais que a regra de esconder: `G29` e `M4031` aparecem em Calibracao.
+Escondidas: as macros em `esconder` (PRINT_START, PRINT_END, as do início/fim do Happy Hare, power-loss, sensores…) e todas as que casam com `esconder_regex` (`M`, `G` e `T` seguidos de número). Uma macro listada numa categoria tem prioridade sobre a regra de esconder: `G29` e `M4031` aparecem em Calibracao.
 
 Regras:
 
@@ -44,7 +44,7 @@ Regras:
 
 Categorias que você já criou com o mesmo nome são reaproveitadas. Com `"remover_categorias_vazias": true` (padrão), categorias que não são do arquivo e ficaram sem nenhuma macro visível são apagadas; as que ainda têm macros suas continuam.
 
-Os nomes das macros são gravados em minúsculas. O Fluidd da QIDI (v1.30.5, porta 80) só reconhece a configuração de uma macro se o nome guardado for o do Klipper em minúsculas (comparação exata, `src/store/macros/getters.ts` da v1.30.5); o oficial (v1.38.1, porta 81) compara sem diferenciar maiúsculas desde a v1.31.1. Se você editar macros pelo Fluidd da porta 81, ele grava o nome como o Klipper escreve (maiúsculas, desde a v1.34.3) e o da porta 80 deixa de ver aquela mudança: rode `ultima.sh macros` de novo, ou edite pelo arquivo. Uma macro que você tinha posto numa categoria sua e que está no arquivo muda para a categoria do arquivo. Macros que começam com `_` o Fluidd já esconde sozinho, e o script não mexe nelas.
+Os nomes das macros são gravados em minúsculas. O Fluidd da QIDI (v1.30.5, porta 80) só reconhece a configuração de uma macro se o nome guardado for o do Klipper em minúsculas (comparação exata, `src/store/macros/getters.ts` da v1.30.5); o oficial (v1.38.1, porta 81) compara sem diferenciar maiúsculas desde a v1.31.1. Se você editar macros pelo Fluidd da porta 81, ele grava o nome como o Klipper escreve (maiúsculas, desde a v1.34.3) e o da porta 80 deixa de ver aquela mudança: rode `ultima.sh macros` de novo, ou edite pelo arquivo. Uma macro que você tinha posto numa categoria sua e que está no arquivo muda para a categoria do arquivo. O Fluidd já esconde sozinho as macros que começam com `_`, e o script não mexe nelas.
 
 ## Voltar
 
@@ -62,7 +62,7 @@ Se você mudar categorias, ordem ou visibilidade pela tela do Fluidd, grave o es
 ~/Ultima-Q2/ultima.sh macros --export          # ~/ultima-backups/macros_layout-AAAAMMDD-HHMMSS.json
 ```
 
-Para virar o padrão do Ultima-Q2, esse arquivo substitui o `fluidd/macros_layout.json` do repositório. Assim o `update` não desfaz o ajuste.
+Para que ele vire o padrão do Ultima-Q2, use esse arquivo no lugar do `fluidd/macros_layout.json` do repositório. Assim o `update` não desfaz o ajuste.
 
 ## Atualizações
 

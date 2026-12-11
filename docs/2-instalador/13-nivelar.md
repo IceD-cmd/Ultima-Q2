@@ -1,6 +1,6 @@
 # 2.13 Assistente de nivelamento da mesa (opcional)
 
-> **Estado:** escrito em 04/12/2026. Testado fora da impressora: as macros foram renderizadas com o Jinja e a leitura de comando do Klipper (`tests/test_macros.py`, 21 cenários, com resultados gerados pelo mesmo cálculo do `screws_tilt_adjust.py` da QIDI), e o instalador foi rodado, repetido e revertido no `printer.cfg` do AIO (volta idêntico). **Ainda não rodou na impressora.** Dois pontos só se confirmam nela: o sentido e o passo da rosca dos manipulos (`screw_thread: CW-M4` do AIO, sem fonte) e o modo papel, que encosta o bico em Z0.
+> **Estado:** escrito em 04/12/2026. Testado fora da impressora: as macros foram renderizadas com o Jinja e o leitor de comandos do Klipper (`tests/test_macros.py`, 21 cenários, com resultados gerados pelo mesmo cálculo do `screws_tilt_adjust.py` da QIDI), e o instalador foi rodado, repetido e revertido no `printer.cfg` do AIO (volta idêntico). **Ainda não rodou na impressora.** Dois pontos só se confirmam nela: o sentido e o passo da rosca dos manipulos (`screw_thread: CW-M4` do AIO, sem fonte) e o modo papel, que encosta o bico em Z0.
 
 ## O que é
 
@@ -38,15 +38,15 @@ Os números ficam em `_ULTIMA_NIV_VARS` (mesa 60 °C, limpeza 250 °C, sonda aba
 
 ## Primeiro uso: conferir o sentido e o passo da rosca
 
-O Klipper calcula as voltas com o `screw_thread` do `printer.cfg`. O AIO usa `CW-M4`: girar no sentido horário diminui a distância entre bico e mesa (sobe o canto), e cada volta mexe 0,7 mm. Não achamos especificação da QIDI para os manipulos da Q2. No primeiro ajuste:
+O Klipper calcula as voltas com o `screw_thread` do `printer.cfg`. O AIO usa `CW-M4`: girar no sentido horário diminui a distância entre bico e mesa (sobe o canto), e cada volta mexe 0,7 mm. Não encontramos especificação da QIDI para os manipulos da Q2. No primeiro ajuste:
 
-- gire **um** canto exatamente o que a janela pedir e **Meça de novo**;
+- gire **um** canto exatamente o que a janela pedir e clique em **Medir de novo**;
 - se o canto ficou mais longe da base, o sentido está invertido: gire ao contrário (e, para corrigir de vez, troque para `CCW-M4` no `printer.cfg`);
 - se chegou perto mas sistematicamente passou ou faltou (por exemplo, sempre ~30% a mais), o passo é outro (`CW-M3` = 0,5 mm/volta, `CW-M5` = 0,8 mm/volta).
 
 ## Instalar e remover
 
-Na instalação guiada aparece no passo 6 (módulos opcionais). Ou:
+Na instalação guiada, aparece no passo 6 (módulos opcionais). Ou:
 
 ```bash
 ~/Ultima-Q2/ultima.sh install nivelar     # copia ultima_nivelar.cfg e põe o include no printer.cfg
