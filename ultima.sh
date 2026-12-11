@@ -2,9 +2,11 @@
 # =============================================================================
 #  Ultima-Q2 - instalador para a QIDI Q2 (firmware 1.1.1, layout legacy_mks)
 #
-#  Distribui só o código deste repositório. Tudo o que é de terceiros (o AIO
-#  do Qidi-Q2-superuser, e por ele o Happy Hare/BunnyBox, a HelixScreen etc.)
-#  é baixado da fonte original na hora da instalação.
+#  O que é de terceiros vem com versão fixa: o AIO do Qidi-Q2-superuser, o
+#  Happy Hare (fork BunnyBox), os configs da Q2 e o Mainsail ficam em
+#  third_party/; o HelixScreen (zip grande demais para o repositório) e o
+#  bunnybox_macros.cfg (sem licença) são baixados da fonte original numa versão
+#  fixa e conferidos por sha256. Ver third_party/VERSIONS.md.
 #
 #  Uso:  ./ultima.sh                 menu
 #        ./ultima.sh help            todos os comandos
@@ -14,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.5.0"
+ULTIMA_VERSION="1.6.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -35,8 +37,6 @@ SUDO="${ULTIMA_SUDO:-sudo}"
 NGINX_DIR="${ULTIMA_NGINX_DIR:-/etc/nginx}"
 KEEP_BACKUPS=10
 
-AIO_URL_BASE="https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser"
-AIO_REF="${AIO_REPO_REF:-main}"
 
 MODULES=(core rfid runout printstart orcatemp eject fluidd nivelar)
 RECOMMENDED=(core printstart orcatemp)
@@ -753,12 +753,15 @@ EOF
     CHANGED=1
 }
 
-# --- AIO do superuser (baixado da fonte original) ------------------------------------------
+# --- AIO do superuser (cópia fixa em third_party/) -------------------------------------
 cmd_aio() {
     require_safe
-    step "AIO do Qidi-Q2-superuser (BunnyBox + HelixScreen + Mainsail)"
-    say "Baixado agora de: $AIO_URL_BASE/$AIO_REF/Q2/aio_menu.sh"
-    say "(projeto de Camden Winder, GPLv3: https://github.com/Camden-Winder/Qidi-Q2-superuser)"
+    local tp="$REPO_DIR/third_party/qidi-q2-superuser/Q2"
+    [ -f "$tp/aio_menu.sh" ] || die "falta $tp/aio_menu.sh (o Ultima-Q2 está completo?)."
+    step "AIO do Qidi-Q2-superuser (BunnyBox + HelixScreen + Mainsail), versões fixas"
+    say "AIO $(grep -m1 -oE "AIO_VERSION='[^']+'" "$tp/aio_menu.sh" | cut -d"'" -f2) (commit cd5bd95), Happy Hare 5bf0cc4, HelixScreen v1.1.2, Mainsail v2.19.0"
+    say "Versões e origem de cada uma: third_party/VERSIONS.md"
+    say "(AIO de Camden Winder, GPLv3: https://github.com/Camden-Winder/Qidi-Q2-superuser)"
     say ""
     say "${C_BOLD}Antes:${C_0} tire o filamento da box e do hotend (docs/2-instalador/03-aio-superuser.md)."
     say "${C_BOLD}No menu do AIO, nesta ordem:${C_0}"
@@ -766,14 +769,13 @@ cmd_aio() {
     say "   7  Mainsail (no prompt do ustreamer o autor respondeu N)"
     say "   9  Health Check"
     say "   0  sair - e volte aqui para os patches"
-    ask "Baixar e abrir o AIO?" s || { info "cancelado"; return 0; }
-    local f; f=$(mktemp /tmp/aio_menu.XXXXXX.sh)
-    curl -fsSL "$AIO_URL_BASE/$AIO_REF/Q2/aio_menu.sh" -o "$f" || die "não consegui baixar o AIO (internet / GitHub liberado no roteador?)."
-    head -1 "$f" | grep -q '^#!' || die "o arquivo baixado não parece um script; nada foi executado."
-    dim "sha256 $(sha256sum "$f" | cut -c1-16)…  versão $(grep -m1 -oE "AIO_VERSION='[^']+'" "$f" || echo '?')"
+    ask "Abrir o AIO?" s || { info "cancelado"; return 0; }
+    local d f; d=$(mktemp -d /tmp/ultima_aio.XXXXXX)
+    f=$(python3 "$REPO_DIR/scripts/prepare_aio.py" "$REPO_DIR" "$d") || die "não consegui preparar o AIO local (veja a mensagem acima)."
+    dim "AIO preparado em $d (downloads trocados pelas cópias de third_party/)"
     _log "abrindo o AIO ($f)"
-    AIO_REPO_REF="$AIO_REF" bash "$f" || warn "o AIO terminou com código $? (veja a tela dele)."
-    rm -f "$f"
+    ULTIMA_HOME="$REPO_DIR" AIO_REPO_REF=main bash "$f" || warn "o AIO terminou com código $? (veja a tela dele)."
+    rm -rf "$d"
     step "Depois do AIO"
     cmd_doctor_quiet
     say ""
@@ -1157,7 +1159,7 @@ Uso: ./ultima.sh [comando] [opções]
   doctor                   diagnóstico, não muda nada
   status                   módulos, serviços e gates, não muda nada
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
-  aio [--ref BRANCH]       baixa e abre o AIO do Qidi-Q2-superuser (fonte original)
+  aio                      abre o AIO do Qidi-Q2-superuser (cópia fixa em third_party/)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
   install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd nivelar | recommended | all
   revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd nivelar
@@ -1189,7 +1191,6 @@ Módulos:
 Opções:
   -y, --yes       responde sim às perguntas (vale também para revert e restore: use com cuidado)
   --no-restart    não reinicia o Klipper/Moonraker no fim
-  --ref BRANCH    branch do AIO (padrão: main)
 
 Antes de qualquer mudança: checa usuário, firmware e se a impressora está imprimindo,
 e faz um backup em ~/ultima-backups (os $KEEP_BACKUPS mais recentes ficam). Log de cada execução em ~/ultima-backups/logs.
@@ -1204,7 +1205,6 @@ main() {
         case $a in
             -y|--yes) ASSUME_YES=1 ;;
             --no-restart) NO_RESTART=1 ;;
-            --ref) [ "$#" -gt 0 ] || die "--ref precisa de um valor"; AIO_REF=$1; shift ;;
             --) ;;
             -h|--help) usage; exit 0 ;;
             *) args+=("$a") ;;

@@ -1,6 +1,6 @@
 # 2.3 Qidi-Q2-superuser AIO (BunnyBox + HelixScreen + Mainsail)
 
-Fonte oficial: [Q2 Install Guide](https://github.com/Camden-Winder/Qidi-Q2-superuser/wiki/Q2-Install-Guide). Versão usada: **RC3.04**.
+Fonte oficial: [Q2 Install Guide](https://github.com/Camden-Winder/Qidi-Q2-superuser/wiki/Q2-Install-Guide). Versão usada: **RC3.04** (commit `cd5bd95`), fixada em [`third_party/`](../../third_party/VERSIONS.md).
 
 ## Regras
 
@@ -9,8 +9,21 @@ Fonte oficial: [Q2 Install Guide](https://github.com/Camden-Winder/Qidi-Q2-super
 - Rode como `mks`, **sem `sudo`** (o script pede sudo quando precisa).
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superuser/main/Q2/aio_menu.sh)
+~/Ultima-Q2/ultima.sh aio
 ```
+
+O `ultima.sh aio` abre o AIO da cópia fixa, com os downloads trocados pelas versões fixas:
+
+| Etapa do AIO | Original (sempre a versão mais nova) | No Ultima-Q2 |
+| --- | --- | --- |
+| macros, `printer.cfg`, KAMP, presets | branch `main` do superuser | `third_party/qidi-q2-superuser/Q2` (`cd5bd95`) |
+| BunnyBox | `install-bb-q2.sh` do Bunny-Box, que faz `git pull` do Happy Hare a cada execução | [`scripts/install_bunnybox.sh`](../../scripts/install_bunnybox.sh): Happy Hare `5bf0cc4` e configs da Q2 `4268cc8` de `third_party/`; `bunnybox_macros.cfg` baixado do commit `4268cc8` e conferido por sha256 |
+| HelixScreen | `releases.helixscreen.org/install.sh` (mais nova) | [`scripts/install_helixscreen.sh`](../../scripts/install_helixscreen.sh): release **v1.1.2** do GitHub, conferida por sha256 |
+| Mainsail | release `latest` | `third_party/mainsail/mainsail-v2.19.0.zip` |
+
+Sem internet na impressora: copie para a pasta pessoal (`~`) o `bunnybox_macros.cfg` do commit `4268cc8` e o `helixscreen-pi.zip` da release v1.1.2 (como `helixscreen-pi-v1.1.2.zip`). Os dois são conferidos por sha256 do mesmo jeito.
+
+O HelixScreen tem atualização própria: a versão fixa vale para a instalação, mas o aplicativo pode oferecer atualização depois.
 
 ## Opções usadas
 
