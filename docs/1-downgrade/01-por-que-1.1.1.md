@@ -6,7 +6,7 @@ O Ultima-Q2 foi desenvolvido para o firmware oficial **1.1.1**. Não é uma reco
 
 ### 1. O mod da box só instala na 1.1.1
 
-O instalador AIO do [Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), que instala o Happy Hare (BunnyBox) e a HelixScreen, detecta o layout do firmware antes de mexer em qualquer coisa ([código, linhas 24–80 do `aio_menu.sh`](https://github.com/Camden-Winder/Qidi-Q2-superuser/blob/b7d88e7a009caa60260a141149571d8f744480e9/Q2/aio_menu.sh#L24-L80)):
+O instalador AIO do [Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), que instala o Happy Hare (BunnyBox) e a HelixScreen, detecta o layout do firmware antes de mexer em qualquer coisa ([código, linhas 24–80 do `aio_menu.sh`](https://github.com/Camden-Winder/Qidi-Q2-superuser/blob/cd5bd95/Q2/aio_menu.sh#L24-L80)):
 
 | Layout | Como ele detecta | Instalação |
 | --- | --- | --- |

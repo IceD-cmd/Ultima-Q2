@@ -9,6 +9,12 @@ curl -s -m 3 "$API/server/info" >/dev/null 2>&1 || API="http://127.0.0.1"
 
 mark() { if [ "$1" -eq 0 ]; then echo "  [ok] $2"; else echo "  [--] $2"; fi; }
 
+echo "Versões fixas (third_party/VERSIONS.md)"
+[ "$(cat "$HOME/Happy-Hare/.ultima-commit" 2>/dev/null)" = "5bf0cc47bf8d8bb887a0b95da07e7e263c242139" ]
+mark $? "Happy Hare 5bf0cc4 instalado pelo Ultima-Q2 (instalações antigas, feitas pelo AIO original, saem [--])"
+grep -q '"version":"v1.1.2"' "$HOME/helixscreen/release_info.json" 2>/dev/null; mark $? "HelixScreen v1.1.2 (o app pode ter se atualizado sozinho)"
+grep -q '"version":"v2.19.0"' "$HOME/mainsail/release_info.json" 2>/dev/null; mark $? "Mainsail v2.19.0"
+
 echo "Patches"
 grep -q 'self\.get_all_sensors(inactive=True)' "$HH_DIR/mmu_sensor_manager.py" 2>/dev/null; mark $? "A  MMU_SENSORS"
 grep -q '_moonraker_push_lane_data(gate_ids or None)$' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "B  lane_data"

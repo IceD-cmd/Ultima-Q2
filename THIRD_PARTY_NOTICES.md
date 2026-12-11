@@ -1,6 +1,6 @@
 # Avisos de terceiros
 
-O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Os programas de terceiros que a instalação usa vêm com **versões fixas**: o AIO do Qidi-Q2-superuser, o Happy Hare (fork BunnyBox), os configs da Q2 e o Mainsail estão em [`third_party/`](third_party/VERSIONS.md); o HelixScreen v1.1.2 e o `bunnybox_macros.cfg` são baixados da fonte original numa versão fixa e conferidos por sha256 (o HelixScreen tem ~80 MB, grande demais para o repositório; o `bunnybox_macros.cfg` não tem licença, então não pode ser redistribuído); o módulo opcional `fluidd` baixa o `fluidd.zip` da release oficial v1.38.1 do Fluidd).
+O Ultima-Q2 é distribuído sob a **GPL-3.0-only** ([LICENSE](LICENSE)). Os programas de terceiros que a instalação usa vêm com **versões fixas**: o AIO do Qidi-Q2-superuser, o Happy Hare (fork BunnyBox), os configs da Q2 e o Mainsail estão em [`third_party/`](third_party/VERSIONS.md); o HelixScreen v1.1.2 e o `bunnybox_macros.cfg` são baixados da fonte original numa versão fixa e conferidos por sha256 (o HelixScreen tem ~80 MB, grande demais para o repositório; o `bunnybox_macros.cfg` não tem licença, então não pode ser redistribuído); o módulo opcional `fluidd` baixa o `fluidd.zip` da release oficial v1.38.1 do Fluidd.
 
 Licenças conferidas nos arquivos `LICENSE`/`COPYING` de cada repositório em 28/11/2026.
 
