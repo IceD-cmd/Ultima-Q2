@@ -14,8 +14,8 @@ O firmware original da QIDI não pausa nesse momento: continua imprimindo e só 
 
 Com `runout_use_remaining: 1` em `[mmu]`:
 
-1. O pré-gate do slot em uso fica vazio e, logo depois, o sensor do hub (`mmu_gate`) também. **A impressão continua** com o filamento que sobrou no caminho, e o FlowGuard fica desligado para o buffer não acusar entupimento.
-2. Quando o **sensor de entrada do extrusor** fica vazio, a cabeça estaciona em `park_runout` (X85/Y287,5, sobre a calha). O extrusor empurra o resto pelo bico em blocos de `runout_remains_chunk` mm, a `runout_remains_speed` mm/s, e roda `_MMU_RUNOUT_REMAINS_WIPE` entre um bloco e outro. Os ~750 mm levam uns 4–5 min a 3 mm/s.
+1. O pré-gate do slot em uso fica vazio e, logo depois, o sensor do hub (`mmu_gate`) também. **A impressão continua** com o filamento que sobrou no caminho, e o FlowGuard fica desligado para que o buffer não acuse entupimento.
+2. Quando o **sensor de entrada do extrusor** fica vazio, a cabeça estaciona em `park_runout` (X85/Y287,5, sobre a calha). O extrusor empurra o resto pelo bico em blocos de `runout_remains_chunk` mm, a `runout_remains_speed` mm/s, e roda `_MMU_RUNOUT_REMAINS_WIPE` entre um bloco e outro. Os ~750 mm levam cerca de 4–5 min a 3 mm/s.
 3. Depois disso:
    - se outro gate do **mesmo grupo do EndlessSpool** tiver filamento, ele é carregado e a impressão continua sozinha;
    - se não tiver, a impressão **pausa com o caminho limpo**.
@@ -64,7 +64,7 @@ Confira com `./scripts/check.sh`: a linha `D  runout_use_remaining` deve sair `[
 - **Não coloque o spool novo enquanto a sobra está sendo impressa.** O modo é lido dos sensores, e filamento no pré-gate o desarma. Nesse caso volta o erro antigo (`Filament runout occured at extruder`) e o tratamento é manual.
 - **Atualizar o Happy Hare desfaz o patch.** Com o patch desfeito e os 3 parâmetros ainda no `[mmu]`, o Klipper **não sobe** (opção desconhecida). Reaplique com `./scripts/install_runout.sh` ou tire as linhas.
 - O sensor do extrusor fica ~6 mm antes das engrenagens. Se a pausa demorar a fazer efeito, a ponta pode passar das engrenagens: alguns milímetros de subextrusão na peça. O q2-offload documenta o mesmo limite.
-- Requer sensor de entrada do extrusor e nenhum encoder (é o caso da Q2).
+- Requer um sensor de entrada do extrusor e nenhum encoder (é o caso da Q2).
 
 ## Fim do print com a sobra no tubo
 
@@ -76,7 +76,7 @@ Desde 02/12/2026, no fim do print (`MMU_END` → `MMU_PRINT_END STATE=complete`)
 | **box vazia**, filamento no hub e no toolhead, ou só no toolhead | a box não consegue mais puxar de volta. A cabeça vai à calha (`park_runout`), o extrusor empurra a sobra pelo bico em blocos com limpeza, até o sensor do extrusor ficar vazio (~4–5 min para 750 mm a 3 mm/s), e o gate é marcado **vazio**. Depois o fim do print segue (mesa desce etc.). |
 | box vazia, filamento já descarregado (`UNLOAD=1`) | o unload já empurrou a sobra; o gate é marcado vazio |
 
-No print seguinte, o carregamento é o normal: gate com filamento, até o toolhead, purga. Se empurrar falhar (o sensor do extrusor não esvazia), aparece o erro no console, sem pausa (o print já acabou); siga [Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar).
+No print seguinte, o carregamento é o normal: gate com filamento, até o toolhead, purga. Se o empurrão falhar (o sensor do extrusor não esvazia), aparece o erro no console, sem pausa (o print já acabou); siga [Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar).
 
 O bico ainda está quente nesse momento: no `PRINT_END` da QIDI, o `MMU_END` vem antes do `M104 S0`.
 
@@ -139,6 +139,6 @@ M83
 G1 E100 F120
 ```
 
-Repita o `G1 E100 F120` até `MMU_SENSORS` mostrar o extrusor vazio. Velocidade baixa: a 5 mm/s (F300) o extrusor patinou. Depois rode `MMU_RECOVER LOADED=0` e `MMU_PRELOAD GATE=n`.
+Repita o `G1 E100 F120` até `MMU_SENSORS` mostrar o extrusor vazio. Use velocidade baixa: a 5 mm/s (F300), o extrusor patinou. Depois rode `MMU_RECOVER LOADED=0` e `MMU_PRELOAD GATE=n`.
 
 Se a ponta não sair, solte o PTFE no toolhead, corte o filamento rente à entrada do extrusor e puxe o pedaço do tubo pelo lado do toolhead.

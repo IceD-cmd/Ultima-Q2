@@ -13,18 +13,18 @@ Importe [`orca/HH Q2 - 0.4mm nozzle (Henrique).json`](../../orca/). Ele parte do
 
 - `change_filament_gcode` = `T[next_extruder]`
 - `manual_filament_change` = `0`
-- `print_host` = IP da impressora, sem porta (troque pelo seu). Para a aba Device mostrar o [Fluidd oficial](../2-instalador/12-fluidd.md), use o campo Device UI URL (ver abaixo)
-- `support_multi_bed_types` = `1` (sem isso some o seletor de tipo de placa)
+- `print_host` = IP da impressora, sem porta (troque pelo seu). Para que a aba Device mostre o [Fluidd oficial](../2-instalador/12-fluidd.md), use o campo Device UI URL (ver abaixo)
+- `support_multi_bed_types` = `1` (sem isso, o seletor de tipo de placa some)
 - `nozzle_type` = `hardened_steel`
 - `printer_agent` = `moonraker`
 - start/end G-code do superuser (`MMU_START_SETUP` … `PRINT_START` … `MMU_START_LOAD_INITIAL_TOOL`, `PRINT_END`, `_MMU_UPDATE_HEIGHT` por camada)
 - `change_extrusion_role_gcode` = `_ULTIMA_ROLE ROLE={extrusion_role}`: avisa o tipo de extrusão para o [patch G](../2-instalador/10-ejetar-gate-livre.md) ejetar gates livres só no infill esparso. Sem o patch G, o Klipper ignora a linha.
 
-Pendente: retração está 0 / wipe 0 (padrão QIDI: 0.8 / 1 / 1). Ajuste se houver fios.
+Pendente: a retração e o wipe estão em 0 (padrão da QIDI: 0.8 / 1 / 1). Ajuste se houver fios.
 
 Temperaturas: são as do perfil de filamento do Orca. O Orca as envia no início do print (`MMU_SLICER_TOOL_MAP ... TEMP=`) e o [patch F](../2-instalador/08-temperatura-orca.md) as guarda por gate para quando o Happy Hare precisar aquecer sozinho.
 
-Malha adaptativa (KAMP, [patch E](../2-instalador/07-print-start.md)): depende dos objetos rotulados no G-code (`EXCLUDE_OBJECT_DEFINE`). Com o preset acima funcionou (malha 3×3 numa peça pequena em 28/11/2026). Se o console mostrar "No objects detected", ative Process → Others → **Label objects** e **Exclude objects**.
+Malha adaptativa (KAMP, [patch E](../2-instalador/07-print-start.md)): depende dos objetos rotulados no G-code (`EXCLUDE_OBJECT_DEFINE`). Com o preset acima, funcionou (malha 3×3 numa peça pequena em 28/11/2026). Se o console mostrar "No objects detected", ative Process → Others → **Label objects** e **Exclude objects**.
 
 Opcional, para um print sem sondar a mesa: ponha `ULTIMA_PRINT_OPTS MESH=saved ONCE=1` antes do `PRINT_START` no start G-code (ou rode no console antes de enviar).
 

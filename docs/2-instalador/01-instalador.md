@@ -1,8 +1,8 @@
 # 2.1 O instalador (`ultima.sh`)
 
-O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz, na impressora, tudo o que os guias 2.2 a 2.11 descrevem e que dá para automatizar com segurança: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
+O `ultima.sh` é a parte 2 do [passo a passo](../../PASSO-A-PASSO.md): faz na impressora tudo o que os guias 2.2 a 2.11 descrevem e que pode ser automatizado com segurança. Isso inclui: base do sistema, AIO do superuser (terceiros, baixado da fonte original), patches do Ultima-Q2, Spoolman, RFID, reaplicação depois de atualizações, backup e restauração. O downgrade ([parte 1](../1-downgrade/02-downgrade-windows.md)), a calibração ([2.5](05-calibracao.md)) e o OrcaSlicer ([parte 3](../3-orcaslicer/01-orcaslicer.md)) continuam manuais.
 
-> **Estado:** versão 1.5.0 (04/12/2026): a organização das macros vira o passo 7 da instalação guiada, o `update` a reaplica e `macros --export` leva ajustes feitos no Fluidd para o arquivo. Versão 1.4.0 (04/12/2026): comando `macros` para organizar as macros do Fluidd ([2.14](14-macros.md)). Módulo opcional `nivelar`, assistente de nivelamento da mesa ([2.13](13-nivelar.md)), testado fora da impressora. Versão 1.3.0 (04/12/2026): `update` atualiza só os módulos que mudaram, testado fora da impressora com o Happy Hare 3.42 real (patch G alterado entre dois commits: código antigo removido, novo aplicado, F intocado; mudança só de docs não mexe em nada; bootstrap num clone antigo sem registro). Versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026: uma cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não rodou numa instalação do zero numa impressora.
+> **Estado:** versão 1.5.0 (04/12/2026): a organização das macros vira o passo 7 da instalação guiada, o `update` a reaplica e `macros --export` leva ajustes feitos no Fluidd para o arquivo. Versão 1.4.0 (04/12/2026): comando `macros` para organizar as macros do Fluidd ([2.14](14-macros.md)). Módulo opcional `nivelar`, assistente de nivelamento da mesa ([2.13](13-nivelar.md)), testado fora da impressora. Versão 1.3.0 (04/12/2026): `update` atualiza só os módulos que mudaram, testado fora da impressora com o Happy Hare 3.42 real (patch G alterado entre dois commits: código antigo removido, novo aplicado, F intocado; mudança só de docs não mexe em nada; bootstrap num clone antigo sem registro). Versão 1.2.0 (02/12/2026): módulo opcional `fluidd`, o Fluidd oficial em paralelo na porta 81 ([2.12](12-fluidd.md)), testado fora da impressora com nginx real. Versão 1.1.0 (01/12/2026): instalação guiada (`setup`), testada numa cópia dos arquivos da Q2 do autor (retoma do ponto certo, pula o que já está feito, para na calibração). Versão 1.0.0 testada fora da impressora em 28/11/2026, numa cópia dos arquivos originais da Q2 do autor (antes dos patches), com Moonraker simulado e `sudo` que só registra os comandos. O resultado da instalação completa saiu idêntico, byte a byte, aos arquivos da impressora real. Ainda não foi testada numa instalação do zero em uma impressora real.
 
 ## Como funciona a distribuição
 
@@ -16,7 +16,7 @@ Na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`), como **`mks`**,
 bash <(curl -fsSL https://raw.githubusercontent.com/IceD-cmd/Ultima-Q2/main/install.sh)
 ```
 
-O bootstrap usa git se existir; sem git (o firmware 1.1.1 vem sem), baixa o pacote `.tar.gz`. Depois do passo **Base do sistema**, que instala o git, rode o bootstrap de novo para trocar a cópia por um clone (a cópia antiga é renomeada, não apagada) e ter o `update`.
+O bootstrap usa o git, se existir; sem ele (o firmware 1.1.1 não traz o git), baixa o pacote `.tar.gz`. Depois do passo **Base do sistema**, que instala o git, rode o bootstrap de novo para trocar a cópia por um clone (a cópia antiga é renomeada, não apagada) e ter o `update`.
 
 **Sem acesso ao GitHub na impressora**, o bootstrap não consegue baixar. Copie a pasta pelo PC e abra o instalador:
 
@@ -36,11 +36,11 @@ Menu **`i`**, ou `ultima.sh setup`. Faz tudo na ordem, um passo de cada vez, per
 | 3 | patches obrigatórios A, B, C ([2.4](04-patches-obrigatorios.md)), com reinício do Klipper | já instalados |
 | 4 | calibração: **para** e mostra o que calibrar ([2.5](05-calibracao.md)); na volta, pergunta se já está feita | você já confirmou (fica gravado em `~/.ultima-q2/calibrated`) |
 | 5 | Spoolman: pergunta se você usa e o endereço; ou registra que não usa ([2.6](06-spoolman.md)) | já configurado, ou já registrado que não usa |
-| 6 | módulos opcionais: lista o que falta (E, F, D, G, Fluidd oficial na porta 81, assistente de nivelamento e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Responder não oferece escolher um a um | cada módulo já instalado |
+| 6 | módulos opcionais: lista o que falta (E, F, D, G, Fluidd oficial na porta 81, assistente de nivelamento e, com Spoolman, RFID) e pergunta **uma vez** "Instalar todos de uma vez?". Se você responder não, ele oferece a escolha um a um | cada módulo já instalado |
 | 7 | macros do Fluidd: aplica `fluidd/macros_layout.json` (categorias, internas escondidas), pergunta antes (padrão: sim) ([2.14](14-macros.md)) | já aplicada, ou já recusada (`~/.ultima-q2/macros`) |
 | 8 | `status`: módulos, serviços e gates | — |
 
-Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
+Se parar em qualquer passo (erro, calibração ou cancelamento), rodar `ultima.sh setup` de novo continua dali. A calibração só é confirmada no terminal: com `--yes`, o setup para nela.
 
 ## Passo a passo à mão (mesmo resultado)
 
@@ -51,7 +51,7 @@ Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setu
 | 3 | 3 | `ultima.sh aio` | baixa o AIO do superuser e abre o menu dele: opções 1, 7, 9 ([2.3](03-aio-superuser.md)) |
 | 4 | 4 | `ultima.sh install recommended` | patches A, B, C + E + F |
 | 5 | — | — | calibração, à mão ([2.5](05-calibracao.md)) |
-| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem, só registra a escolha ([2.6](06-spoolman.md)) |
+| 6 | 6 | `ultima.sh spoolman http://<IP>:7912` ou `ultima.sh spoolman off` | **opcional**: com Spoolman, `[spoolman]` no `moonraker.conf` + `spoolman_support: push`; sem ele, só registra a escolha ([2.6](06-spoolman.md)) |
 | 7 | 5 | `ultima.sh install runout eject rfid` | opcionais: fim de spool, ejetar gate livre, RFID |
 | 8 | s | `ultima.sh status` | tudo conferido |
 
@@ -75,7 +75,7 @@ Se parar em qualquer passo (erro, calibração, você cancelou), `ultima.sh setu
 | `macros --export [ARQUIVO]` | não | grava a organização atual do Fluidd no formato do `macros_layout.json` (padrão: `~/ultima-backups/macros_layout-*.json`) |
 | `macros --revert ARQUIVO` | sim | volta a organização anterior das macros |
 | `spoolman URL` | sim | configura o Spoolman; o RFID passa a usar o mesmo endereço |
-| `spoolman off` | só se pedir | não uso o Spoolman: registra a escolha (o `doctor`, o `status` e o `check.sh` param de acusar a falta, o `install all` deixa o RFID de fora, `install rfid` é recusado). Se já houver Spoolman configurado, pergunta se remove (`[spoolman]` + `spoolman_support: off`, com backup) |
+| `spoolman off` | só se pedir | para quem não usa o Spoolman: registra a escolha (o `doctor`, o `status` e o `check.sh` param de acusar a falta, o `install all` deixa o RFID de fora, `install rfid` é recusado). Se já houver Spoolman configurado, pergunta se remove (`[spoolman]` + `spoolman_support: off`, com backup) |
 | `backup` | — | cria um backup agora |
 | `restore [ARQUIVO]` | sim | restaura um backup (faz um backup do estado atual antes) |
 
@@ -129,7 +129,7 @@ O `reapply` continua existindo para o caso oposto: o código do Ultima-Q2 não m
 
 ## Depois de atualizar o AIO, o Happy Hare ou restaurar um backup
 
-O instalador guarda em `~/.ultima-q2/modules` o que você escolheu instalar. Depois de reinstalar o AIO, atualizar o Happy Hare ou restaurar algo, `ultima.sh status` mostra os módulos afetados como `parcial` ou `não instalado` com `*`, e `ultima.sh reapply` põe tudo de volta.
+O instalador guarda em `~/.ultima-q2/modules` o que você escolheu instalar. Depois de reinstalar o AIO, atualizar o Happy Hare ou restaurar algo, `ultima.sh status` mostra os módulos afetados como `parcial` ou `não instalado` com `*`, e `ultima.sh reapply` reinstala tudo.
 
 ## Para testar fora da impressora
 

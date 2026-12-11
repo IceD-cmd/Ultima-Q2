@@ -17,7 +17,7 @@ bash <(curl -fsSL https://raw.githubusercontent.com/Camden-Winder/Qidi-Q2-superu
 | Opção | O que faz | Observação |
 | --- | --- | --- |
 | **1** Install BunnyBox & HelixScreen | Happy Hare (fork BunnyBox) + HelixScreen; desativa o `qidi-client` (sem QIDI Studio/nuvem) | só funciona em `legacy_mks` (1.1.1) |
-| **7** Mainsail | interface web na **porta 100** (Fluidd continua na 80) | no prompt do ustreamer o autor respondeu **N** |
+| **7** Mainsail | interface web na **porta 100** (Fluidd continua na 80) | no prompt do ustreamer, o autor respondeu **N** |
 | **9** Health Check | verificadores | rode no fim |
 
 Depois: `FIRMWARE_RESTART` no console.
@@ -37,7 +37,7 @@ URLs absolutas na configuração da câmera:
 
 ## Cuidado com a opção 5 (Revert)
 
-Na RC3.04 o Revert:
+Na RC3.04, o Revert:
 
 - restaura um snapshot **antigo** (`~/aio_config_backup`, tirado na primeira execução);
 - deixa as macros T0–T3 de `box1.cfg` e linhas do `KAMP_Settings.cfg` **comentadas** com o prefixo `## AIO_DISABLED: `.

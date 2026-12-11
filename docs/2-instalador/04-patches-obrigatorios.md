@@ -1,6 +1,6 @@
 # 2.4 Patches obrigatórios
 
-Três correções de código, validadas em 21–22/11/2026. **Qualquer atualização** de firmware QIDI, BunnyBox ou AIO desfaz os patches; reaplique com `scripts/apply_patches.sh`.
+Três correções de código, validadas em 21–22/11/2026. **Qualquer atualização** do firmware da QIDI, do BunnyBox ou do AIO desfaz os patches; reaplique com `scripts/apply_patches.sh`.
 
 | Patch | Arquivo | Sintoma sem ele |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Três correções de código, validadas em 21–22/11/2026. **Qualquer atualiza�
 | B — `lane_data` | `~/Happy-Hare/extras/mmu/mmu.py` | ao atribuir um spool, o Orca vê o gate como `UNKNOWN`/sem cor |
 | C — `virtual_sdcard` | `~/klipper/klippy/extras/virtual_sdcard.py` | Orca envia o arquivo mas falha ao imprimir (`Unable to open file`, erro 0) |
 
-## Jeito rápido
+## Forma rápida
 
 ```bash
 cd ~/Ultima-Q2
@@ -18,7 +18,7 @@ sudo systemctl restart klipper
 
 O script é idempotente (pula o que já está aplicado), faz backup com data e para se não encontrar exatamente o trecho esperado.
 
-> `FIRMWARE_RESTART` **não** recarrega código Python. Depois de patch, sempre `sudo systemctl restart klipper`.
+> `FIRMWARE_RESTART` **não** recarrega código Python. Depois de aplicar um patch, use sempre `sudo systemctl restart klipper`.
 
 ---
 
@@ -35,9 +35,9 @@ Esperado: `261:        for name, state in self.get_all_sensors(inactive=True).it
 
 ## Patch B — `lane_data` (sincronização com o OrcaSlicer)
 
-**Causa.** Ao atribuir um spool (`MMU_GATE_MAP GATE=n SPOOLID=x`), o Happy Hare grava o `lane_data` do Moonraker (o que o Orca lê) **antes** dos dados do Spoolman chegarem. Quando chegam, `_persist_gate_map()` chama `_moonraker_push_lane_data([])` — e lista vazia não grava nada. O gate fica `material: UNKNOWN`, `color: ""` para sempre.
+**Causa.** Ao atribuir um spool (`MMU_GATE_MAP GATE=n SPOOLID=x`), o Happy Hare grava o `lane_data` do Moonraker (o que o Orca lê) **antes** de os dados do Spoolman chegarem. Quando chegam, `_persist_gate_map()` chama `_moonraker_push_lane_data([])`, e uma lista vazia não grava nada. O gate fica `material: UNKNOWN`, `color: ""` para sempre.
 
-**Correção.** Lista vazia passa a regravar todos os gates:
+**Correção.** Uma lista vazia passa a regravar todos os gates:
 
 ```bash
 sed -i 's/self\._moonraker_push_lane_data(gate_ids)$/self._moonraker_push_lane_data(gate_ids or None)/' \
@@ -52,7 +52,7 @@ O Happy Hare upstream (moggieuk) já reescreveu esse trecho; o fork BunnyBox (ba
 
 **Causa.** O `virtual_sdcard.py` da QIDI abre arquivos **somente** em `/home/mks/printer_data/.temp/<nome>` — a cópia que o `/printer/print/start` do Moonraker da QIDI cria. O agente Moonraker do Orca manda `SDCARD_PRINT_FILE` direto; o arquivo só existe em `gcodes/`, e o Klipper responde `Unable to open file`. (O agente **Qidi** do Orca usa `print/start`, mas a sincronização dele lê a QIDI Box original e ignora a BunnyBox.)
 
-**Correção.** Se o arquivo existir em `gcodes/` e não houver cópia em `.temp/` (ou a de `gcodes/` for **mais nova**, para não imprimir versão antiga com o mesmo nome), abrir de `gcodes/`. `.3mf` mantém o comportamento da QIDI.
+**Correção.** Se o arquivo existir em `gcodes/` e não houver cópia em `.temp/` (ou a de `gcodes/` for **mais nova**, para não imprimir uma versão antiga com o mesmo nome), o arquivo é aberto de `gcodes/`. Arquivos `.3mf` mantêm o comportamento da QIDI.
 
 Trecho resultante em `_load_file()`:
 
@@ -65,7 +65,7 @@ Trecho resultante em `_load_file()`:
                     fname = direct
 ```
 
-Validação feita: `SDCARD_PRINT_FILE` com nome com espaço → imprime; `/printer/print/start` → continua funcionando; reenvio de versão nova com mesmo nome → imprime a nova.
+Validação feita: `SDCARD_PRINT_FILE` com nome com espaço → imprime; `/printer/print/start` → continua funcionando; reenvio de uma versão nova com o mesmo nome → imprime a nova.
 
 ## Patch D — opcional
 
@@ -73,6 +73,6 @@ O patch D (`runout_use_remaining`: imprimir a sobra do tubo quando o spool acaba
 
 ## Desfazer
 
-Cada patch deixa um `.bak` (manual) ou `.<data>.bak` (script) ao lado do arquivo. Copie de volta e `sudo systemctl restart klipper`.
+Cada patch deixa um `.bak` (manual) ou `.<data>.bak` (script) ao lado do arquivo. Copie-o de volta e rode `sudo systemctl restart klipper`.
 
 Próximo: [05-calibracao.md](05-calibracao.md).

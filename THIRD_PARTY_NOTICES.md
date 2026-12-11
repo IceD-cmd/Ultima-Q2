@@ -50,4 +50,4 @@ Os scripts aplicam trechos de código sobre arquivos que já estão na impressor
 
 ## Marcas
 
-QIDI, QIDI Q2, QIDI Box, Bambu Lab e OrcaSlicer são nomes dos respectivos donos, usados aqui só para dizer com o que o projeto é compatível. O Ultima-Q2 é independente e não é feito, endossado nem suportado pela QIDI nem pelos autores dos projetos acima.
+QIDI, QIDI Q2, QIDI Box, Bambu Lab e OrcaSlicer são nomes dos respectivos donos, usados aqui só para indicar com o que o projeto é compatível. O Ultima-Q2 é independente e não é feito, endossado nem suportado pela QIDI nem pelos autores dos projetos acima.

@@ -10,7 +10,7 @@ São três partes, nesta ordem:
 
 Antes de começar, leia [docs/1-downgrade/01-por-que-1.1.1.md](docs/1-downgrade/01-por-que-1.1.1.md): o que se ganha, o que se perde e por que a impressora fica na 1.1.1. Depois de instalar, o uso diário está em [docs/4-uso/01-uso-diario.md](docs/4-uso/01-uso-diario.md).
 
-**Não pule etapas e não mude configs fora do roteiro**: os problemas deste projeto quase sempre vieram de mexer antes da hora.
+**Não pule etapas e não mude configs fora do roteiro**: quase todos os problemas deste projeto vieram de mexer em algo antes da hora.
 
 ## O que você vai precisar
 
@@ -41,7 +41,7 @@ Guia completo: [Windows](docs/1-downgrade/02-downgrade-windows.md) ou [Linux](do
 
 ## 1.2 Gravar e atualizar
 
-- [ ] Conecte o PC na porta USB-C da placa (painel da parede esquerda) e ligue a impressora.
+- [ ] Conecte o PC à porta USB-C da placa (painel da parede esquerda) e ligue a impressora.
 - [ ] **Windows**: RKDevTool, aba de firmware → selecione o `.img` → **Switch** → **Upgrade** até 100%.
 - [ ] **ou Linux**: `adb reboot loader` → `sudo ./upgrade_tool ld` → só siga com `Mode=Loader` → `sudo ./upgrade_tool uf <imagem>.img` (nunca `lf`/`ef`).
 - [ ] Pendrive → tela: Configurações → Sistema → Verificar atualizações → **Offline**.
@@ -72,7 +72,7 @@ Sem GitHub na impressora: no PC, `scp -r Ultima-Q2 mks@<IP_DA_IMPRESSORA>:~/`; n
 
 - [ ] No menu, **`i` (instalação guiada)**, ou direto: `~/Ultima-Q2/ultima.sh setup`.
 
-Ela faz os passos abaixo, nesta ordem. O que já estiver feito é pulado; se parar no meio (ou na calibração), rode `ultima.sh setup` de novo e ela continua dali. Antes de cada mudança, faz backup em `~/ultima-backups`.
+Ela faz os passos abaixo, nesta ordem. O que já estiver feito é pulado; se parar no meio (ou na calibração), rode `ultima.sh setup` de novo, e ela continua dali. Antes de cada mudança, faz backup em `~/ultima-backups`.
 
 | Passo | O que acontece | Você faz | Detalhes |
 | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ Guia completo: [docs/3-orcaslicer/01-orcaslicer.md](docs/3-orcaslicer/01-orcasli
 - [ ] Printer settings → Basic information → Advanced → **Printer Agent = Moonraker** → salvar.
 - [ ] Aba **Device** → conectar por IP, Access Code em branco.
 - [ ] Aba **Prepare** → sincronizar filamentos: A1–A4 com as cores e materiais certos.
-- [ ] Envie uma impressão de teste: ela tem que **começar** (isso depende do patch C).
+- [ ] Envie uma impressão de teste: ela precisa **começar** (isso depende do patch C).
 - [ ] File → Export → Export Preset Bundle (backup).
 
 ---

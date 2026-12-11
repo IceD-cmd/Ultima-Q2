@@ -1,11 +1,11 @@
 # 2.5 Calibração
 
-Tudo pelo console do Fluidd/Mainsail. Os valores são os do autor, como referência: um resultado muito diferente indica problema mecânico.
+Tudo é feito pelo console do Fluidd/Mainsail. Os valores são os do autor, como referência: um resultado muito diferente indica problema mecânico.
 
 ## BunnyBox (Happy Hare)
 
 1. **Sensores**, com a config original (gate `^!mmu:PB1` em `mmu_hardware.cfg`): rode `MMU_SENSORS` (precisa do [patch A](04-patches-obrigatorios.md)) e carregue um filamento no slot 1. O sensor de gate deve disparar. **Não troque pinos sem confirmar**: um sensor "travado" depois de uma instalação ruim foi resolvido com reinstalação limpa, não com outro pino.
-2. **Engrenagem (gear)**: calibrar no gate 0 e salvar para todos. Resultado: `rotation_distance` **13.6** (pediu 100 mm, mediu 100 mm; o filamento passando pelo hub da box).
+2. **Engrenagem (gear)**: calibrar no gate 0 e salvar para todos. Resultado: `rotation_distance` **13.6** (100 mm pedidos, 100 mm medidos, com o filamento passando pelo hub da box).
 3. **Bowden**: resultado **752.7 mm**.
 4. `MMU_PRELOAD` em cada gate (0–3).
 

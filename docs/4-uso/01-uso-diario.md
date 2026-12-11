@@ -9,7 +9,7 @@ Manual de operação depois de tudo instalado ([PASSO-A-PASSO.md](../../PASSO-A-
 
 | Dado | Fonte |
 | --- | --- |
-| Temperaturas, velocidades, retração, purga: tudo que é técnico | OrcaSlicer |
+| Temperaturas, velocidades, retração, purga: tudo o que é técnico | OrcaSlicer |
 | Quantidade, cor, material, organização dos spools | Spoolman |
 | Qual spool está em qual gate | Happy Hare (gate map), via RFID ou `MMU_GATE_MAP` |
 
@@ -37,11 +37,11 @@ Padrão: malha `adaptive` (só a área das peças) e filamento fica no bico no f
 1. Tire o spool antigo do slot, se houver. Se o filamento **desse gate** estiver carregado até o bico, descarregue antes (Tela → slot → Unload). Um gate que não é o da cabeça sai com **Eject** (Tela → slot → Eject), sem descarregar a cabeça ([patch G](../2-instalador/10-ejetar-gate-livre.md)).
 2. Empurre a ponta do spool novo no slot até a box puxar sozinha. O Happy Hare pré-carrega e estaciona (`Filament detected and parked in gate n`).
 3. **Com tag RFID:** o spool é atribuído ao gate durante o pré-carregamento (`gate n <- spool X (..., during preload)`). Se a tag não passou pelo leitor, aparece `no tag read for gate n during the preload`; para tentar de novo girando o spool: `BB_RFID_AUTO READER=<n> GATE=<g> TURN=feed` (leitor 1 = gates 0–1, leitor 2 = gates 2–3).
-4. **Sem tag:** atribua à mão, `MMU_GATE_MAP GATE=<g> SPOOLID=<id>` ou pela Tela.
+4. **Sem tag:** atribua à mão, com `MMU_GATE_MAP GATE=<g> SPOOLID=<id>` ou pela Tela.
 
 ## Tirar um spool durante o print (patch G)
 
-Dá para tirar um spool que o print **não usa**: Tela → slot → **Eject** (ou `MMU_EJECT GATE=<n>`).
+É possível tirar um spool que o print **não usa**: Tela → slot → **Eject** (ou `MMU_EJECT GATE=<n>`).
 
 - Gate usado pelo print: recusado ("Gate n is used by this print").
 - G-code do Orca com a linha `_ULTIMA_ROLE ROLE={extrusion_role}` (preset do repositório): a ejeção espera o próximo infill esparso; o bico vai ao bin, a engrenagem recua (~16 s), o bico volta e o print segue. Mensagem: "Gate n will be ejected at the next sparse infill". Sem infill até o fim, ejeta quando o print termina.
@@ -76,10 +76,10 @@ Detalhes: [../2-instalador/09-fim-de-spool.md](../2-instalador/09-fim-de-spool.m
 
 ## Secar os filamentos na box
 
-Quem seca é o Happy Hare (`MMU_HEATER`), com o aquecedor e o sensor de umidade da box. Dois jeitos:
+Quem seca é o Happy Hare (`MMU_HEATER`), com o aquecedor e o sensor de umidade da box. Há duas formas:
 
 - **Tela (HelixScreen):** na tela da box, toque no indicador de umidade (a gota com %). Abre a tela de umidade do filamento: predefinição por material, temperatura, minutos e Iniciar/Parar. No Happy Hare 3.4.2 (BunnyBox) ela **não mostra a opção de girar** (a HelixScreen só oferece giro em Happy Hare 4.2+ ou com eSpooler) e manda só `MMU_HEATER DRY=1 TEMP= TIMER=`. Com o patch E, esse comando passa por uma macro que acrescenta `GATES=<vazios> ROTATE=1`: **o botão da tela também gira os gates vazios**, igual ao `SECAR_BOX`. O console mostra "Secagem: gira os gates vazios (0)". Sem gate vazio, seca sem giro. Para desligar esse acréscimo: `ULTIMA_PRINT_OPTS DRY_ROTATE=off` (volta com `auto`).
-- **Com giro: `SECAR_BOX`** (patch E). Seca a box inteira e **gira só os gates vazios**: num gate vazio a engrenagem gira o spool direto; num gate com filamento o Happy Hare faria só um vai-e-vem para não soltar a ponta, e a macro deixa esses parados. Sem gate vazio, seca sem giro. Pela lista de macros da HelixScreen ou pelo console:
+- **Com giro: `SECAR_BOX`** (patch E). Seca a box inteira e **gira só os gates vazios**: num gate vazio, a engrenagem gira o spool direto; num gate com filamento, o Happy Hare faria só um vai-e-vem para não soltar a ponta, e a macro deixa esses parados. Sem gate vazio, seca sem giro. Pela lista de macros da HelixScreen ou pelo console:
 
 ```
 SECAR_BOX                       ; 45 °C por 300 min
@@ -88,7 +88,7 @@ MMU_HEATER                      ; status
 MMU_HEATER STOP=1               ; parar (ou Parar na tela de umidade)
 ```
 
-Para girar um spool, tire o filamento do gate e prenda a ponta no spool. Limites do `mmu_parameters.cfg`: no máximo 65 °C (`heater_max_temp`: o Happy Hare recusa mais que isso, então ABS e nylon não chegam à temperatura da tabela); giro a cada 5 min (`heater_rotate_interval`); meta de umidade 5% (`heater_default_humidity`), na prática a secagem vai até o fim do tempo.
+Para girar um spool, tire o filamento do gate e prenda a ponta no spool. Limites do `mmu_parameters.cfg`: no máximo 65 °C (`heater_max_temp`: o Happy Hare recusa valores acima disso, então ABS e nylon não chegam à temperatura da tabela); giro a cada 5 min (`heater_rotate_interval`); meta de umidade 5% (`heater_default_humidity`), na prática, a secagem vai até o fim do tempo.
 
 ## Avisos comuns
 
@@ -117,6 +117,6 @@ Sem o instalador, à mão:
 
 Patch em Python (A, B, C, D, F, G, RFID) → `sudo systemctl restart klipper`. Só config (E, `bb_rfid.cfg`, `mmu_parameters.cfg`) → `FIRMWARE_RESTART` basta.
 
-Backups: o instalador guarda os 10 mais recentes em `~/ultima-backups` e restaura com `ultima.sh restore`.
+Backups: o instalador guarda os 10 mais recentes em `~/ultima-backups` e os restaura com `ultima.sh restore`.
 
 Limpeza ocasional (SSH, em `~/printer_data/config`): o `SAVE_CONFIG_QD` cria um `printer-AAAAMMDD_HHMMSS.cfg` por print. Para manter só os 3 mais recentes: `ls -1t printer-2026*.cfg | tail -n +4 | xargs -r rm` (confira antes com `ls -1t printer-2026*.cfg`).

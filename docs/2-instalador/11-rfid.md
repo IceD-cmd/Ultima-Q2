@@ -1,6 +1,6 @@
 # 2.11 RFID na QIDI Box (sem alterar o firmware da box)
 
-> **Precisa do Spoolman.** O módulo identifica o spool no Spoolman e o atribui ao gate; sem Spoolman, as tags são lidas mas nada é atribuído. Com `ultima.sh spoolman off`, o instalador recusa `install rfid` e o `install all` deixa este módulo de fora ([2.6](06-spoolman.md)).
+> **Precisa do Spoolman.** O módulo identifica o spool no Spoolman e o atribui ao gate; sem Spoolman, as tags são lidas, mas nada é atribuído. Com `ultima.sh spoolman off`, o instalador recusa `install rfid` e o `install all` deixa este módulo de fora ([2.6](06-spoolman.md)).
 
 A box da Q2 Combo tem **2 leitores FM17550** (ISO14443A); cada um atende 2 slots:
 
@@ -16,7 +16,7 @@ O firmware da QIDI só lê tags no formato QIDI; com o BunnyBox, o RFID fica des
 1. O pacote oficial [Q2_V1.1.1](https://github.com/QIDITECH/QIDI_Q2/releases/tag/Q2_V1.1.1) contém o firmware exato da box (`home/mks/mcu_box_to_v2_1.1.3.bin`, dentro do `.deb` SOC). O dicionário de comandos embutido nele (81 comandos) inclui o **SPI genérico do Klipper**: `spi_transfer oid=%c data=%*s` e `spi_send`.
 2. O módulo da QIDI (`box_rfid.so`, só compilado) cria o barramento com `MCU_SPI_from_config` e registra o leitor com `config_fm17550 oid=%d spi_oid=%d`.
 3. Com `spi_transfer`, o Python do Klipper lê/escreve qualquer registrador do FM17550 (mapa compatível com o MFRC522, o mesmo usado pelo Valve Oil).
-4. **Pegadinha descoberta no teste:** sem o comando da QIDI (`config_fm17550` + `fm17550_init_cb`), os leitores ficam desligados e respondem `0xFF`. O módulo chama a inicialização da QIDI antes de usar o SPI.
+4. **Armadilha descoberta no teste:** sem o comando da QIDI (`config_fm17550` + `fm17550_init_cb`), os leitores ficam desligados e respondem `0xFF`. O módulo chama a inicialização da QIDI antes de usar o SPI.
 
 ## Arquivos
 
@@ -80,15 +80,15 @@ turn_speed: 40        # (TURN=feed) mm/s do avanço de leitura (10–120)
 1. `POST /api/v1/tag/scan` → `matched_spool_id` (e transmite a leitura para a interface do Spoolman).
 2. Bambu: se a tag não estiver vinculada, procura `GET /api/v1/spool?lot_nr=<tray_uid>` (o UID de bandeja, igual nas duas tags do mesmo spool) e vincula esta tag também.
 3. Tag de marca sem spool: com `auto_create`/`CREATE=1`, cria vendor, filamento (densidade típica por material) e spool (`lot_nr` = tray UID na Bambu) e vincula a tag.
-4. `MMU_GATE_MAP GATE=g SPOOLID=id` → com o [patch B](04-patches-obrigatorios.md) o Orca recebe na sincronização.
+4. `MMU_GATE_MAP GATE=g SPOOLID=id` → com o [patch B](04-patches-obrigatorios.md), o Orca recebe o spool na sincronização.
 
 ## Fluxo automático
 
 1. Você insere o filamento. O Happy Hare faz o **pré-carregamento normal**, e o `bb_rfid` lê o leitor **durante** o pré-carregamento, que já puxa filamento e gira o spool.
 2. **Se a tag passou pelo leitor nesse tempo**, o spool é atribuído ao gate na hora (`gate N <- spool X (..., during preload)`), sem nenhum movimento extra.
 3. **Se não passou**, com `turn: none` (padrão desde 28/11/2026; instalado na impressora em 28/11, ainda não testado com um spool real) nada mais se move: o console mostra `no tag read for gate N during the preload; gate mapping unchanged` e o mapeamento fica como estava. Para tentar de novo girando o spool: `BB_RFID_AUTO READER=<n> GATE=<g> TURN=feed`.
-   Com `turn: feed` (o padrão até 28/11/2026), se o pré-carregamento terminou bem (gate status 1/2), o `bb_rfid` avança o filamento de forma contínua até `turn_length` (blocos de `turn_step` = 100 mm, enfileirados direto na função de movimento do Happy Hare para o motor não parar), lendo enquanto o spool gira, com progresso no console a cada ~150 mm. Achou a tag, para; no fim, **recua exatamente o que avançou**. Tirar o filamento interrompe. Puxar o filamento para girar o spool é o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub com o leitor ligado.
-4. Ao fim de cada leitura a antena do leitor é desligada.
+   Com `turn: feed` (o padrão até 28/11/2026), se o pré-carregamento terminou bem (gate status 1/2), o `bb_rfid` avança o filamento de forma contínua até `turn_length` (blocos de `turn_step` = 100 mm, enfileirados direto na função de movimento do Happy Hare para o motor não parar), lendo enquanto o spool gira, com progresso no console a cada ~150 mm. Ao achar a tag, ele para; no fim, **recua exatamente o que avançou**. Tirar o filamento interrompe. Puxar o filamento para girar o spool é o mesmo princípio do `READ_RFID` da QIDI na box da Max 4, que, segundo a [engenharia reversa do Valve Oil](https://github.com/thelegendtubaguy/Valve-Oil/blob/main/openspec/observations/qidi-box/material-metadata.md), leva o filamento do slot em direção ao hub com o leitor ligado.
+4. Ao fim de cada leitura, a antena do leitor é desligada.
 
 Proteções: um disparo por inserção (o sensor de pré-gate oscila ao inserir), 15 s de intervalo mínimo por gate, nunca roda imprimindo, não roda com filamento carregado no extrusor. A tag do spool do **outro gate do mesmo leitor** (o leitor enxerga os dois) é ignorada, exceto quando aquele gate está vazio ou teve o filamento retirado desde a atribuição; assim, trocar spools entre os dois gates de um leitor funciona. Essa informação de "retirado" fica só na memória: depois de reiniciar o Klipper com spools trocados, rode `BB_RFID_AUTO READER=<n> GATE=<g>`.
 
@@ -111,11 +111,11 @@ O chip em branco vira só um identificador; os dados ficam no Spoolman.
 
 1. Cadastre o spool no Spoolman.
 2. Cole um chip NTAG em **cada face** do spool.
-3. Carregue o spool num gate e `MMU_GATE_MAP GATE=<g> SPOOLID=<id>`.
+3. Carregue o spool num gate e rode `MMU_GATE_MAP GATE=<g> SPOOLID=<id>`.
 4. Com uma face voltada para o leitor: `BB_RFID_LINK READER=<n> GATE=<g>`. Se não achar a tag, gire o spool um pouco com a mão e repita.
 5. Vire o spool (ou leve-o ao outro slot do mesmo leitor) e repita o passo 4 para o segundo chip.
 
-Daí em diante o spool é reconhecido em qualquer slot. Para reaproveitar o chip, vincule-o a outro spool.
+Daí em diante, o spool é reconhecido em qualquer slot. Para reaproveitar o chip, vincule-o a outro spool.
 
 ## Limitações conhecidas
 
