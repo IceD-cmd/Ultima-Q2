@@ -7,14 +7,14 @@ Mesmo caminho do [guia por Linux](02-downgrade-linux.md), com as ferramentas ofi
 1. regravar a eMMC com a imagem de fábrica (volta para a 1.0.x);
 2. atualizar para a 1.1.1 por pendrive (offline).
 
-O firmware novo (01.01.02+) **não aceita** o pacote 1.1.1 por pendrive sozinho; por isso o passo 1. Se o Windows não detectar a placa no passo 4, use o [guia por Linux](02-downgrade-linux.md): foi o que aconteceu na impressora do autor do Ultima-Q2.
+O firmware novo (01.01.02+) **não aceita** o pacote 1.1.1 por pendrive sozinho; por isso existe o passo 1. Se o Windows não detectar a placa no passo 4, use o [guia por Linux](02-downgrade-linux.md): foi o que aconteceu na impressora do autor do Ultima-Q2.
 
 > **A eMMC será apagada** (configs do Klipper incluídas). Faça backup antes.
 
 ## 0. Antes de começar
 
-- **Bloqueie a internet da impressora no roteador**, para ela não oferecer nem aplicar update automático depois do downgrade. O autor do post bloqueou o MAC da impressora no roteador; no guia por Linux usamos o bloqueio de acesso à internet por dispositivo (controle parental), não o filtro MAC do Wi-Fi. Fixe o IP dela no DHCP.
-- **Backup** das configs (no firmware novo o usuário SSH é `qidi`; no 1.1.1, `mks`). No PowerShell:
+- **Bloqueie a internet da impressora no roteador**, para que ela não ofereça nem aplique atualização automática depois do downgrade. O autor do post bloqueou o MAC da impressora no roteador; no guia por Linux usamos o bloqueio de acesso à internet por dispositivo (controle parental), não o filtro MAC do Wi-Fi. Fixe o IP dela no DHCP.
+- **Backup** das configs (no firmware novo, o usuário SSH é `qidi`; na 1.1.1, `mks`). No PowerShell:
 
 ```powershell
 scp -r qidi@<IP_DA_IMPRESSORA>:~/printer_data/config .\q2-backup
@@ -42,8 +42,8 @@ Na raiz do pendrive FAT32, crie a pasta `QD_Update` e coloque nela **os 3 arquiv
 
 ## 3. Drivers e RKDevTool
 
-1. Extraia o `DriverAssistant_v5.12.zip` e rode `DriverInstall.exe`. Clique **primeiro em desinstalar** o driver (evita conflito) e **depois em instalar**.
-2. Extraia e abra o `RKDevTool.exe`. A interface vem em chinês: para inglês, abra o `config.ini` na pasta do RKDevTool, ponha `Language=2` e reabra o programa.
+1. Extraia o `DriverAssistant_v5.12.zip` e rode `DriverInstall.exe`. Clique **primeiro em desinstalar** o driver (para evitar conflito) e **depois em instalar**.
+2. Extraia e abra o `RKDevTool.exe`. A interface vem em chinês: para inglês, abra o `config.ini` na pasta do RKDevTool, defina `Language=2` e reabra o programa.
 3. Vá para a **segunda aba**, a de gravação de firmware (*Upgrade Firmware*).
 4. Clique no botão da **esquerda** (*Firmware*, ícone de pasta) e escolha o arquivo `.img` extraído.
 
@@ -52,7 +52,7 @@ Na raiz do pendrive FAT32, crie a pasta `QD_Update` e coloque nela **os 3 arquiv
 1. Desça a mesa **pelo menos até a metade** e **desligue** o Q2.
 2. Dentro da câmara, na parede **esquerda**, tire os **2 parafusos** do painel plástico. Atrás dele fica a placa AP/SOC, com uma porta **USB-C**.
 3. Ligue o cabo USB-A → USB-C entre o PC e essa porta.
-4. Ligue a impressora. O RKDevTool deve mudar e mostrar que achou o dispositivo (no q2-wiki: `ADB device detected`).
+4. Ligue a impressora. O RKDevTool deve indicar que encontrou o dispositivo (no q2-wiki: `ADB device detected`).
 
 Se nada aparecer: confira se o cabo é de dados, reinstale o driver (desinstalar → instalar) e troque de porta USB no PC. Se ainda assim não detectar, siga pelo [guia por Linux](02-downgrade-linux.md).
 
@@ -67,9 +67,9 @@ Não desligue nada durante a gravação.
 ## 6. Subir para a 1.1.1
 
 1. Logo ao religar, aparece um erro de firmware antigo. **É esperado** (a imagem gravada é a 1.0.x); não entre em pânico. O q2-wiki registra que, depois da regravação, a interface sobe em **chinês**: troque o idioma em Configurações.
-2. Coloque o pendrive do passo 2 e faça a atualização **offline** pela tela (Configurações → Sistema → Verificar atualizações → Offline). O autor do post trocou o idioma antes do update; tanto faz a ordem. Não desligue até terminar.
+2. Coloque o pendrive do passo 2 e faça a atualização **offline** pela tela (Configurações → Sistema → Verificar atualizações → Offline). O autor do post trocou o idioma antes da atualização; a ordem não importa. Não desligue até terminar.
 3. **Não faça atualização online.** O guia do q2-wiki termina com "Online Update" porque é para restaurar o firmware mais recente; aqui o objetivo é ficar na 1.1.1.
-4. Sobre a Box durante o update: no guia por Linux ela ficou desligada; a wiki atual da QIDI diz para mantê-la ligada. Siga a que funcionar para você.
+4. Sobre a Box durante a atualização: no guia por Linux, ela ficou desligada; a wiki atual da QIDI diz para mantê-la ligada. Siga a orientação que funcionar para você.
 
 ## 7. Conferir
 

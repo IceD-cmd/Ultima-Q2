@@ -2,7 +2,7 @@
 
 > **Item 10 (`WIPE_SPEED`), 07/12/2026:** a limpeza do bico no `PRINT_END` passa a rodar a 120% da velocidade do AIO (F6000 em vez de F5000). Escolha do autor pelo barulho da limpeza, ainda sem medição na impressora. Testado fora da impressora: macro renderizada com o Jinja do Klipper e saída comparada linha a linha com o `WIPE` do AIO (a 100%, idêntica). **Ainda não rodou na impressora.**
 >
-> **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (pega esse erro na versão antiga, 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
+> **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (detecta esse erro na versão antiga e dá 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
 >
 > **Itens 5, 6 e 7 (`HEAT`, `CUT`, `END_DROP`), 01/12/2026:** escritos depois da leitura do `BOX_CUSTOM_PARK` da impressora do autor. Testados fora da impressora: instalador (instalar, repetir, reverter) numa cópia do `gcode_macro.cfg` do AIO e macros renderizadas com Jinja em 10 cenários. **Ainda não rodaram num print.**
 >
@@ -22,7 +22,7 @@ Medido no `klippy.log` de 27/11/2026, em 4 impressões (AIO RC3.04, KAMP ligado)
 O que isso mostra:
 
 - **O KAMP funciona.** Em todas as impressões ele achou os objetos e adaptou a área. Como as peças ocupavam quase a mesa toda (X 16–260, Y 43–225), a malha caiu só de 6×6 para 6×5 pontos.
-- **A sonda é uma célula de carga** (`WEIGHT:CS1237 ZERO` no log): ela faz tara em cada ponto e tira 2 amostras a 5 mm/s. Dá uns 5 s por ponto. É isso que pesa, não o KAMP.
+- **A sonda é uma célula de carga** (`WEIGHT:CS1237 ZERO` no log): ela faz tara em cada ponto e tira 2 amostras a 5 mm/s. São cerca de 5 s por ponto. É isso que pesa, não o KAMP.
 - **O Z tilt custa 10–20 s.** Não vale pular: a malha é medida depois do tilt.
 - **A espera de aquecimento varia muito** (35–325 s) e não depende da malha.
 
@@ -31,7 +31,7 @@ O que isso mostra:
 1. **`G29` novo**, em `ultima_print_start.cfg`, incluído no `printer.cfg` depois do `gcode_macro.cfg`. O Klipper aplica a seção posterior por cima da anterior, então o `gcode_macro.cfg` do AIO não é editado para isso.
    - Três modos de malha: `adaptive` (padrão, igual a hoje), `saved` (carrega a malha `default`, sem sondar) e `full` (mesa inteira, salva como `default`).
    - `adaptive` sem objetos no G-code passa a carregar a malha `default`. Antes, o KAMP esperava 5 s e sondava a mesa inteira.
-   - Re-home só do Z dentro do `G29`, porque a mesa está quente e o PRINT_START já fez home completo. O `G28` completo só acontece se a máquina não estiver homed (G29 rodado à mão).
+   - Novo home só do Z dentro do `G29`, porque a mesa está quente e o PRINT_START já fez home completo. O `G28` completo só acontece se a máquina ainda não tiver feito home (G29 rodado à mão).
    - Sai o `G4 P5000` antes do `SAVE_CONFIG_QD`.
    - **Corrige um bug do G29 do AIO:** com `G32` e sem malha `default`, ele chamava `BED_MESH_CALIBRATE PROFILE=default`, que o KAMP reduz à área das peças. A `default` ficava parcial. O modo `full` usa `_BED_MESH_CALIBRATE`, a versão original sem o KAMP.
 2. **`ULTIMA_PRINT_OPTS`**, para escolher os modos sem editar arquivo (gravado em `saved_variables.cfg`).
@@ -117,11 +117,11 @@ Se um print com `ONCE=1` for cancelado antes do `G29`, a escolha vale para o pr�
 
 ### Manter a malha `default` boa
 
-O modo `saved` só presta se a `default` foi medida com a mesma placa e numa temperatura parecida. Para refazer: aqueça a mesa na temperatura de uso, espere uns 10 min e rode `G29 MESH=full`. Isso também roda sozinho quando falta a `default`.
+O modo `saved` só funciona bem se a `default` foi medida com a mesma placa e numa temperatura parecida. Para refazer: aqueça a mesa na temperatura de uso, espere uns 10 min e rode `G29 MESH=full`. Isso também roda sozinho quando falta a `default`.
 
 ## Opcional: sonda mais rápida
 
-Não aplicado pelo script. Em `[probe]` do `printer.cfg`: `samples: 2`, `speed: 5`, `lift_speed: 5`, `sample_retract_dist: 3`. No log de 27/11, as duas amostras de um ponto diferem uns 0,008 mm (tolerância configurada: 0,02). Com `samples: 1`, cada ponto perde uns 2 s (~60 s numa malha 6×5), ao custo de não haver mais média nem conferência de tolerância. Antes de mudar, compare `PROBE_ACCURACY SAMPLES=10` com os valores atuais e com os novos. A velocidade de descida não foi testada: com uma célula de carga, descer mais rápido pode mudar a leitura.
+O script não aplica isto. Em `[probe]` do `printer.cfg`: `samples: 2`, `speed: 5`, `lift_speed: 5`, `sample_retract_dist: 3`. No log de 27/11, as duas amostras de um ponto diferem uns 0,008 mm (tolerância configurada: 0,02). Com `samples: 1`, cada ponto perde uns 2 s (~60 s numa malha 6×5), ao custo de não haver mais média nem conferência de tolerância. Antes de mudar, compare `PROBE_ACCURACY SAMPLES=10` com os valores atuais e com os novos. A velocidade de descida não foi testada: com uma célula de carga, descer mais rápido pode mudar a leitura.
 
 ## Desfazer
 
@@ -131,4 +131,4 @@ cd ~/Ultima-Q2
 sudo systemctl restart klipper
 ```
 
-Isso remove o include, o `ultima_print_start.cfg` e a linha `_ULTIMA_HEAT_AT_BIN` do `PRINT_START`, e devolve o `G1 Z{256 - 5}` original ao `PRINT_END`. As duas correções do `gcode_macro.cfg` ficam, porque são correções de bug. Para voltar o arquivo inteiro: `cp gcode_macro.cfg.pre_printstart.bak gcode_macro.cfg`.
+Isso remove o include, o `ultima_print_start.cfg` e a linha `_ULTIMA_HEAT_AT_BIN` do `PRINT_START`, e devolve o `G1 Z{256 - 5}` original ao `PRINT_END`. As duas correções do `gcode_macro.cfg` ficam, porque são correções de bug. Para restaurar o arquivo inteiro: `cp gcode_macro.cfg.pre_printstart.bak gcode_macro.cfg`.

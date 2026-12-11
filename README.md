@@ -9,16 +9,16 @@
 
 O Ultima-Q2 reúne um instalador, patches e documentação para a **QIDI Q2 Combo**: a box passa a ser controlada pelo Klipper com o Happy Hare, os spools ficam organizados no Spoolman e o fatiamento e o envio são feitos pelo OrcaSlicer, tudo na rede local.
 
-O código foi desenvolvido para o firmware oficial **1.1.1**. Não é uma recomendação de versão: é a versão em que essa integração é possível hoje, pelos motivos abaixo.
+O código foi desenvolvido para o firmware oficial **1.1.1**. Não é uma recomendação de versão: é a versão em que esta integração é possível hoje, pelos motivos abaixo.
 
 > **Aviso.** Regravar a eMMC apaga a impressora. Patches em código do Klipper/Happy Hare se perdem em qualquer atualização. Use por sua conta e risco.
 
 ## Por que o código é feito para a 1.1.1
 
-- **É o firmware em que o mod da box instala.** O AIO do [Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), que põe o Happy Hare e a HelixScreen, só permite instalar no layout `legacy_mks` (usuário `mks`), que é o da 1.1.1. A partir da 1.1.2 o sistema muda (usuário `qidi`, serviço `qidi-client`) e o AIO marca o firmware como "unsupported".
+- **É o firmware em que o mod da box instala.** O AIO do [Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser), que instala o Happy Hare e a HelixScreen, só permite instalar no layout `legacy_mks` (usuário `mks`), que é o da 1.1.1. A partir da 1.1.2, o sistema muda (usuário `qidi`, serviço `qidi-client`) e o AIO marca o firmware como "unsupported".
 - **Nas versões seguintes, a QIDI tira a configuração da box do Fluidd.** Do 01.01.02.01 em diante, a QIDI passou o controle para o app QIDI Maker e orienta configurar o filamento da box pelo QIDI Studio, não pelo Fluidd. Na 01.01.03.04, a página de edição de filamento do Fluidd foi escondida. É outro modelo de uso, com o qual este projeto não é compatível.
 
-Quem prefere o firmware atual com o QIDI Studio e o QIDI Maker não tem o que usar aqui. Quem usa o projeto fica sem as correções da QIDI lançadas depois da 1.1.1, sem o app e sem suporte oficial, num Debian 11 já fora de suporte. Fontes, perdas e ganhos: **[docs/1-downgrade/01-por-que-1.1.1.md](docs/1-downgrade/01-por-que-1.1.1.md)**.
+Para quem prefere o firmware atual com o QIDI Studio e o QIDI Maker, este projeto não serve. Quem usa o projeto fica sem as correções da QIDI lançadas depois da 1.1.1, sem o app e sem suporte oficial, num Debian 11 já fora de suporte. Fontes, perdas e ganhos: **[docs/1-downgrade/01-por-que-1.1.1.md](docs/1-downgrade/01-por-que-1.1.1.md)**.
 
 ## O que se ganha
 
@@ -114,7 +114,7 @@ tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser 
 
 - u/BBQShapesNumba1, no r/QidiTech3D ("How to revert QIDI Q2 to V1.1.1 if you're like me and hate the update..."), com a dica de u/Own-Procedure3178 — procedimento do downgrade por Windows ([docs/1-downgrade/02-downgrade-windows.md](docs/1-downgrade/02-downgrade-windows.md))
 - [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload) — `runout_use_remaining` (patch 0009), base do patch D
-- [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO, `gcode_macro.cfg` e KAMP de que o patch E parte
+- [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO, `gcode_macro.cfg` e KAMP, dos quais parte o patch E
 - [Wazzup77/Happy-Hare (branch bunnybox)](https://github.com/Wazzup77/Happy-Hare) e [moggieuk/Happy-Hare](https://github.com/moggieuk/Happy-Hare)
 - [thelegendtubaguy/Valve-Oil](https://github.com/thelegendtubaguy/Valve-Oil) — decodificadores de tags, catálogo de códigos e observações de hardware da QIDI Box (GPLv3)
 - [Bambu-Research-Group/RFID-Tag-Guide](https://github.com/Bambu-Research-Group/RFID-Tag-Guide) — layout das tags Bambu
@@ -126,6 +126,6 @@ tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser 
 
 ## Licença
 
-GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, de onde vem parte do código e o catálogo em `rfid/`. O Ultima-Q2 distribui só o próprio código; o que é de terceiros é baixado da fonte original na instalação. Licença de cada componente, o que foi portado e de onde: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+GPL-3.0-only (ver [LICENSE](LICENSE)), a mesma do Valve Oil, do qual vêm parte do código e o catálogo em `rfid/`. O Ultima-Q2 distribui só o próprio código; o que é de terceiros é baixado da fonte original na instalação. Licença de cada componente, o que foi portado e de onde: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Projeto independente: não é feito, endossado nem suportado pela QIDI nem pelos autores dos projetos citados.

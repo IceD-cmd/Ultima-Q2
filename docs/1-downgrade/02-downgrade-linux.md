@@ -12,7 +12,7 @@ Os guias oficiais usam Windows (RKDevTool): esse caminho está em [02-downgrade-
 ## 0. Antes de começar
 
 - **Bloqueie a internet da impressora no roteador** (bloqueio de acesso à internet / controle parental por dispositivo, **não** o filtro MAC do Wi-Fi). Assim ela não se atualiza sozinha quando subir na 1.0.x. Fixe o IP dela no DHCP.
-- **Backup** das configs (no firmware novo o usuário SSH é `qidi`; no antigo, `mks`):
+- **Backup** das configs (no firmware novo, o usuário SSH é `qidi`; no antigo, `mks`):
 
 ```bash
 scp -r qidi@<ip-da-impressora>:~/printer_data/config ./q2-backup-$(date +%F)
@@ -58,7 +58,7 @@ sudo mkfs.vfat -F 32 /dev/sdX1          # sdX = seu pendrive
 ## 4. Conectar a placa
 
 1. Desça a mesa até a metade e **desligue** o Q2.
-2. Tire os 2 parafusos do painel plástico da parede **esquerda** dentro da câmara. Atrás dele fica a placa AP/SOC com uma porta **USB-C**.
+2. Tire os 2 parafusos do painel plástico da parede **esquerda** dentro da câmara. Atrás dele fica a placa AP/SOC, com uma porta **USB-C**.
 3. Ligue um cabo USB-A → USB-C **de dados** entre o PC Linux e essa porta.
 4. Ligue a impressora.
 
@@ -85,14 +85,14 @@ sudo ./upgrade_tool uf ~/KLP_IMG_QD_Q2_V1.0.1_20250505_Release.img
 
 ## 6. Subir para a 1.1.1
 
-1. Ao religar, um erro "MCU Protocol error" / firmware antigo é **esperado** (a imagem é 1.0.1).
-2. Desligue, tire o USB, coloque o pendrive. Na vez em que o autor fez, a **Box ficou desligada** durante o update. (A wiki atual da QIDI diz para manter a Box ligada; siga a que funcionar para você.)
+1. Ao religar, um erro "MCU Protocol error" / firmware antigo é **esperado** (a imagem é a 1.0.1).
+2. Desligue, tire o USB, coloque o pendrive. Quando o autor fez o procedimento, a **Box ficou desligada** durante a atualização. (A wiki atual da QIDI diz para manter a Box ligada; siga a orientação que funcionar para você.)
 3. Na tela: Configurações → Sistema → Verificar atualizações → **Offline**. Não desligue até terminar.
-4. **Não aceite update online** em nenhum momento.
+4. **Não aceite atualização online** em nenhum momento.
 
 ## 7. Conferir
 
-- Tela mostra **1.1.1**; SSH agora é `mks@<ip>` (senha padrão `makerbase`).
+- A tela mostra **1.1.1**; o SSH agora é `mks@<ip>` (senha padrão `makerbase`).
 - Teste a Box (carga/ejeção em cada slot) **antes** de qualquer mod.
 - Siga para [../2-instalador/02-base.md](../2-instalador/02-base.md).
 

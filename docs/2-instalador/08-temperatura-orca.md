@@ -12,7 +12,7 @@ Durante o print, nada: o Happy Hare já usa a temperatura atual do bico, definid
 
 O patch só age quando o Happy Hare aquece o bico por conta própria. Na prática: load, unload ou eject pela tela com o bico frio, ou o carregamento inicial antes de o fatiador definir a temperatura. Antes ele usava `max(temperatura do Spoolman, default_extruder_temp)` para o gate. Agora usa, nesta ordem:
 
-1. a temperatura que o Orca mandou para a ferramenta desse gate no último print que o usou (`MMU_SLICER_TOOL_MAP TOOL=n TEMP=...`, no start G-code), guardada em `saved_variables.cfg` como `mmu_ultima_orca_gate_temp`, que sobrevive ao fim do print e a restarts;
+1. a temperatura que o Orca mandou para a ferramenta desse gate no último print que o usou (`MMU_SLICER_TOOL_MAP TOOL=n TEMP=...`, no start G-code), guardada em `saved_variables.cfg` como `mmu_ultima_orca_gate_temp`, que sobrevive ao fim do print e a reinicializações;
 2. se o gate ainda não foi usado num print desde a instalação: `default_extruder_temp` do `mmu_parameters.cfg`, que o instalador muda de 200 para **215 °C**.
 
 A lista é por gate (0–3) e atualizada no começo de cada print, para os gates que o print usa. Trocar o material de um gate sem imprimir com ele deixa o valor antigo até o próximo print que use aquele gate.
@@ -43,4 +43,4 @@ cd ~/Ultima-Q2
 sudo systemctl restart klipper
 ```
 
-Restaura o `mmu.py` e o `mmu_parameters.cfg` dos backups. A variável `mmu_ultima_orca_gate_temp` fica em `saved_variables.cfg`, sem efeito.
+Isso restaura o `mmu.py` e o `mmu_parameters.cfg` a partir dos backups. A variável `mmu_ultima_orca_gate_temp` fica em `saved_variables.cfg`, sem efeito.

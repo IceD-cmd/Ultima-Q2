@@ -6,11 +6,11 @@ Modo **`push`**: o mapa de gates vive na impressora; o Happy Hare avisa o Spoolm
 
 O Spoolman serve para quantidade, cor, material e organização. Parâmetros técnicos (temperatura incluída) vêm só do OrcaSlicer; com o [patch F](08-temperatura-orca.md), o Happy Hare nunca usa a temperatura cadastrada no Spoolman.
 
-Spool acabou: no Spoolman, zere o peso restante (se ele ainda mostrar sobra) e **arquive** o spool. São coisas diferentes: zerar muda o peso; arquivar tira o spool das listas sem apagar o histórico.
+Quando o spool acabar: no Spoolman, zere o peso restante (se ele ainda mostrar sobra) e **arquive** o spool. São coisas diferentes: zerar muda o peso; arquivar tira o spool das listas sem apagar o histórico.
 
 ## Servidor (docker)
 
-Spoolman 0.27.0 em `/opt/stacks/spoolman` no servidor. Para o Fluidd/Mainsail conseguirem falar com ele, liberar CORS no `docker-compose.yml` (ajuste os IPs) e recriar o container:
+Spoolman 0.27.0 em `/opt/stacks/spoolman` no servidor. Para que o Fluidd/Mainsail consiga se comunicar com ele, libere o CORS no `docker-compose.yml` (ajuste os IPs) e recrie o container:
 
 ```yaml
     environment:
@@ -33,11 +33,11 @@ Em `~/printer_data/config/mmu/base/mmu_parameters.cfg`:
 spoolman_support: push
 ```
 
-Reinicie o Moonraker, depois `FIRMWARE_RESTART`. Confira `http://<ip>/server/spoolman/status` → `spoolman_connected: true`.
+Reinicie o Moonraker e depois rode `FIRMWARE_RESTART`. Confira `http://<ip>/server/spoolman/status` → `spoolman_connected: true`.
 
 ## Atribuir spools aos gates
 
-Pelo console (o botão Save do Fluidd falhou para um gate). Os IDs abaixo são os do autor; use os do seu Spoolman:
+Use o console (o botão Save do Fluidd falhou para um gate). Os IDs abaixo são os do autor; use os do seu Spoolman:
 
 ```
 MMU_GATE_MAP GATE=0 SPOOLID=4

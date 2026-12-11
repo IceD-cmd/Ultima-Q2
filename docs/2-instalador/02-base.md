@@ -26,7 +26,7 @@ sudo apt update
 sudo apt install -y git
 ```
 
-Se um dia o `apt update` der 404 também no `deb.debian.org`, o bullseye foi movido para o arquivo histórico do Debian. Aí troque as duas linhas por:
+Se um dia o `apt update` der 404 também no `deb.debian.org`, o bullseye terá sido movido para o arquivo histórico do Debian. Nesse caso, troque as duas linhas por:
 
 ```
 deb http://archive.debian.org/debian bullseye main contrib non-free
@@ -40,7 +40,7 @@ sudo cp /etc/hosts /etc/hosts.bak
 sudo nano /etc/hosts
 ```
 
-Acrescentar:
+Acrescente:
 
 ```
 0.0.0.0 api.qidi3dprinter.com
@@ -48,6 +48,6 @@ Acrescentar:
 0.0.0.0 us-mqtt.qidimaker.com
 ```
 
-O bloqueio no roteador (feito antes do downgrade) continua valendo; se você mantiver, libere temporariamente o acesso ao GitHub enquanto instala o AIO.
+O bloqueio no roteador (feito antes do downgrade) continua valendo; se você o mantiver, libere temporariamente o acesso ao GitHub enquanto instala o AIO.
 
 Próximo: [03-aio-superuser.md](03-aio-superuser.md).
