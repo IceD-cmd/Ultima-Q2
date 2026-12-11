@@ -91,7 +91,7 @@ Opções: `--yes` responde sim a todas as perguntas, inclusive de `revert` e `re
 - **Remoção independente da ordem:** cada patch desfaz só o que ele escreveu. Remover o D não desfaz o F nem o G, e o contrário.
 - **Reinstalar o que já está instalado** (`install` de novo, `reapply`) não muda nada nem acusa erro: cada script reconhece o próprio código e segue.
 - **Reinício adequado:** código Python (A–D, F, G, RFID) → `sudo systemctl restart klipper`; só config (E) → `FIRMWARE_RESTART`; Spoolman → Moonraker e Klipper; Fluidd oficial → só o nginx (`reload`). Pergunta antes, nunca reinicia com a impressora imprimindo, e espera o Klipper voltar `ready`.
-- **Alerta:** se o `moonraker.conf` oferece atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
+- **Alerta:** se o `moonraker.conf` oferecer atualizar o Happy Hare pelo Fluidd/Mainsail, o `doctor` avisa para não atualizar: isso troca o fork BunnyBox e apaga os patches.
 
 ## Atualizar o Ultima-Q2
 
