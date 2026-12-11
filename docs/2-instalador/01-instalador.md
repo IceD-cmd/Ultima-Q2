@@ -119,6 +119,7 @@ Na impressora, com o GitHub liberado:
 | `orca/` | nada na impressora; avisa para reimportar o preset no OrcaSlicer |
 | `fluidd/macros_layout.json` | se a organização das macros foi aplicada (passo 7 ou `ultima.sh macros`), reaplica no fim; senão, só avisa |
 | `scripts/spoolman_config.py` | nada; avisa para rodar `ultima.sh spoolman <URL>` de novo, se usa Spoolman |
+| `third_party/`, `scripts/install_bunnybox.sh`, `scripts/install_helixscreen.sh`, `scripts/prepare_aio.py` | nada; avisa que as versões fixas de terceiros só valem rodando `ultima.sh aio` de novo (reinstala o BunnyBox, mantendo a calibração) e depois `ultima.sh reapply` |
 | `ultima.sh`, `install.sh`, `scripts/check.sh`, docs, testes | nada na impressora |
 
 4. Faz o backup, aplica e reinicia só o que os módulos atualizados pedem (Klipper, `FIRMWARE_RESTART` ou nada).

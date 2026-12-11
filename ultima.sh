@@ -673,6 +673,10 @@ cmd_apply_update() {
             info "a organização das macros mudou (fluidd/macros_layout.json): para aplicar, rode 'ultima.sh macros'."
         fi
     fi
+    if printf '%s\n' "$files" | grep -qE '^third_party/|^scripts/(install_bunnybox\.sh|install_helixscreen\.sh|prepare_aio\.py)$'; then
+        info "as versões fixas de terceiros mudaram (third_party/VERSIONS.md). Elas só valem ao rodar 'ultima.sh aio' de novo,"
+        info "que reinstala o BunnyBox (a calibração fica); depois, 'ultima.sh reapply'. Nada disso é feito pelo update."
+    fi
     if printf '%s\n' "$files" | grep -qx 'scripts/spoolman_config.py' && spoolman_configured; then
         info "a configuração do Spoolman mudou: para aplicar, rode 'ultima.sh spoolman <URL>' de novo."
     fi
