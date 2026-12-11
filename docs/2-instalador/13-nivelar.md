@@ -22,17 +22,19 @@ Serve para o ajuste **mecânico** dos 4 manipulos sob a mesa. A malha (`G29`) s�
 | Medição com o bico (`SCREWS_TILT_CALCULATE`) | Klipper, com o `[screws_tilt_adjust]` que o `printer.cfg` do AIO já traz |
 | "Mesa muito torta": descer ao fundo e igualar os lados | `M4031` da QIDI (homing para baixo com 80% da corrente nos dois motores Z) |
 | Teste do papel com o canto frontal direito como referência | `M4030` e `move_screw1`–`4` da QIDI |
-| Mesa a 60 °C, bico limpo, frações de volta por canto, meta de dispersão < 0,05 mm, medir de novo, malha no fim | ideia de interface do WarRig (só o README e as telas são públicos; nenhum código foi usado) |
+| Sentido e quantidade de volta por canto, medir de novo até todo ajuste ficar abaixo de 6 minutos (`00:06`), malha depois de nivelar | Klipper, [Manual_Level](https://www.klipper3d.org/Manual_Level.html) (GPL-3.0) |
+| Mesa aquecida a 60 °C ao medir | Klipper, [Probe_Calibrate](https://www.klipper3d.org/Probe_Calibrate.html): usar a sonda sempre na mesma temperatura |
+| Bico limpo antes de medir | `CLEAR_NOZZLE` da QIDI (`gcode_macro.cfg`); a sonda é o próprio bico, então sujeira no bico entra na medida |
 
 ## O fluxo
 
 1. **Menu.** Recusa se a impressora estiver imprimindo ou pausada, ou se faltar `[screws_tilt_adjust]`.
 2. **Preparo (automático).** `BED_MESH_CLEAR` → mesa a 60 °C → `G28` → `CLEAR_NOZZLE` a 250 °C (purga no bin se houver filamento no bico) → bico esfria até 145 °C com a ventoinha → espera a mesa → `Z_TILT_ADJUST` → `G28 Z`. O Z tilt vem antes de propósito: sem ele, um desnível entre os dois motores Z seria "corrigido" nos manipulos, que é o lugar errado.
-3. **Medir com o bico.** `SCREWS_TILT_CALCULATE` e um diálogo com cada canto: base, OK (diferença < 0,02 mm) ou quanto girar, em frações de 1/8 de volta, com o sentido e o valor do Klipper (`CW 00:30`), e a dispersão total contra a meta. Botões: **Medir de novo**, **Concluir e refazer a malha da mesa inteira** (`G29 MESH=full`, do [patch E](07-print-start.md)), **Concluir sem malha**.
+3. **Medir com o bico.** `SCREWS_TILT_CALCULATE` e um diálogo com cada canto: base, OK (ajuste do Klipper abaixo de 6 minutos) ou quanto girar, em frações de 1/8 de volta, com o sentido e o valor do Klipper (`CW 00:30`), o maior ajuste contra o critério do Klipper (abaixo de `00:06`) e, só como informação, a dispersão total. Botões: **Medir de novo**, **Concluir e refazer a malha da mesa inteira** (`G29 MESH=full`, do [patch E](07-print-start.md)), **Concluir sem malha**.
 4. **Teste do papel** (alternativa). Zera Z no canto frontal direito, como a QIDI, e leva o bico a Z0 em cada canto (1, 3, 4), com **Próximo canto**, **Repetir este canto** e, no fim, **Conferir com o bico**.
 5. **Fim.** Mesa sobe 10 mm, aquecedores desligam. Depois de mexer nos manipulos, confira o Z offset na primeira impressão.
 
-Os números ficam em `_ULTIMA_NIV_VARS` (mesa 60 °C, limpeza 250 °C, sonda abaixo de 140 °C, meta 0,05 mm, OK 0,02 mm). Para mudar só nesta sessão: `SET_GCODE_VARIABLE MACRO=_ULTIMA_NIV_VARS VARIABLE=bed_temp VALUE=80`.
+Os números ficam em `_ULTIMA_NIV_VARS` (mesa 60 °C, limpeza 250 °C, sonda abaixo de 140 °C, critério 6 minutos em `max_min`). Para mudar só nesta sessão: `SET_GCODE_VARIABLE MACRO=_ULTIMA_NIV_VARS VARIABLE=bed_temp VALUE=80`.
 
 ## Primeiro uso: conferir o sentido e o passo da rosca
 

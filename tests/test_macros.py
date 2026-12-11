@@ -140,7 +140,7 @@ run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_PARK',{},P(homed='z'),'park')
 print('nivelar')
 import math
 nv=load(R+'nivelar/ultima_nivelar.cfg')
-NV={'bed_temp':60,'clean_temp':250,'probe_temp':140,'target':0.05,'ok_mm':0.02}
+NV={'bed_temp':60,'clean_temp':250,'probe_temp':140,'max_min':6}
 STA={'screw1':[30.0,30.0],'screw2':[240.0,30.0],'screw3':[240.0,240.0],'screw4':[30.0,240.0],'screw_thread':'CW-M4'}
 def stilt(zs, factor=0.7):
     # mesmo calculo do klippy/extras/screws_tilt_adjust.py (base = screw1, rosca CW)

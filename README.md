@@ -121,7 +121,7 @@ tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser 
 
 - u/BBQShapesNumba1, no r/QidiTech3D ("How to revert QIDI Q2 to V1.1.1 if you're like me and hate the update..."), com a dica de u/Own-Procedure3178 — procedimento do downgrade por Windows ([docs/1-downgrade/02-downgrade-windows.md](docs/1-downgrade/02-downgrade-windows.md))
 - [QIDITECH/QIDI_Q2](https://github.com/QIDITECH/QIDI_Q2) — procedimento de calibração da plataforma da QIDI (`M4031`, `M4030`, `move_screwN`), base do assistente de nivelamento
-- [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) — ideia da tela "Bed Screws" (medir com o bico, fração de volta por canto, meta de dispersão); nenhum código usado
+- [Klipper3d/klipper](https://github.com/Klipper3d/klipper) — `SCREWS_TILT_CALCULATE` e o critério de nivelamento (docs Manual_Level), base do assistente de nivelamento
 - [fluidd-core/fluidd](https://github.com/fluidd-core/fluidd) — Fluidd oficial com o painel do Happy Hare, baixado da release original pelo módulo `fluidd`
 - [cedbossneo/q2-offload](https://github.com/cedbossneo/q2-offload) — `runout_use_remaining` (patch 0009), base do patch D
 - [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) — instalador AIO, `gcode_macro.cfg` e KAMP de que o patch E parte
