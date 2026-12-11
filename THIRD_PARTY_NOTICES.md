@@ -47,7 +47,6 @@ Os scripts aplicam trechos de código sobre arquivos que já estão na impressor
 | [Bambu-Research-Group/RFID-Tag-Guide](https://github.com/Bambu-Research-Group/RFID-Tag-Guide) | documentação do formato das tags Bambu | sem arquivo de licença: nada copiado |
 | [spuder/OpenSpool](https://github.com/spuder/OpenSpool) | formato OpenSpool | software Apache-2.0, documentação CC-BY-4.0 |
 | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) | configs da Q2 citadas no histórico de [docs/03](docs/2-instalador/03-aio-superuser.md) | sem arquivo de licença: nada copiado |
-| [RuntimeRangerVS/WarRig-Firmware-QidiQ2-](https://github.com/RuntimeRangerVS/WarRig-Firmware-QidiQ2-) | ideia das opções de print start por impressão | PolyForm Noncommercial 1.0.0: nada copiado |
 
 ## Marcas
 
