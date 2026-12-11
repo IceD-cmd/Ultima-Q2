@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.6.0"
+ULTIMA_VERSION="1.6.1"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -774,13 +774,19 @@ cmd_aio() {
     say "   9  Health Check"
     say "   0  sair - e volte aqui para os patches"
     ask "Abrir o AIO?" s || { info "cancelado"; return 0; }
-    local d f; d=$(mktemp -d /tmp/ultima_aio.XXXXXX)
+    do_backup aio
+    local d f sc; d=$(mktemp -d /tmp/ultima_aio.XXXXXX)
     f=$(python3 "$REPO_DIR/scripts/prepare_aio.py" "$REPO_DIR" "$d") || die "não consegui preparar o AIO local (veja a mensagem acima)."
+    # o AIO troca o printer.cfg inteiro pelo modelo dele: guarda a calibração (bloco SAVE_CONFIG)
+    mkdir -p "$STATE_DIR"; sc="$STATE_DIR/save_config-$STAMP.cfg"
+    python3 "$REPO_DIR/scripts/save_config_block.py" save "$CFG_DIR/printer.cfg" "$sc" | sed 's/^/  /' || true
     dim "AIO preparado em $d (downloads trocados pelas cópias de third_party/)"
     _log "abrindo o AIO ($f)"
     ULTIMA_HOME="$REPO_DIR" AIO_REPO_REF=main bash "$f" || warn "o AIO terminou com código $? (veja a tela dele)."
     rm -rf "$d"
     step "Depois do AIO"
+    python3 "$REPO_DIR/scripts/save_config_block.py" restore "$CFG_DIR/printer.cfg" "$sc" | sed 's/^/  /' \
+        || warn "não consegui devolver o bloco SAVE_CONFIG; ele está em $sc e no backup acima."
     cmd_doctor_quiet
     say ""
     say "Próximo passo: ${C_BOLD}./ultima.sh setup${C_0} (continua a instalação guiada) ou ${C_BOLD}./ultima.sh install recommended${C_0}"

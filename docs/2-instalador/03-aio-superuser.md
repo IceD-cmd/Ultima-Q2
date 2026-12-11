@@ -23,6 +23,8 @@ O `ultima.sh aio` abre o AIO da cópia fixa, com os downloads trocados pelas ver
 
 Sem internet na impressora: copie para a pasta pessoal (`~`) o `bunnybox_macros.cfg` do commit `4268cc8` e o `helixscreen-pi.zip` da release v1.1.2 (como `helixscreen-pi-v1.1.2.zip`). Os dois são conferidos por sha256 do mesmo jeito.
 
+O AIO troca o `printer.cfg` inteiro pelo modelo dele (`macros/printer-BunnyBox.cfg`), e o bloco `SAVE_CONFIG` do fim (input shaper, PIDs, malha) iria junto. O `ultima.sh aio` faz backup antes, guarda esse bloco e o devolve no fim; o resto das suas mudanças no `printer.cfg` volta com `ultima.sh reapply` (includes dos módulos).
+
 O HelixScreen tem atualização própria: a versão fixa vale para a instalação, mas o aplicativo pode oferecer atualização depois.
 
 ## Opções usadas
