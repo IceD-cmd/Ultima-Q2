@@ -100,7 +100,8 @@ sudo systemctl restart klipper
 ultima.sh    o instalador (menu e comandos)
 install.sh   bootstrap: baixa o Ultima-Q2 em ~/Ultima-Q2 e abre o ultima.sh
 docs/        guias (PT-BR), na ordem do passo a passo: 1-downgrade, 2-instalador, 3-orcaslicer, 4-uso
-scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh, spoolman_config.py, check.sh
+scripts/     apply_patches.sh, install_rfid.sh, install_runout.sh, install_printstart.sh, install_orcatemp.sh, install_eject.sh,
+             install_bunnybox.sh, install_helixscreen.sh, prepare_aio.py, spoolman_config.py, check.sh
 rfid/        bb_rfid.py, bb_rfid_formats.py, bb_rfid_catalog.json, bb_rfid.cfg, rfid_config.py
 runout/      hh_runout_remaining.py, install_runout.py, runout_remains.cfg (patch D)
 printstart/  ultima_print_start.cfg, install_printstart.py (patch E)
@@ -108,6 +109,7 @@ orcatemp/    hh_orca_temp.py, install_orcatemp.py (patch F)
 eject/       hh_eject_free_gate.py (patch G)
 orca/        preset de impressora do OrcaSlicer
 tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
+third_party/ código de terceiros em versão fixa (AIO, Happy Hare, configs da Q2, Mainsail): ver VERSIONS.md
 ```
 
 ## Créditos

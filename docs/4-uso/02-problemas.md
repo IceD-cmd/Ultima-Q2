@@ -38,6 +38,7 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | Eject de outro gate com filamento na cabeça: "Operation not possible. Filament is loaded" | Happy Hare 3.4.2 exige sensor depois de cada engrenagem, que a box da Q2 não tem | [patch G](../2-instalador/10-ejetar-gate-livre.md) |
 | Eject durante o print para o print ~16 s | o recuo vai até o filamento sair do sensor de entrada (~1,4 m) | patch G v2: com a linha do Orca, a ejeção espera o infill e é feita no bin ([2.10](../2-instalador/10-ejetar-gate-livre.md)) |
 | `ultima.sh install eject` ou `reapply`: "Already patched" e `[xx]` | o script do patch G v2 de 01/12/2026 tratava "já instalado" como erro | corrigido: reinstalar segue sem erro |
+| Fluidd/Mainsail marcam o Happy Hare como inválido em Atualizações (instalação pelo Ultima-Q2 1.2.0+) | o `~/Happy-Hare` é a cópia fixa de `third_party/`, sem `.git`, de propósito | normal; não atualize o Happy Hare pela interface ([third_party/VERSIONS.md](../../third_party/VERSIONS.md)) |
 
 ## Verificação rápida
 
