@@ -16,6 +16,17 @@ Licenças conferidas nos arquivos `LICENSE`/`COPYING` de cada repositório em 28
 
 Os arquivos modificados ou portados trazem no cabeçalho a origem e a licença.
 
+## Cópias com versão fixa (`third_party/`)
+
+Cópias sem modificação, cada uma no commit validado. Versões, datas e como cada uma foi confirmada: [third_party/VERSIONS.md](third_party/VERSIONS.md).
+
+| Pasta | Projeto | Licença |
+| --- | --- | --- |
+| `third_party/qidi-q2-superuser/` | [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) `cd5bd95` (RC3.04) | GPLv3 (`LICENSE` incluído) |
+| `third_party/happy-hare/` | [Wazzup77/Happy-Hare](https://github.com/Wazzup77/Happy-Hare) `bunnybox` `5bf0cc4` | GPLv3 (`LICENSE` incluído) |
+| `third_party/bunnybox-q2-configs/` | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) `4268cc8`, só os arquivos derivados do Happy Hare e do Klipper | GPLv3 |
+| `third_party/mainsail/mainsail-v2.19.0.zip` | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) `v2.19.0` | GPLv3 |
+
 ## Código de terceiros que os patches alteram na impressora (não distribuído aqui)
 
 Os scripts aplicam trechos de código sobre arquivos que já estão na impressora:
