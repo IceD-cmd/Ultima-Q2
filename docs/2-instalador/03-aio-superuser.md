@@ -23,7 +23,7 @@ O `ultima.sh aio` abre o AIO da cópia fixa, com os downloads trocados pelas ver
 
 Sem internet na impressora: copie para a pasta pessoal (`~`) o `bunnybox_macros.cfg` do commit `4268cc8` e o `helixscreen-pi.zip` da release v1.1.2 (como `helixscreen-pi-v1.1.2.zip`). Os dois são conferidos por sha256 do mesmo jeito.
 
-O AIO troca o `printer.cfg` inteiro pelo modelo dele (`macros/printer-BunnyBox.cfg`), e o bloco `SAVE_CONFIG` do fim (input shaper, PIDs, malha) iria junto. O `ultima.sh aio` faz backup antes, guarda esse bloco e o devolve no fim; o resto das suas mudanças no `printer.cfg` volta com `ultima.sh reapply` (includes dos módulos).
+O AIO troca o `printer.cfg` inteiro pelo modelo dele (`macros/printer-BunnyBox.cfg`), e o bloco `SAVE_CONFIG` do fim (input shaper, PIDs, malha) iria junto. O `ultima.sh aio` faz backup antes, guarda esse bloco e o põe de volta no fim. Atenção: o modelo do AIO já traz um bloco `SAVE_CONFIG` próprio, com a calibração da impressora do autor do AIO (shaper `zv` 49.0 / `mzv` 45.4 e malhas `kamp` e `default`). Desde a 1.6.2, o bloco do modelo é **trocado** pelo seu; se o seu `printer.cfg` não tinha bloco, o do modelo é tirado. Em ambos os casos, ele fica guardado em `~/.ultima-q2/save_config-*.cfg.modelo-aio`. Na 1.6.1, o bloco do modelo ficava e o seu era descartado: se você rodou o `aio` nessa versão, confira com `grep -A5 input_shaper ~/printer_data/config/printer.cfg` (se aparecer `zv` 49.0, recoloque o seu bloco a partir do backup em `~/ultima-backups`); o resto das suas mudanças no `printer.cfg` volta com `ultima.sh reapply` (includes dos módulos).
 
 O HelixScreen tem atualização própria: a versão fixa vale para a instalação, mas o aplicativo pode oferecer atualização depois.
 

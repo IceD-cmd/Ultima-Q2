@@ -1,6 +1,6 @@
 # 2.13 Assistente de nivelamento da mesa (opcional)
 
-> **Estado:** escrito em 04/12/2026. Testado fora da impressora: as macros foram renderizadas com o Jinja e o leitor de comandos do Klipper (`tests/test_macros.py`, 21 cenários, com resultados gerados pelo mesmo cálculo do `screws_tilt_adjust.py` da QIDI), e o instalador foi rodado, repetido e revertido no `printer.cfg` do AIO (volta idêntico). **Ainda não rodou na impressora.** Dois pontos só se confirmam nela: o sentido e o passo da rosca dos manipulos (`screw_thread: CW-M4` do AIO, sem fonte) e o modo papel, que encosta o bico em Z0.
+> **Estado:** escrito em 04/12/2026. Testado fora da impressora: as macros foram renderizadas com o Jinja e o leitor de comandos do Klipper (`tests/test_macros.py`, 21 cenários, com resultados gerados pelo mesmo cálculo do `screws_tilt_adjust.py` da QIDI), e o instalador foi rodado, repetido e revertido no `printer.cfg` do AIO (volta idêntico). **Ainda não rodou na impressora.** Dois pontos só se confirmam nela: o sentido e o passo da rosca dos manipulos (`screw_thread: CW-M4` do AIO, sem fonte) e o modo papel. Desde a 1.7.0, o modo papel para o bico a Z0.1 (`variable_paper_z`), não mais em Z0, e desce o último 1 mm devagar: um canto até 0,1 mm mais alto que a referência não é pressionado pelo bico (acima disso ainda é; gire para baixar o canto).
 
 ## O que é
 
@@ -31,7 +31,7 @@ Serve para o ajuste **mecânico** dos 4 manipulos sob a mesa. A malha (`G29`) s�
 1. **Menu.** Recusa se a impressora estiver imprimindo ou pausada, ou se faltar `[screws_tilt_adjust]`.
 2. **Preparo (automático).** `BED_MESH_CLEAR` → mesa a 60 °C → `G28` → `CLEAR_NOZZLE` a 250 °C (purga no bin se houver filamento no bico) → bico esfria até 145 °C com a ventoinha → espera a mesa → `Z_TILT_ADJUST` → `G28 Z`. O Z tilt vem antes de propósito: sem ele, um desnível entre os dois motores Z seria "corrigido" nos manipulos, que é o lugar errado.
 3. **Medir com o bico.** `SCREWS_TILT_CALCULATE` e um diálogo com cada canto: base, OK (ajuste do Klipper abaixo de 6 minutos) ou quanto girar, em frações de 1/8 de volta, com o sentido e o valor do Klipper (`CW 00:30`), o maior ajuste contra o critério do Klipper (abaixo de `00:06`) e, só como informação, a dispersão total. Botões: **Medir de novo**, **Concluir e refazer a malha da mesa inteira** (`G29 MESH=full`, do [patch E](07-print-start.md)), **Concluir sem malha**.
-4. **Teste do papel** (alternativa). Zera Z no canto frontal direito, como a QIDI, e leva o bico a Z0 em cada canto (1, 3, 4), com **Próximo canto**, **Repetir este canto** e, no fim, **Conferir com o bico**.
+4. **Teste do papel** (alternativa). Zera Z no canto frontal direito, como a QIDI, e leva o bico a Z0.1 (a espessura do papel) em cada canto (1, 3, 4), com **Próximo canto**, **Repetir este canto** e, no fim, **Conferir com o bico**.
 5. **Fim.** Mesa sobe 10 mm, aquecedores desligam. Depois de mexer nos manipulos, confira o Z offset na primeira impressão.
 
 Os números ficam em `_ULTIMA_NIV_VARS` (mesa 60 °C, limpeza 250 °C, sonda abaixo de 140 °C, critério 6 minutos em `max_min`). Para mudar só nesta sessão: `SET_GCODE_VARIABLE MACRO=_ULTIMA_NIV_VARS VARIABLE=bed_temp VALUE=80`.
