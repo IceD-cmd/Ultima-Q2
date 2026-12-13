@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.6.1"
+ULTIMA_VERSION="1.6.2"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
