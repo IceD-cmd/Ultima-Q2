@@ -36,6 +36,8 @@ Anote o z-offset.
 
 O `Q2_V1.1.1.zip` contém 3 arquivos: `QD_Q2_MCU`, `QD_Q2_SOC_V1.1.1_20260109_Release`, `QD_Q2_THR`.
 
+> O `QD_Q2_THR` é o firmware do cabeçote. O da 1.1.1 tem o bug que deixa o acelerômetro a ~390 Hz; a correção (experimental) é o [2.15](../2-instalador/15-acelerometro.md). Refazer o downgrade regrava o cabeçote e desfaz essa correção.
+
 ## 2. Pendrive com a 1.1.1
 
 Na raiz do pendrive FAT32, crie a pasta `QD_Update` e coloque nela **os 3 arquivos** do `Q2_V1.1.1.zip`. Nada mais no pendrive. Guarde-o para o passo 6.
