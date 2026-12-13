@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.7.0"
+ULTIMA_VERSION="1.8.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -1196,7 +1196,8 @@ menu() {
         say "  2) Base do sistema (apt + nuvem)      7) Reaplicar o que estava instalado"
         say "  3) Instalar o AIO do superuser        8) Atualizar o Ultima-Q2 (só o que mudou)"
         say "  4) Instalar o recomendado (A-C, E, F) 9) Backup agora / restaurar"
-        say "  5) Instalar ou remover módulos        s) Status    0) Sair"
+        say "  5) Instalar ou remover módulos        a) Acelerômetro (experimental)"
+        say "  s) Status    0) Sair"
         local c; read -r -p "> " c || exit 0
         case $c in
             i|I) cmd_setup ;;
@@ -1209,6 +1210,8 @@ menu() {
             7) cmd_reapply ;;
             8) cmd_update ;;
             9) if ask "Restaurar um backup? (não = só criar um backup agora)" n; then cmd_restore; else require_safe; do_backup manual; fi ;;
+            a|A) cmd_acelerometro status
+                 say "  Comandos: ultima.sh acelerometro medir | backup | aplicar | reverter (guia: docs/2-instalador/15-acelerometro.md)" ;;
             s|S) cmd_status ;;
             0|q|Q) exit 0 ;;
             *) continue ;;
@@ -1242,6 +1245,8 @@ Uso: ./ultima.sh [comando] [opções]
   macros --revert ARQUIVO  volta a organização anterior (backup em ~/ultima-backups/fluidd-macros-*.json)
   spoolman URL             configura o Spoolman (moonraker.conf + spoolman_support: push)
   spoolman off             não uso o Spoolman: pula essa parte (e, se pedir, remove a configuração)
+  acelerometro [SUB]       EXPERIMENTAL, regrava o firmware do cabeçote: corrige o LIS2DW (~390 -> ~1600 Hz)
+                           SUB: status | medir | backup | aplicar | reverter   (guia 2.15)
   backup                   cria um backup agora (~/ultima-backups)
   restore [ARQUIVO]        restaura um backup
   version                  versão
@@ -1267,6 +1272,16 @@ Opções:
 Antes de qualquer mudança: checa usuário, firmware e se a impressora está imprimindo,
 e faz um backup em ~/ultima-backups (os $KEEP_BACKUPS mais recentes ficam). Log de cada execução em ~/ultima-backups/logs.
 EOF
+}
+
+# --- acelerômetro (experimental; fora dos módulos: nunca entra em install all, setup, reapply ou update) ---
+cmd_acelerometro() {
+    local sub=${1:-status} rc=0
+    case $sub in backup|aplicar|reverter) require_safe ;; esac
+    _log "\$ acelerometro/acelerometro.sh $*"
+    ULTIMA_SUDO="$SUDO" ULTIMA_MOONRAKER="$MOONRAKER" ULTIMA_EXPECT_USER="$EXPECT_USER" \
+        bash "$REPO_DIR/acelerometro/acelerometro.sh" "$@" || rc=$?
+    [ "$rc" -eq 0 ] || die "acelerometro $sub terminou com código $rc (a saída acima diz o que aconteceu)."
 }
 
 # --- main -----------------------------------------------------------------------------------------------
@@ -1311,6 +1326,7 @@ main() {
         macros) cmd_macros "$@" ;;
         _apply-update) cmd_apply_update "$@" ;;
         spoolman) cmd_spoolman "$@" ;;
+        acelerometro) cmd_acelerometro "$@" ;;
         backup) require_safe; do_backup manual ;;
         restore) cmd_restore "$@" ;;
         *) usage; die "comando desconhecido: $cmd" ;;

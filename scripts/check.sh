@@ -62,6 +62,15 @@ else
     echo "  [  ] nao instalado (./ultima.sh install nivelar)"
 fi
 
+echo "Acelerometro do cabecote (opcional, experimental)"
+m=$(tail -1 "$HOME/.ultima-q2/acelerometro-medicoes" 2>/dev/null)
+if [ -n "$m" ]; then
+    case $m in *"-> OK"*) mark 0 "ultima medicao: $m" ;; *) mark 1 "ultima medicao: $m" ;; esac
+else
+    echo "  [  ] nunca medido (./ultima.sh acelerometro medir)"
+fi
+[ -d "$HOME/ultima-backups/thr/original" ] && echo "       backup da imagem original: ~/ultima-backups/thr/original"
+
 echo "Services"
 if command -v curl >/dev/null; then
     st=$(curl -s "$API/printer/info" | python3 -c 'import sys,json;print(json.load(sys.stdin)["result"]["state"])' 2>/dev/null)

@@ -25,6 +25,7 @@ Cópias sem modificação, cada uma no commit validado. Versões, datas e como c
 | `third_party/qidi-q2-superuser/` | [Camden-Winder/Qidi-Q2-superuser](https://github.com/Camden-Winder/Qidi-Q2-superuser) `cd5bd95` (RC3.04) | GPLv3 (`LICENSE` incluído) |
 | `third_party/happy-hare/` | [Wazzup77/Happy-Hare](https://github.com/Wazzup77/Happy-Hare) `bunnybox` `5bf0cc4` | GPLv3 (`LICENSE` incluído) |
 | `third_party/bunnybox-q2-configs/` | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) `4268cc8`, só os arquivos derivados do Happy Hare e do Klipper | GPLv3 |
+| `third_party/qidi-q2-accelerometer-fix/` | [rayaanatif/qidi-q2-accelerometer-fix](https://github.com/rayaanatif/qidi-q2-accelerometer-fix) `0e64967` (o `flasher-v111/` é uma cópia modificada pelo mesmo autor do flasher de [thelegendtubaguy/Qidi-Max-4-Optimized](https://github.com/thelegendtubaguy/Qidi-Max-4-Optimized), mudanças em `flasher-v111/CHANGES.diff`) | GPLv3 (`LICENSE` incluído) |
 | `third_party/mainsail/mainsail-v2.19.0.zip` | [mainsail-crew/mainsail](https://github.com/mainsail-crew/mainsail) `v2.19.0` | GPLv3 |
 | `third_party/bunnybox-q2-configs/klippy-extras/aht10.py` | [Wazzup77/Bunny-Box](https://github.com/Wazzup77/Bunny-Box) `4268cc8`; cabeçalho: Scott Mudge e Lev Voronov, derivado do Klipper | GPLv3 |
 

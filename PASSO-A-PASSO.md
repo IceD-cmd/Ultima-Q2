@@ -102,6 +102,7 @@ Valores de referência: [docs/2-instalador/05-calibracao.md](docs/2-instalador/0
 - **Spoolman, lado do servidor:** subir o Spoolman (0.27+) e liberar o CORS para o IP da impressora; depois, `MMU_GATE_MAP GATE=<n> SPOOLID=<id>` para cada gate ([2.6](docs/2-instalador/06-spoolman.md)).
 - **RFID:** colar as tags e ligar cada uma ao spool com `BB_RFID_LINK` ([2.11](docs/2-instalador/11-rfid.md)).
 - **Print start:** com a mesa na temperatura de uso por ~10 min, `G29 MESH=full` para ter uma malha `default` atual ([2.7](docs/2-instalador/07-print-start.md)).
+- **Acelerômetro do cabeçote (experimental, regrava o cabeçote):** `ultima.sh acelerometro medir`; se der ~390 Hz, `backup` e `aplicar`, e depois refaça o input shaper ([2.15](docs/2-instalador/15-acelerometro.md)).
 
 ## 2.3 Conferir e fechar
 
