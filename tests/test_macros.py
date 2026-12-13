@@ -112,11 +112,11 @@ run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'WIPE_SPEED':'120'},P(),'WIPE_SPEED 120'
 run(ps,'gcode_macro ULTIMA_PRINT_OPTS',{'WIPE_SPEED':'200'},P(),'WIPE_SPEED invalido',expect_error=True)
 run(ps,'gcode_macro _ULTIMA_PRINT_OPTS_SHOW',{},P(sv={'ultima_mesh':'saved','ultima_end_drop':70.0}),'show')
 run(ps,'delayed_gcode _ULTIMA_PRINT_OPTS_INIT',{},P(),'init')
-run(ps,'delayed_gcode _ULTIMA_PRINT_OPTS_INIT',{},P(sv={'ultima_cut':'bin','ultima_unload':1}),'init cut=bin')
+run(ps,'delayed_gcode _ULTIMA_PRINT_OPTS_INIT',{},P(sv={'ultima_cut':'direct','ultima_unload':1}),'init cut=direct')
 print('HEAT / CUT / END / G29')
-run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(),'heat bin')
-run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(box=False),'heat bin sem BOX_CUSTOM_PARK')
-run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(sv={'ultima_heat':'bed'}),'heat bed')
+run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(sv={'ultima_heat':'bin'}),'heat bin')
+run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(sv={'ultima_heat':'bin'},box=False),'heat bin sem BOX_CUSTOM_PARK')
+run(ps,'gcode_macro _ULTIMA_HEAT_AT_BIN',{},P(),'heat padrao (bed)')
 run(ps,'gcode_macro _ULTIMA_TOOLPATH_APPLY',{},P(),'toolpath apply')
 run(ps,'gcode_macro _ULTIMA_CUT_LIFT',{},P(),'cut lift imprimindo')
 run(ps,'gcode_macro _ULTIMA_CUT_LIFT',{},P(printing=False),'cut lift parado')
@@ -129,10 +129,10 @@ for mode,kw in [('adaptive',{}),('saved',{}),('full',{}),('adaptive sem objetos'
 run(ps,'gcode_macro G29',{'MESH':'xx'},P(),'G29 invalido',expect_error=True)
 run(ps,'gcode_macro G29',{},P(homed=''),'G29 sem home')
 print('WIPE')
-run(ps,'gcode_macro WIPE',{},P(),'wipe padrao (120%)')
-run(ps,'gcode_macro WIPE',{},P(sv={'ultima_wipe_speed':100.0}),'wipe 100% (AIO)')
+run(ps,'gcode_macro WIPE',{},P(),'wipe padrao (100%)')
+run(ps,'gcode_macro WIPE',{},P(sv={'ultima_wipe_speed':120.0}),'wipe 120%')
 run(ps,'gcode_macro WIPE',{},P(target=0),'wipe sem alvo de temperatura')
-run(ps,'gcode_macro BOX_CLEAR_FLUSH',{},P(),'flush troca padrao (120%)')
+run(ps,'gcode_macro BOX_CLEAR_FLUSH',{},P(),'flush troca padrao (100%)')
 run(ps,'gcode_macro BOX_CLEAR_FLUSH',{},P(sv={'ultima_wipe_speed':100.0}),'flush troca 100% (AIO)')
 print('runout')
 run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_WIPE',{},P(),'wipe')
@@ -140,7 +140,7 @@ run(ro,'gcode_macro _MMU_RUNOUT_REMAINS_PARK',{},P(homed='z'),'park')
 print('nivelar')
 import math
 nv=load(R+'nivelar/ultima_nivelar.cfg')
-NV={'bed_temp':60,'clean_temp':250,'probe_temp':140,'max_min':6}
+NV={'bed_temp':60,'clean_temp':250,'probe_temp':140,'max_min':6,'paper_z':0.1}
 STA={'screw1':[30.0,30.0],'screw2':[240.0,30.0],'screw3':[240.0,240.0],'screw4':[30.0,240.0],'screw_thread':'CW-M4'}
 def stilt(zs, factor=0.7):
     # mesmo calculo do klippy/extras/screws_tilt_adjust.py (base = screw1, rosca CW)

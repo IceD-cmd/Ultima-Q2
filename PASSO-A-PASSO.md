@@ -22,7 +22,7 @@ Antes de começar, leia [docs/1-downgrade/01-por-que-1.1.1.md](docs/1-downgrade/
 
 Onde cada comando roda:
 - **PC** = o computador usado no flash;
-- **SSH** = terminal na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha `makerbase`);
+- **SSH** = terminal na impressora (`ssh mks@<IP_DA_IMPRESSORA>`, senha de fábrica `makerbase`, que o passo 1 troca);
 - **Console** = console do Fluidd (`http://<IP_DA_IMPRESSORA>`), do Fluidd oficial (`:81`, se instalado) ou do Mainsail (`:100`).
 
 ---
@@ -76,7 +76,7 @@ Ela faz os passos abaixo, nesta ordem. O que já estiver feito é pulado; se par
 
 | Passo | O que acontece | Você faz | Detalhes |
 | --- | --- | --- | --- |
-| 1. Base do sistema | apt para o Debian oficial (o espelho da QIDI dá 404), git, bloqueio da nuvem da QIDI | digitar a senha do sudo (`makerbase`) | [2.2](docs/2-instalador/02-base.md) |
+| 1. Base do sistema | apt para o Debian oficial (o espelho da QIDI dá 404), git, bloqueio da nuvem da QIDI, troca da senha de fábrica | digitar a senha do sudo (`makerbase`) e trocar a senha de fábrica | [2.2](docs/2-instalador/02-base.md) |
 | 2. AIO do superuser | abre o AIO a partir da cópia fixa em `third_party/` | **tirar o filamento da box e do hotend antes**; no menu do AIO: **1** (BunnyBox + HelixScreen), **7** (Mainsail), **9** (Health Check), **0** (sair) | [2.3](docs/2-instalador/03-aio-superuser.md) |
 | 3. Patches obrigatórios A, B, C | `MMU_SENSORS` sem derrubar o Klipper, gates com cor no Orca, Orca consegue imprimir | aceitar o reinício do Klipper | [2.4](docs/2-instalador/04-patches-obrigatorios.md) |
 | 4. Calibração | **para aqui** e mostra o que calibrar | calibrar à mão (abaixo) e rodar `setup` de novo | [2.5](docs/2-instalador/05-calibracao.md) |

@@ -17,6 +17,9 @@
 set -euo pipefail
 
 FLUIDD_VERSION="${ULTIMA_FLUIDD_VERSION:-v1.38.1}"
+# sha256 do fluidd.zip da release fixada (conferido em 13/12/2026); outra versão não tem conferência
+FLUIDD_PINNED="v1.38.1"
+FLUIDD_SHA256="eea2b7e95dbe4b1ddec4fc97547a36fd8aeac411070ad86f6cd77d67ddb57bc6"
 DEST="$HOME/fluidd-upstream"
 STATE="$HOME/.ultima-q2/fluidd"
 # porta: a pedida, senão a da instalação anterior (o 'reapply' não troca a porta), senão 81
@@ -130,6 +133,18 @@ else
             else
                 die "o download falhou (GitHub liberado no roteador?). Sem GitHub: baixe no PC $url, copie para ~/fluidd.zip na impressora (scp fluidd.zip mks@<IP>:~/) e rode de novo."
             fi
+        fi
+    fi
+    # sha256: obrigatório para a versão fixada (download ou ~/fluidd.zip); um ULTIMA_FLUIDD_ZIP
+    # pedido explicitamente só gera aviso (pode ser outra versão de propósito)
+    if [ "$FLUIDD_VERSION" = "$FLUIDD_PINNED" ]; then
+        sha=$(sha256sum "$tmp/fluidd.zip" | cut -d' ' -f1)
+        if [ "$sha" = "$FLUIDD_SHA256" ]; then
+            ok "sha256 do fluidd.zip $FLUIDD_PINNED conferido"
+        elif [ -n "${ULTIMA_FLUIDD_ZIP:-}" ]; then
+            warn "sha256 de $ULTIMA_FLUIDD_ZIP não é o do $FLUIDD_PINNED oficial ($sha); sigo porque você escolheu este zip."
+        else
+            die "sha256 do fluidd.zip não confere ($sha, esperado $FLUIDD_SHA256); nada foi instalado."
         fi
     fi
     # extrai com o python (o firmware 1.1.1 pode vir sem unzip) e confere o conteúdo
