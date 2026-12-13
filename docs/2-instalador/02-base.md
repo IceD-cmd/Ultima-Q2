@@ -50,4 +50,14 @@ Acrescente:
 
 O bloqueio no roteador (feito antes do downgrade) continua valendo; se você o mantiver, libere temporariamente o acesso ao GitHub enquanto instala o AIO.
 
+## Trocar a senha de fábrica
+
+A senha `makerbase` do usuário `mks` é pública (está em todos os guias da Q2), e o `mks` tem `sudo`. Como o Debian 11 está sem atualizações de segurança, qualquer aparelho da rede que chegar ao SSH da impressora vira root. Troque a senha:
+
+```bash
+passwd
+```
+
+A senha nova também passa a ser a do `sudo`. O `ultima.sh base` (passo 1 do `setup`) confere se a senha ainda é a de fábrica e oferece a troca.
+
 Próximo: [03-aio-superuser.md](03-aio-superuser.md).

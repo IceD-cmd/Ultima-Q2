@@ -1,5 +1,7 @@
 # 2.7 Print start (patch E, opcional)
 
+> **1.7.0 (13/12/2026):** `HEAT`, `CUT` e `WIPE_SPEED` passam a ter como padrão o comportamento do AIO (`bed`, `bin`, 100), porque ainda não rodaram num print. Para usar os novos: `ULTIMA_PRINT_OPTS HEAT=bin CUT=direct WIPE_SPEED=120`. Quem já gravou uma opção com `ULTIMA_PRINT_OPTS` continua com ela (fica no `saved_variables.cfg`).
+>
 > **Item 10 (`WIPE_SPEED`), 07/12/2026:** a limpeza do bico no `PRINT_END` passa a rodar a 120% da velocidade do AIO (F6000 em vez de F5000). Escolha do autor pelo barulho da limpeza, ainda sem medição na impressora. Testado fora da impressora: macro renderizada com o Jinja do Klipper e saída comparada linha a linha com o `WIPE` do AIO (a 100%, idêntica). **Ainda não rodou na impressora.**
 >
 > **Itens 8 e 9 (`SECAR_BOX` e botão de secagem da HelixScreen), 01/12/2026:** a primeira versão tinha `;` dentro das mensagens `RESPOND`, que o Klipper lê como comentário: a macro inteira era recusada ("Malformed command" no `klippy.log` do autor). Corrigido no mesmo dia. O [`tests/test_macros.py`](../../tests/test_macros.py) passa a saída de todas as macros pelo parser de comandos do Klipper (detecta esse erro na versão antiga e dá 0 falhas na atual). **A versão corrigida ainda não rodou na impressora.**
@@ -40,8 +42,8 @@ O que isso mostra:
    - `_IDLE_SHUTDOWN`: `M206 P3 S0` → `M106 P3 S0`. O exaustor da câmara não desligava no idle shutdown. O upstream corrigiu em 04/11/2026 (commit `8f01483`), mas a instalação de 21/11 veio sem a correção. O Klipper da QIDI aceita o comando errado em silêncio.
    - `PRINT_START`: a mensagem "Printer ready for printing" usava `action_respond_info`, que roda quando a macro é montada, então saía no **início** do print. Agora é `RESPOND`, que sai no fim.
 
-5. **Aquecer no bin depois da malha** (`HEAT=bin`, padrão). No `PRINT_START` do AIO, o `M109 S{hotendtemp}` final rodava onde a malha terminava, sobre a mesa, e o filamento escorria na placa. O instalador insere `_ULTIMA_HEAT_AT_BIN` logo antes do `M118 Set hotend`: a cabeça vai ao bin (`park_toolchange` do `_MMU_SEQUENCE_VARS`, 85/287,5) pela mesma rota que o Happy Hare usa (`BOX_CUSTOM_PARK` do `bunnybox_macros.cfg`, que entra no bin por `BOX_MOVE_TO_TRASH`; sem ela, `MOVE_TO_TRASH`) e aquece lá. A carga e a descarga iniciais (`MMU_START_LOAD_INITIAL_TOOL`) já estacionam no bin, então passam a acontecer sem ir e voltar. Se a ferramenta inicial for outra, o corte continua sendo na faca: não há como cortar no bin.
-6. **Troca no meio do print: faca → bin** (`CUT=direct`, padrão). No Happy Hare do AIO, `pre_unload_position`, `post_form_tip_position` e `pre_load_position` são todos o bin, e a faca fica no canto frontal esquerdo (X−0,5/Y0,5). A troca era print → bin → faca → bin, duas travessias da mesa. Agora `pre_unload_position` vira `-999, -999, 0`, o "não mover" do Happy Hare: a cabeça sai do print direto para a faca e só depois estaciona no bin para descarregar, carregar e purgar. As outras duas posições não mudam.
+5. **Aquecer no bin depois da malha** (`HEAT=bin`, opcional; padrão desde a 1.7.0: `HEAT=bed`, como no AIO, até ser validado num print). No `PRINT_START` do AIO, o `M109 S{hotendtemp}` final rodava onde a malha terminava, sobre a mesa, e o filamento escorria na placa. O instalador insere `_ULTIMA_HEAT_AT_BIN` logo antes do `M118 Set hotend`: a cabeça vai ao bin (`park_toolchange` do `_MMU_SEQUENCE_VARS`, 85/287,5) pela mesma rota que o Happy Hare usa (`BOX_CUSTOM_PARK` do `bunnybox_macros.cfg`, que entra no bin por `BOX_MOVE_TO_TRASH`; sem ela, `MOVE_TO_TRASH`) e aquece lá. A carga e a descarga iniciais (`MMU_START_LOAD_INITIAL_TOOL`) já estacionam no bin, então passam a acontecer sem ir e voltar. Se a ferramenta inicial for outra, o corte continua sendo na faca: não há como cortar no bin.
+6. **Troca no meio do print: faca → bin** (`CUT=direct`, opcional; padrão desde a 1.7.0: `CUT=bin`, como no AIO, até ser validado num print). No Happy Hare do AIO, `pre_unload_position`, `post_form_tip_position` e `pre_load_position` são todos o bin, e a faca fica no canto frontal esquerdo (X−0,5/Y0,5). A troca era print → bin → faca → bin, duas travessias da mesa. Agora `pre_unload_position` vira `-999, -999, 0`, o "não mover" do Happy Hare: a cabeça sai do print direto para a faca e só depois estaciona no bin para descarregar, carregar e purgar. As outras duas posições não mudam.
    - **Lift:** antes do corte, só durante a impressão, a cabeça sobe `lift` mm (1 mm, variável de `_ULTIMA_CUT_LIFT`) e essa altura vira o plano de movimento do Happy Hare (`_MMU_PARK toolchange_z`) até o fim da troca. Antes não havia lift nenhum: a ida ao bin era na altura da camada.
    - **Por que não `-999, -999, 1`:** com z_hop > 0, o `_MMU_PRE_UNLOAD` chama `_MMU_PARK`, que chama `BOX_CUSTOM_PARK X=-999 Y=-999`, e essa macro faria `G1 X-999 Y-999`, fora do curso.
    - Mudança em tempo de execução (`SET_GCODE_VARIABLE` no boot, como o `unload_tool`): o `mmu_macro_vars.cfg` não é editado. Se `user_pre_unload_extension` já tinha alguma macro, ela continua rodando, depois do lift.
@@ -51,7 +53,7 @@ O que isso mostra:
 
 8. **`SECAR_BOX`**: secagem da box pelo Happy Hare girando só os gates vazios (a HelixScreen não oferece giro no Happy Hare 3.4.2). Uso em [../4-uso/01-uso-diario.md](../4-uso/01-uso-diario.md#secar-os-filamentos-na-box).
 9. **Botão de secagem da HelixScreen gira os vazios** (`DRY_ROTATE=auto`, padrão): uma macro `MMU_HEATER` (`rename_existing: _ULTIMA_MMU_HEATER_BASE`) acrescenta `GATES=<vazios> ROTATE=1` a um `MMU_HEATER DRY=1` que chegue sem `ROTATE`, `GATES`, `GATE` ou `STOP`. Qualquer outro uso passa igual. `ULTIMA_PRINT_OPTS DRY_ROTATE=off` desliga.
-10. **Limpeza do bico mais rápida** (`WIPE_SPEED`, padrão 120). O `WIPE` do AIO (chamado pelo `PRINT_END`) esfria o bico para alvo − 35 °C e esfrega o bico no limpador do bin com 17 idas e voltas em X (90↔103 e 100↔114, em Y286) a F5000 (83,3 mm/s), aceleração 5000. O `ultima_print_start.cfg` redefine `[gcode_macro WIPE]` (mesmo mecanismo do `G29`: vem depois do `gcode_macro.cfg`) com tudo igual, menos a velocidade das idas e voltas: F5000 × `WIPE_SPEED`/100. Padrão 120% = F6000 (100 mm/s). `ULTIMA_PRINT_OPTS WIPE_SPEED=100` volta à velocidade do AIO; aceita de 50 a 150. O `gcode_macro.cfg` não é editado.
+10. **Limpeza do bico mais rápida** (`WIPE_SPEED`, opcional; padrão desde a 1.7.0: 100, como no AIO). O `WIPE` do AIO (chamado pelo `PRINT_END`) esfria o bico para alvo − 35 °C e esfrega o bico no limpador do bin com 17 idas e voltas em X (90↔103 e 100↔114, em Y286) a F5000 (83,3 mm/s), aceleração 5000. O `ultima_print_start.cfg` redefine `[gcode_macro WIPE]` (mesmo mecanismo do `G29`: vem depois do `gcode_macro.cfg`) com tudo igual, menos a velocidade das idas e voltas: F5000 × `WIPE_SPEED`/100. Padrão 100% = F5000 (o do AIO). `ULTIMA_PRINT_OPTS WIPE_SPEED=120` = F6000 (100 mm/s); aceita de 50 a 150. O `gcode_macro.cfg` não é editado.
     Nas **trocas de filamento** a limpeza não é o `WIPE`: o `_MMU_POST_LOAD` do Happy Hare chama `BOX_CLEAN_NOZZLE`, que esfria o bico até alvo − 30 °C, roda `BOX_CLEAR_FLUSH` (as mesmas 17 idas e voltas, via `_WIGGLE` a F5000) e reaquece. O `ultima_print_start.cfg` também redefine `BOX_CLEAR_FLUSH` com a mesma `WIPE_SPEED`; os deslocamentos até a lixeira continuam a F5000. O `bunnybox_macros.cfg` não é editado.
 
 ### O que o patch E não muda (e por quê)
@@ -95,13 +97,13 @@ ULTIMA_PRINT_OPTS MESH=saved          ; padrão: sempre carregar a malha salva
 ULTIMA_PRINT_OPTS MESH=saved ONCE=1   ; só no próximo print
 ULTIMA_PRINT_OPTS UNLOAD=1            ; descarregar no fim do print (comportamento original do Happy Hare)
 ULTIMA_PRINT_OPTS UNLOAD=0            ; deixar o filamento no bico no fim (padrão)
-ULTIMA_PRINT_OPTS HEAT=bin            ; aquecer no bin depois da malha (padrão)
-ULTIMA_PRINT_OPTS HEAT=bed            ; aquecer onde a malha terminou (como no AIO)
-ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (padrão)
-ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO; vale após FIRMWARE_RESTART)
+ULTIMA_PRINT_OPTS HEAT=bin            ; aquecer no bin depois da malha (opcional, ainda não validado)
+ULTIMA_PRINT_OPTS HEAT=bed            ; aquecer onde a malha terminou (como no AIO, padrão)
+ULTIMA_PRINT_OPTS CUT=direct          ; troca: print -> faca -> bin (opcional, ainda não validado)
+ULTIMA_PRINT_OPTS CUT=bin             ; troca: print -> bin -> faca -> bin (como no AIO, padrão; a troca vale após FIRMWARE_RESTART)
 ULTIMA_PRINT_OPTS END_DROP=70         ; fim do print: mesa desce 70 mm (limite Z251)
 ULTIMA_PRINT_OPTS DRY_ROTATE=off      ; botão de secagem da HelixScreen sem giro (padrão: auto)
-ULTIMA_PRINT_OPTS WIPE_SPEED=120      ; limpeza do bico (fim do print e trocas): % da velocidade do AIO (padrão 120; 100 = AIO)
+ULTIMA_PRINT_OPTS WIPE_SPEED=120      ; limpeza do bico (fim do print e trocas): % da velocidade do AIO (padrão 100 = AIO; 120 = F6000)
 G29 MESH=full                         ; refazer a malha default da mesa inteira agora
 ```
 

@@ -32,6 +32,16 @@ O `Q2_V1.1.1.zip` contém 3 arquivos: `QD_Q2_MCU`, `QD_Q2_SOC_V1.1.1_20260109_Re
 
 > O `QD_Q2_THR` é o firmware do cabeçote. O da 1.1.1 tem o bug que deixa o acelerômetro a ~390 Hz; a correção (experimental) é o [2.15](../2-instalador/15-acelerometro.md). Refazer o downgrade regrava o cabeçote e desfaz essa correção.
 
+**Confira os downloads antes de gravar** (gravar um arquivo corrompido pode deixar a placa sem sistema):
+
+```bash
+sha256sum Q2_V1.1.1.zip
+# 4c7d0f5b52d1a780f3e02b92bea6c7b751690c2b4da529eafd2ceb662241ecb7  (release oficial, 137.130.401 bytes, conferido em 13/12/2026)
+sha256sum KLP_IMG_QD_Q2_V1.0.1_20250505_Release.img
+```
+
+A QIDI não publica o sha256 da imagem `.img`. Confira ao menos se o tamanho do arquivo baixado é igual ao que o Google Drive mostra, e baixe de novo se o navegador avisou de algum problema. Se o `upgrade_tool` ou o RKDevTool reclamarem do arquivo, **pare**.
+
 ## 2. Preparar o PC Linux
 
 ```bash
@@ -96,6 +106,7 @@ sudo ./upgrade_tool uf ~/KLP_IMG_QD_Q2_V1.0.1_20250505_Release.img
 
 - A tela mostra **1.1.1**; o SSH agora é `mks@<ip>` (senha padrão `makerbase`).
 - Teste a Box (carga/ejeção em cada slot) **antes** de qualquer mod.
+- Se a tela mostrar a versão do firmware da Box, anote-a. Se a Box ficou desligada na atualização, ela pode ter mantido o firmware de antes do downgrade (não confirmado); isso ajuda a diagnosticar problemas de carga/ejeção.
 - Siga para [../2-instalador/02-base.md](../2-instalador/02-base.md).
 
 Fontes: [wiki QIDI flash-emmc](https://wiki.qidi3d.com/en/Memo/flash-emmc), [q2-wiki stock firmware flash](https://github.com/qidi-community/q2-wiki/blob/main/content/stock-firmware-flash/README.md), [release Q2_V1.1.1](https://github.com/QIDITECH/QIDI_Q2/releases/tag/Q2_V1.1.1), [Radxa upgrade_tool](https://docs.radxa.com/en/som/cm/cm5/radxa-os/low-level-dev/upgrade-tool).

@@ -20,6 +20,18 @@ compile_check() {
     python3 -m py_compile "$1" 2>/dev/null
 }
 
+# Depois de mudar $1: se o Python não compila, volta o backup na hora (o Klipper
+# não pode ser reiniciado com um arquivo quebrado).
+check_or_restore() {
+    if compile_check "$1"; then return 0; fi
+    if cp -p "$1.$STAMP.bak" "$1"; then
+        fail "syntax check failed; the backup was restored, file unchanged"
+    else
+        fail "syntax check failed AND restoring $1.$STAMP.bak failed: restore it by hand before restarting Klipper"
+    fi
+    return 1
+}
+
 # --- Patch A: MMU_SENSORS ---------------------------------------------------
 echo "Patch A - MMU_SENSORS ($HH_DIR/mmu_sensor_manager.py)"
 f="$HH_DIR/mmu_sensor_manager.py"
@@ -32,7 +44,7 @@ else
     if [ "$n" -ge 1 ]; then
         backup "$f"
         sed -i 's/self\._get_all_sensors(inactive=True)/self.get_all_sensors(inactive=True)/' "$f"
-        if compile_check "$f"; then ok "applied ($n line(s))"; CHANGED=1; else fail "syntax check failed, restore the backup"; fi
+        if check_or_restore "$f"; then ok "applied ($n line(s))"; CHANGED=1; fi
     else
         fail "expected code not found (different Happy Hare version?)"
     fi
@@ -50,7 +62,7 @@ else
     if [ "$n" -eq 1 ]; then
         backup "$f"
         sed -i 's/self\._moonraker_push_lane_data(gate_ids)$/self._moonraker_push_lane_data(gate_ids or None)/' "$f"
-        if compile_check "$f"; then ok "applied"; CHANGED=1; else fail "syntax check failed, restore the backup"; fi
+        if check_or_restore "$f"; then ok "applied"; CHANGED=1; fi
     else
         fail "expected exactly 1 occurrence, found $n (different Happy Hare version?)"
     fi
@@ -85,7 +97,7 @@ if n != 1:
 open(p, "w").write(s.replace(old, new))
 EOF
     then
-        if compile_check "$f"; then ok "applied"; CHANGED=1; else fail "syntax check failed, restore the backup"; fi
+        if check_or_restore "$f"; then ok "applied"; CHANGED=1; fi
     else
         fail "not applied (file unchanged)"
     fi

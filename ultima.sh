@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.7.0"
+ULTIMA_VERSION="1.8.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -43,6 +43,7 @@ RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
 ASSUME_YES=0
+FORCE=0
 NO_RESTART=0
 NEED_KLIPPER=0
 NEED_FIRMWARE=0
@@ -124,7 +125,27 @@ mr_py() { # $1 caminho da API, $2 expressão python sobre d (JSON)
 }
 klipper_state() { mr_py /printer/info 'd["result"]["state"]' || echo "sem resposta"; }
 print_state()   { mr_py "/printer/objects/query?print_stats" 'd["result"]["status"]["print_stats"]["state"]' || echo "desconhecido"; }
-is_busy()       { case "$(print_state)" in printing|paused) return 0;; *) return 1;; esac; }
+# Ocupada = imprimindo/pausada, ou estado desconhecido com o Klipper rodando: o Klipper
+# continua um print mesmo com o Moonraker fora do ar, e um restart perderia o print.
+# Desconhecido só conta como livre se o Moonraker responde (então o Klipper não está
+# 'ready' e não imprime), se o serviço do Klipper está parado, ou com --force.
+is_busy() {
+    case "$(print_state)" in
+        printing|paused) return 0 ;;
+        standby|complete|cancelled|error) return 1 ;;
+    esac
+    curl -sf -m 3 -o /dev/null "$MOONRAKER/server/info" 2>/dev/null && return 1
+    systemctl is-active --quiet klipper 2>/dev/null || return 1
+    if [ "$FORCE" -eq 1 ]; then warn "--force: sigo sem confirmar que a impressora está parada (Moonraker sem resposta)."; return 1; fi
+    return 0
+}
+busy_msg() {
+    local ps; ps=$(print_state)
+    case $ps in
+        printing|paused) echo "a impressora está $ps. Espere terminar (ou cancele) antes de mudar qualquer coisa." ;;
+        *) echo "não consegui confirmar que a impressora está parada: o Moonraker não responde e o Klipper está rodando (pode estar imprimindo). Confira na tela; se tiver certeza de que não há print, rode de novo com --force." ;;
+    esac
+}
 
 layout() {
     # Mesmo critério do AIO do Qidi-Q2-superuser (aio_menu.sh): layout 'qidi' (1.1.2+) só se
@@ -229,6 +250,11 @@ state_del() {
     return 0
 }
 
+# Módulos com código que ainda não rodou numa impressão real (ver o "Estado" de cada doc).
+# O setup não os instala por padrão; 'install <módulo>' instala normalmente.
+EXPERIMENTAL=(runout eject fluidd nivelar)
+is_experimental() { local m; for m in "${EXPERIMENTAL[@]}"; do [ "$m" = "$1" ] && return 0; done; return 1; }
+
 valid_module() { local m; for m in "${MODULES[@]}"; do [ "$m" = "$1" ] && return 0; done; return 1; }
 
 # --- pré-requisitos -----------------------------------------------------------------
@@ -241,7 +267,7 @@ require_safe() {
         unknown) die "não achei $CFG_DIR: isto não parece uma QIDI Q2 com firmware 1.1.1." ;;
     esac
     fw_is_111 || warn "não confirmei a 1.1.1 em $ISO_FILE (sigo, mas confira na tela: Configurações → Sistema)."
-    if is_busy; then die "a impressora está $(print_state). Espere terminar (ou cancele) antes de mudar qualquer coisa."; fi
+    if is_busy; then die "$(busy_msg)"; fi
     command -v python3 >/dev/null || die "python3 não encontrado."
 }
 require_hh() {
@@ -469,7 +495,10 @@ cmd_install() {
     require_safe
     preflight_modules "${mods[@]}"
     step "Plano"
-    local m; for m in "${mods[@]}"; do say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"; done
+    local m; for m in "${mods[@]}"; do
+        say "  - $(mod_title "$m")  [$(mod_state_label "$m")]"
+        if is_experimental "$m"; then warn "experimental: ainda não rodou numa impressão real ($(mod_doc "$m"))"; fi
+    done
     if [ "${PLAN_CONFIRMED:-0}" -ne 1 ]; then ask "Continuar?" s || { info "cancelado"; return 0; }; fi
     do_backup install
     local fails=0
@@ -631,7 +660,8 @@ cmd_update() {
     fi
     dim "aplicando com o instalador novo"
     exec "$REPO_DIR/ultima.sh" _apply-update "$base" "$([ "$ASSUME_YES" -eq 1 ] && echo --yes || echo --)" \
-        "$([ "$NO_RESTART" -eq 1 ] && echo --no-restart || echo --)"
+        "$([ "$NO_RESTART" -eq 1 ] && echo --no-restart || echo --)" \
+        "$([ "$FORCE" -eq 1 ] && echo --force || echo --)"
 }
 
 # Chamado pelo 'update' depois do git: aplica só os módulos cujos arquivos mudaram desde BASE.
@@ -754,7 +784,23 @@ EOF
         added=1
     done
     if [ "$added" -eq 1 ]; then ok "nuvem da QIDI bloqueada no /etc/hosts (backup $h.ultima-$STAMP.bak)"; else ok "nuvem da QIDI já bloqueada"; fi
+    if default_password; then
+        warn "o usuário '$EXPECT_USER' ainda usa a senha de fábrica 'makerbase' (pública, e o '$EXPECT_USER' tem sudo)."
+        if [ -t 0 ] && [ "$ASSUME_YES" -eq 0 ] && ask "Trocar a senha agora? (vale para o SSH e para o sudo)" s; then
+            passwd || warn "a senha não foi trocada; depois: passwd"
+        else
+            dim "troque com: passwd   (docs/2-instalador/02-base.md)"
+        fi
+    fi
     CHANGED=1
+}
+
+# 0 = a senha do usuário ainda é a de fábrica (makerbase). Lê o hash com o sudo que o 'base' já usa.
+default_password() {
+    local h
+    h=$($SUDO awk -F: -v u="$EXPECT_USER" '$1 == u {print $2}' /etc/shadow 2>/dev/null) || return 1
+    [ -n "$h" ] || return 1
+    python3 -c 'import crypt, sys; h = sys.argv[1]; sys.exit(0 if crypt.crypt("makerbase", h) == h else 1)' "$h" 2>/dev/null
 }
 
 # --- AIO do superuser (cópia fixa em third_party/) -------------------------------------
@@ -977,7 +1023,7 @@ finish() {
     [ -n "$what" ] || return 0
     step "Reinício necessário: $what"
     if [ "$NO_RESTART" -eq 1 ]; then dim "--no-restart: reinicie você mesmo."; return 0; fi
-    if is_busy; then warn "a impressora está $(print_state): não vou reiniciar agora."; return 0; fi
+    if is_busy; then warn "$(busy_msg) Não vou reiniciar agora."; return 0; fi
     ask "Reiniciar agora?" s || { dim "reinicie antes de imprimir."; return 0; }
     if [ "$NEED_MOONRAKER" -eq 1 ]; then run $SUDO systemctl restart moonraker || warn "falhou o restart do Moonraker"; sleep 3; fi
     if [ "$NEED_KLIPPER" -eq 1 ]; then
@@ -1068,15 +1114,30 @@ cmd_setup() {
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
         pend+=("$m")
     done
-    if [ "${#pend[@]}" -gt 0 ]; then
-        say "  A instalar:"
-        for m in "${pend[@]}"; do say "   - $(mod_title "$m")"; done
-        if ask "Instalar todos de uma vez?" s; then
-            want=("${pend[@]}")
+    local okm=() exp=()
+    for m in "${pend[@]+"${pend[@]}"}"; do
+        if is_experimental "$m"; then exp+=("$m"); else okm+=("$m"); fi
+    done
+    if [ "${#okm[@]}" -gt 0 ]; then
+        say "  Validados numa impressão real:"
+        for m in "${okm[@]}"; do say "   - $(mod_title "$m")"; done
+        if ask "Instalar todos estes de uma vez?" s; then
+            want=("${okm[@]}")
         elif ask "Escolher um a um?" n; then
-            for m in "${pend[@]}"; do
+            for m in "${okm[@]}"; do
                 dim "$(mod_doc "$m")"
                 if ask "Instalar $(mod_title "$m")?" s; then want+=("$m"); fi
+            done
+        fi
+    fi
+    if [ "${#exp[@]}" -gt 0 ]; then
+        say "  Experimentais (ainda não rodaram numa impressão real; padrão: não instalar):"
+        for m in "${exp[@]}"; do say "   - $(mod_title "$m")  ($(mod_doc "$m"))"; done
+        if [ "$ASSUME_YES" -eq 1 ] || [ ! -t 0 ]; then
+            dim "experimentais não são instalados com --yes: use 'ultima.sh install <módulo>'."
+        else
+            for m in "${exp[@]}"; do
+                if ask "Instalar $(mod_title "$m") (experimental)?" n; then want+=("$m"); fi
             done
         fi
     fi
@@ -1194,11 +1255,11 @@ Módulos:
   core        patches A, B, C (obrigatórios)              2.4
   printstart  patch E: print start, troca, fim, secagem   2.7
   orcatemp    patch F: temperatura só do OrcaSlicer       2.8
-  runout      patch D: imprimir a sobra do tubo           2.9
-  eject       patch G: ejetar gate livre, até imprimindo  2.10
+  runout      patch D: imprimir a sobra do tubo           2.9   (experimental: parte nova)
+  eject       patch G: ejetar gate livre, até imprimindo  2.10  (experimental)
   rfid        RFID na box (precisa do Spoolman)           2.11
-  fluidd      Fluidd oficial em paralelo (porta 81)       2.12
-  nivelar     Assistente de nivelamento da mesa           2.13
+  fluidd      Fluidd oficial em paralelo (porta 81)       2.12  (experimental)
+  nivelar     Assistente de nivelamento da mesa           2.13  (experimental)
   (números = guias em docs/2-instalador/)
   recommended = core printstart orcatemp     all = todos (sem o rfid, se 'spoolman off')
   O Spoolman é opcional: nenhum módulo além do rfid depende dele.
@@ -1206,6 +1267,7 @@ Módulos:
 Opções:
   -y, --yes       responde sim às perguntas (vale também para revert e restore: use com cuidado)
   --no-restart    não reinicia o Klipper/Moonraker no fim
+  --force         segue mesmo sem confirmar que a impressora está parada (Moonraker fora do ar)
 
 Antes de qualquer mudança: checa usuário, firmware e se a impressora está imprimindo,
 e faz um backup em ~/ultima-backups (os $KEEP_BACKUPS mais recentes ficam). Log de cada execução em ~/ultima-backups/logs.
@@ -1230,6 +1292,7 @@ main() {
         case $a in
             -y|--yes) ASSUME_YES=1 ;;
             --no-restart) NO_RESTART=1 ;;
+            --force) FORCE=1 ;;
             --) ;;
             -h|--help) usage; exit 0 ;;
             *) args+=("$a") ;;
