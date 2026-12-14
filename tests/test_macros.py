@@ -19,8 +19,6 @@ def klipper_parse(line):
     l=line.strip(); c=l.find(';')
     if c>=0: l=l[:c]
     if not l: return None
-    parts=args_r.split(l.upper())
-    cmd=''.join(parts[:3]).strip() if len(parts)>=3 else ''
     # traditional gcode (G1 X..) is fine; extended needs regex + shlex
     if TRAD.match(l.upper()) and not l.upper().startswith(('M118','M117')):
         return ('trad', l)
@@ -37,9 +35,17 @@ def load(path):
     cp.optionxform=str
     cp.read(path); return cp
 fails=0
-def run(cp, sec, params, printer, label, variables=None, expect_error=False):
+def trad_params(line):
+    # klippy/gcode.py, traditional commands (G29, M104...): the line is upper-cased and split
+    # letter by letter, so "G29 MESH=full" gives params MESH="=" and FULL="" (rawparams keeps the text)
+    parts=args_r.split(line.upper())
+    return dict((parts[i], parts[i+1].strip()) for i in range(3, len(parts)-1, 2))
+def run(cp, sec, params, printer, label, variables=None, expect_error=False, expect=None):
     global fails
     raw=' '.join('%s=%s'%(k,v) for k,v in params.items())
+    name=sec.split()[-1]
+    if sec.startswith('gcode_macro ') and TRAD.match(name.upper()):
+        params=trad_params(name+(' '+raw if raw else ''))
     ctx=dict(params=params, rawparams=raw, printer=printer, action_raise_error=raise_error,
              action_respond_info=lambda m:'', action_call_remote_method=lambda *a,**k:'')
     sect=cp[sec]
@@ -64,6 +70,8 @@ def run(cp, sec, params, printer, label, variables=None, expect_error=False):
             if r: cmds.append(r)
         except Exception as e:
             print('  [XX] %s: %s'%(label,e)); fails+=1; return
+    if expect and expect not in out:
+        print('  [XX] %s: esperava %r na saida'%(label,expect)); fails+=1; return
     print('  [ok] %s -> %s'%(label,' | '.join((c[0]+(' '+' '.join('%s=%s'%kv for kv in c[1].items()) if isinstance(c[1],dict) else ' '+c[1]))[:110] for c in cmds) or '(nada)'))
 
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..') + os.sep
@@ -127,6 +135,9 @@ for mode,kw in [('adaptive',{}),('saved',{}),('full',{}),('adaptive sem objetos'
     m=mode.split()[0]
     run(ps,'gcode_macro G29',{} ,P(sv={'ultima_mesh':m},**kw),'G29 '+mode)
 run(ps,'gcode_macro G29',{'MESH':'xx'},P(),'G29 invalido',expect_error=True)
+run(ps,'gcode_macro G29',{'MESH':'full'},P(),'G29 MESH=full (parametros como o Klipper le)',expect='_BED_MESH_CALIBRATE PROFILE=default')
+run(ps,'gcode_macro G29',{'mesh':'saved'},P(),'G29 mesh=saved (minusculas)',expect='BED_MESH_PROFILE LOAD=default')
+run(ps,'gcode_macro G29',{'MESH':'full'},P(kamp=False),'G29 MESH=full sem KAMP',expect='BED_MESH_CALIBRATE PROFILE=default')
 run(ps,'gcode_macro G29',{},P(homed=''),'G29 sem home')
 print('WIPE')
 run(ps,'gcode_macro WIPE',{},P(),'wipe padrao (100%)')
