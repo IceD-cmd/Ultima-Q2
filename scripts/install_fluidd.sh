@@ -99,7 +99,8 @@ if command -v ss >/dev/null 2>&1; then
     # um 'reload' recente do nginx (ex.: revert logo antes) deixa o processo antigo na porta por um instante
     if port_busy; then sleep 3; fi
     if port_busy; then
-        if ! grep -qsE "^\s*listen\s+$PORT;" "$SITE_AVAIL"; then
+        # o site é do root e, em instalações até a 1.8.1, sem leitura para o mks (modo 600 do mktemp)
+        if ! grep -qsE "^\s*listen\s+$PORT;" "$SITE_AVAIL" && ! $SUDO grep -qsE "^\s*listen\s+$PORT;" "$SITE_AVAIL"; then
             die "a porta $PORT já está em uso por outro serviço (ss -ltnp). Escolha outra: ULTIMA_FLUIDD_PORT=8081 ./ultima.sh install fluidd"
         fi
     fi
@@ -260,12 +261,14 @@ server {
     }
 }
 EOF
-if [ -f "$SITE_AVAIL" ] && cmp -s "$site" "$SITE_AVAIL" && [ -L "$SITE_ENABLED" ]; then
+if [ -f "$SITE_AVAIL" ] && $SUDO cmp -s "$site" "$SITE_AVAIL" && [ -L "$SITE_ENABLED" ]; then
     rm -f "$site"
+    $SUDO chmod 644 "$SITE_AVAIL"
     ok "site do nginx já está certo (porta $PORT)"
 else
     [ -f "$SITE_AVAIL" ] && $SUDO cp -p "$SITE_AVAIL" "$SITE_AVAIL.ultima-$STAMP.bak"
     $SUDO cp "$site" "$SITE_AVAIL"; rm -f "$site"
+    $SUDO chmod 644 "$SITE_AVAIL"   # o mktemp cria 600; o cp mantém, e o mks deixaria de ler o site
     $SUDO ln -sfn "$SITE_AVAIL" "$SITE_ENABLED"
     if ! nginx_reload; then
         $SUDO rm -f "$SITE_ENABLED"
