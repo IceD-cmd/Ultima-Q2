@@ -1,5 +1,7 @@
 # 2.7 Print start (patch E, opcional)
 
+> **1.8.1 (13/12/2026):** até a 1.8.0, `G29 MESH=adaptive|saved|full` dava erro ("recebido: =") e não fazia nada: o Klipper trata o `G29` como G-code tradicional e separa os parâmetros letra por letra. O macro agora lê o `MESH=` do texto digitado (`rawparams`). Isso também consertou o botão **Concluir e refazer a malha** do [nivelar](13-nivelar.md).
+>
 > **1.7.0 (13/12/2026):** `HEAT`, `CUT` e `WIPE_SPEED` passam a ter como padrão o comportamento do AIO (`bed`, `bin`, 100), porque ainda não rodaram num print. Para usar os novos: `ULTIMA_PRINT_OPTS HEAT=bin CUT=direct WIPE_SPEED=120`. Quem já gravou uma opção com `ULTIMA_PRINT_OPTS` continua com ela (fica no `saved_variables.cfg`).
 >
 > **Item 10 (`WIPE_SPEED`), 07/12/2026:** a limpeza do bico no `PRINT_END` passa a rodar a 120% da velocidade do AIO (F6000 em vez de F5000). Escolha do autor pelo barulho da limpeza, ainda sem medição na impressora. Testado fora da impressora: macro renderizada com o Jinja do Klipper e saída comparada linha a linha com o `WIPE` do AIO (a 100%, idêntica). **Ainda não rodou na impressora.**
