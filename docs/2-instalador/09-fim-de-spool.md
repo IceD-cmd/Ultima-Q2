@@ -3,6 +3,8 @@
 > **Estado: instalado em 25/11/2026 e validado numa impressão real em 28/11/2026** (fim de um spool de PLA no gate 3, sem outro gate no grupo do EndlessSpool). Ver [Teste de 28/11/2026](#teste-de-28112026).
 >
 > **Fim do print com a sobra no tubo (02/12/2026):** testado fora da impressora (aplica sobre o `mmu.py` do autor com a versão anterior, idempotente, revert byte a byte, independente da ordem com F e G; lógica com Happy Hare simulado em 6 casos). **Ainda não rodou na impressora.**
+>
+> **Recuperação do filamento remanescente (v3, 1.9.0, 15/12/2026):** cancelamento, inicialização e limite de 1 m por sensor, ver [Recuperação do filamento remanescente](#recuperação-do-filamento-remanescente-v3). Testado fora da impressora: aplica sobre o `mmu.py` da impressora (com D v2, F e G), idempotente, o revert volta byte a byte ao que o revert da v2 dava, e a lógica passa nos 12 casos de `tests/test_runout_recovery.py`. Instalado na impressora em 15/12/2026 (Klipper sobe, `check.sh` ok). **Ainda não rodou numa troca ou num cancelamento real.**
 
 ## O problema
 
@@ -56,6 +58,7 @@ Confira com `./scripts/check.sh`: a linha `D  runout_use_remaining` deve sair `[
 | `runout_use_remaining` | 0 | 1 = imprimir a sobra e só tratar o runout no sensor do extrusor |
 | `runout_remains_speed` | 3 | mm/s de filamento pelo bico ao empurrar a sobra (~7 mm³/s em 1,75 mm) |
 | `runout_remains_chunk` | 100 | mm empurrados entre duas limpezas na calha |
+| `runout_remains_stage_max` | 1000 | v3: mm empurrados esperando cada sensor liberar (primeiro o da box, `mmu_gate`; depois o do extrusor, contado a partir de onde a box liberou). Passou disso: para e pede intervenção |
 | `runout_remains_wipe_macro` | `_MMU_RUNOUT_REMAINS_WIPE` | limpeza entre blocos (X85↔X112 em Y287,5, o limite da macro de calha da QIDI) |
 | `runout_remains_park_macro` | `_MMU_RUNOUT_REMAINS_PARK` | estacionamento fora de impressão |
 
@@ -81,6 +84,39 @@ No print seguinte, o carregamento é o normal: gate com filamento, até o toolhe
 O bico ainda está quente nesse momento: no `PRINT_END` da QIDI, o `MMU_END` vem antes do `M104 S0`.
 
 **Não coloque um spool novo nesse gate enquanto a sobra está no tubo** (durante o print, ou se o empurrão do fim falhar): com filamento no pré-gate, o modo de sobra se desarma e o próximo fim de filamento volta a ser o erro antigo (`Filament runout occured at extruder`), tratado à mão.
+
+## Recuperação do filamento remanescente (v3)
+
+### Incidente de 14/12/2026
+
+1. O spool do gate 3 acabou durante uma impressão. O patch D funcionou: a impressão seguiu com o filamento remanescente.
+2. Dois minutos depois, a impressão foi **cancelada**. Até a v2, o patch D só esvaziava o caminho no fim normal da impressão; no cancelamento, o filamento remanescente ficou no tubo, com os sensores da box (`mmu_gate`), do buffer e do toolhead acionados.
+3. Na inicialização seguinte, o Happy Hare procura o único gate com pré-gate e `mmu_gate` acionados. O gate 3 estava vazio na entrada e o gate 1 tinha filamento, então ele **selecionou o gate 1** e, com o sensor do extrusor acionado, deu o T1 como carregado.
+4. A partir daí, o patch D não reconhecia mais o filamento remanescente (ele verifica o pré-gate do gate selecionado, e o do gate 1 tinha filamento). O `MMU_UNLOAD` tentou recolher o gate 1 com a engrenagem e falhou, e a impressão seguinte não extrudou.
+
+A limpeza manual levou ~2 m de purga, e o sensor da box só liberou depois de ~1,3 m. O caminho medido em 15/12/2026 (gate 1, depois da troca dos tubos PTFE) é: 113 mm do estacionamento do gate ao `mmu_gate`, ~855 mm do `mmu_gate` ao sensor do extrusor e 56 mm do sensor ao bico. A diferença indica que o extrusor patinou durante a purga manual. Ainda não foi investigado.
+
+### Comportamento
+
+- **Cancelamento:** o `CANCEL_PRINT` faz o mesmo tratamento do fim da impressão, antes da macro de cancelamento (bico ainda quente, eixos referenciados). Spool ainda na box: nada muda. Box vazia: o filamento remanescente é empurrado pelo bico na calha e o gate é marcado vazio.
+- **Inicialização:** se o gate salvo tem o pré-gate vazio, o estado salvo não é "descarregado" e o sensor do extrusor está acionado, o gate salvo é **mantido**, em vez de selecionar outro gate. O console mostra `Bootup: the filament in the toolhead is the rest of gate N...`. A próxima troca ou `MMU_UNLOAD` empurra o filamento remanescente pelo bico, como antes.
+- **Limite por sensor:** ao empurrar o filamento remanescente, se o sensor da box (`mmu_gate`) ainda detecta filamento depois de `runout_remains_stage_max` (1 m), a operação para e pede intervenção: o spool pode estar preso na box ou o caminho travou. Depois que a box libera, o sensor do extrusor tem mais 1 m, contado a partir dali. Antes havia um limite único de ~2,3 m (bowden + `gate_homing_max` + bico).
+
+Com o caminho medido, o filamento remanescente precisa de até ~20 cm para liberar a box e de ~86 cm até o sensor do extrusor: o limite de 1 m deixa ~15% de margem na segunda etapa. O caso de 14/12 (box liberando só depois de ~1,3 m) **para e pede intervenção**, o que é o esperado.
+
+### Quando o limite é atingido
+
+Mensagem `The box's mmu_gate sensor still sees filament after pushing ...` ou `End of the run-out filament did not clear the extruder entry sensor ...`. O estado fica desconhecido. Verifique o caminho (spool preso na box, PTFE solto, extrusor patinando), retire o filamento e rode `MMU_RECOVER LOADED=0`. Ver também [Esvaziar o tubo à mão](#esvaziar-o-tubo-à-mão-sem-o-patch-ou-se-ele-falhar).
+
+### Atualizar uma impressora com a v2
+
+```bash
+cd ~/Ultima-Q2 && git pull
+./ultima.sh install runout
+sudo systemctl restart klipper
+```
+
+O patch acrescenta só as edições da v3 (backup `mmu.py.pre_runoutremain_v3.bak`) e o instalador põe `runout_remains_stage_max: 1000` depois de `runout_remains_chunk` (backup `mmu_parameters.cfg.pre_runoutremain_v3.bak`). Teste da lógica: `python3 tests/test_runout_recovery.py ~/Happy-Hare/extras/mmu/mmu.py`.
 
 ## Retomar depois da pausa
 

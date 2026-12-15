@@ -117,6 +117,7 @@ nivelar/     ultima_nivelar.cfg, install_nivelar.py (assistente de nivelamento d
 fluidd/      macros_layout.json (organização das macros no Fluidd)
 orca/        preset de impressora do OrcaSlicer
 tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
+             test_runout_recovery.py: lógica do patch D v3 (recuperação do filamento remanescente) num caminho simulado
 third_party/ código de terceiros em versão fixa (AIO, Happy Hare, configs da Q2, Mainsail): ver VERSIONS.md
 ```
 

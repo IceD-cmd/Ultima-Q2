@@ -13,6 +13,14 @@ Behaviour with `runout_use_remaining: 1` in [mmu]:
   * FlowGuard is kept off while the remains are being printed;
   * print complete (v2): spool still at the box -> nothing; pre-gate empty but filament still in the
     hub/toolhead -> pushed out through the nozzle at the chute, gate marked empty.
+  * remaining-filament recovery (v3, 2026-12-14):
+      - print cancelled: same clean-up as print complete (before the cancel macro, heater still on);
+      - bootup: when the sensors point to another gate but the toolhead still holds the rest of the
+        persisted gate (its pre-gate is empty), keep the persisted gate so the next unload/toolchange
+        pushes the rest out instead of treating another gate as loaded;
+      - pushing the rest out stops and asks for help when the box's mmu_gate sensor still sees
+        filament after `runout_remains_stage_max` mm (spool still attached or jam), or when the
+        extruder sensor is still triggered `runout_remains_stage_max` mm after mmu_gate cleared.
 
 Usage on the printer:  python3 hh_runout_remaining.py [--revert | --restore-backup] [path/to/mmu.py]
 
@@ -275,9 +283,108 @@ EDITS_V2.append((
     cmd_MMU_LOG_help = "Logs messages in MMU log"
 """))
 
+# --- v3 (2026-12-14): remaining-filament recovery (cancel, bootup, limits) --------------------------------------
+# 14/12/2026: the spool on gate 3 ran out, the print was cancelled 2 min later (remains left in the path),
+# and at the next bootup Happy Hare picked gate 1 (the only gate with pre-gate + mmu_gate triggered) and
+# called it loaded. The remains were no longer recognised and the next print extruded nothing useful.
+MARK3 = MARK + " v3 recovery"
+EDITS_V3 = []
+
+# 1) parameter
+EDITS_V3.append((
+"""        self.runout_remains_park_macro = config.get('runout_remains_park_macro', '_MMU_RUNOUT_REMAINS_PARK') # Used outside a print
+""",
+"""        self.runout_remains_park_macro = config.get('runout_remains_park_macro', '_MMU_RUNOUT_REMAINS_PARK') # Used outside a print
+        self.runout_remains_stage_max = config.getfloat('runout_remains_stage_max', 1000., minval=100.) # mm per stage before asking for help @MARK3@
+"""))
+
+# 2) push loop: two stages, each limited to runout_remains_stage_max
+EDITS_V3.append((
+"""            total = 0.
+            while self.sensor_manager.check_sensor(self.SENSOR_EXTRUDER_ENTRY) and total < max_length:
+                chunk = min(self.runout_remains_chunk, max_length - total)
+                actual, homed, _, _ = self.trace_filament_move(
+                    "Push run-out filament end to the extruder entry", chunk, speed=speed,
+                    motor="gear+extruder", homing_move=-1, endstop_name=self.SENSOR_EXTRUDER_ENTRY)
+                total += abs(actual)
+                if homed:
+                    break
+                self._runout_remains_wipe()
+            if self.sensor_manager.check_sensor(self.SENSOR_EXTRUDER_ENTRY):
+                self._set_filament_pos_state(self.FILAMENT_POS_UNKNOWN)
+                raise MmuError(""",
+"""            total = 0.
+            gate_clear_at = None @MARK3@ (where the end passed the box's mmu_gate sensor; None = not yet)
+            tries = int(2 * self.runout_remains_stage_max / self.runout_remains_chunk) + 3 # no endless loop if a move does nothing
+            while self.sensor_manager.check_sensor(self.SENSOR_EXTRUDER_ENTRY) and tries > 0:
+                tries -= 1
+                if gate_clear_at is None and not self.sensor_manager.check_sensor(self.SENSOR_GATE):
+                    gate_clear_at = total
+                limit = self.runout_remains_stage_max + (0. if gate_clear_at is None else gate_clear_at)
+                if total >= limit:
+                    break
+                chunk = min(self.runout_remains_chunk, limit - total)
+                actual, homed, _, _ = self.trace_filament_move(
+                    "Push run-out filament end to the extruder entry", chunk, speed=speed,
+                    motor="gear+extruder", homing_move=-1, endstop_name=self.SENSOR_EXTRUDER_ENTRY)
+                total += abs(actual)
+                if homed:
+                    break
+                self._runout_remains_wipe()
+            if self.sensor_manager.check_sensor(self.SENSOR_EXTRUDER_ENTRY):
+                self._set_filament_pos_state(self.FILAMENT_POS_UNKNOWN)
+                if gate_clear_at is None and self.sensor_manager.check_sensor(self.SENSOR_GATE):
+                    raise MmuError("The box's %s sensor still sees filament after pushing %.0fmm through the nozzle: "
+                                   "the spool may still be attached, or the path is jammed.\\n"
+                                   "Check the path by hand and clear it, then MMU_RECOVER LOADED=0" % (self.SENSOR_GATE, total))
+                raise MmuError("""))
+
+# 3) bootup: keep the persisted gate while the toolhead holds its remains
+EDITS_V3.append((
+"""            gate_selected = self._validate_gate_selected()
+            if gate_selected is not None and gate_selected != self.gate_selected:
+""",
+"""            gate_selected = self._validate_gate_selected()
+            if gate_selected is not None and gate_selected != self.gate_selected and self._runout_remains_keep_gate(gate_selected): @MARK3@
+                gate_selected = None
+            if gate_selected is not None and gate_selected != self.gate_selected:
+"""))
+
+# 4) the bootup check, next to the print-end method
+EDITS_V3.append((
+"""    cmd_MMU_LOG_help = "Logs messages in MMU log"
+""",
+"""    # Bootup: the sensors point to another gate (the only one with pre-gate + mmu_gate triggered), but the @MARK3@
+    # toolhead still holds filament from the persisted gate, whose spool ran out. Switching would call the
+    # other gate loaded and lose track of the rest in the path, so keep the persisted gate: the next
+    # unload/toolchange pushes the rest out through the nozzle.
+    def _runout_remains_keep_gate(self, detected_gate):
+        gate = self.gate_selected
+        if (self.can_use_runout_remaining() and 0 <= gate < self.num_gates
+                and self.filament_pos != self.FILAMENT_POS_UNLOADED
+                and self.sensor_manager.check_sensor(self.SENSOR_EXTRUDER_ENTRY)
+                and self.sensor_manager.check_gate_sensor(self.SENSOR_PRE_GATE_PREFIX, gate) is False):
+            self.log_warning("Bootup: the filament in the toolhead is the rest of gate %d (its spool ran out), not gate %d. "
+                             "Keeping gate %d: the next unload or toolchange pushes it out through the nozzle" % (gate, detected_gate, gate))
+            return True
+        return False
+
+    cmd_MMU_LOG_help = "Logs messages in MMU log"
+"""))
+
+# 5) print cancelled: same clean-up as print complete, before the cancel macro (heater still on, axes homed)
+EDITS_V3.append((
+"""            self._save_toolhead_position_and_park("cancel")
+            self.wrap_gcode_command("__CANCEL_PRINT", exception=None)
+""",
+"""            self._save_toolhead_position_and_park("cancel")
+            self._runout_remains_print_end() @MARK3@
+            self.wrap_gcode_command("__CANCEL_PRINT", exception=None)
+"""))
+
 def _apply(src, edits, mark):
     for i, (old, new) in enumerate(edits, 1):
-        new = new.replace("@MARK2@", mark).replace("@MARK@", MARK)
+        new = new.replace("@MARK2@", mark).replace("@MARK3@", mark).replace("@MARK@", MARK)
         n = src.count(old)
         if n != 1:
             sys.exit("Edit %d: anchor found %d times (expected 1). Nothing written." % (i, n))
@@ -286,7 +393,7 @@ def _apply(src, edits, mark):
 
 def _revert(src, edits, mark):
     for i, (old, new) in enumerate(edits, 1):
-        new = new.replace("@MARK2@", mark).replace("@MARK@", MARK)
+        new = new.replace("@MARK2@", mark).replace("@MARK3@", mark).replace("@MARK@", MARK)
         n = src.count(new)
         if n != 1:
             sys.exit("Revert edit %d: patched code found %d times (expected 1). Nothing written. "
@@ -311,6 +418,9 @@ def main():
         if MARK not in src:
             print("Not patched (%s)" % path)
             return
+        # Newest first: v3 edits sit inside code written by v1/v2
+        if MARK3 in src:
+            src = _revert(src, EDITS_V3, MARK3)
         if MARK2 in src:
             src = _revert(src, EDITS_V2, MARK2)
         src = _revert(src, EDITS, MARK)
@@ -321,24 +431,31 @@ def main():
             f.write(src)
         print("Reverted %s" % path)
         return
-    if MARK2 in src:
+    if MARK3 in src:
         print("Already patched (%s)" % path) # not an error: install/reapply run this again
         return
     if "VERSION = 3.42" not in src:
         sys.exit("Not Happy Hare 3.4.2 - refusing to patch")
     upgraded = MARK in src
+    added = []
     if not upgraded:
         src = _apply(src, EDITS, MARK)
-    src = _apply(src, EDITS_V2, MARK2)
+        added.append("v1")
+    if MARK2 not in src:
+        src = _apply(src, EDITS_V2, MARK2)
+        added.append("v2 print-end")
+    src = _apply(src, EDITS_V3, MARK3)
+    added.append("v3 recovery")
     compile(src, path, "exec")
     if not os.path.exists(backup):
-        shutil.copy2(path, backup)
+        shutil.copy2(path, backup) # unpatched original, used by --restore-backup
+    if upgraded:
+        # A printer already patched: keep its current file too, before this upgrade
+        shutil.copy2(path, path + ".pre_runoutremain_v3.bak")
     with open(path, "w") as f:
         f.write(src)
-    if upgraded:
-        print("Upgraded %s: print-end handling added (%d edits). Backup: %s" % (path, len(EDITS_V2), backup))
-    else:
-        print("Patched %s (%d edits). Backup: %s" % (path, len(EDITS) + len(EDITS_V2), backup))
+    print("%s %s: %s. Backup: %s%s" % ("Upgraded" if upgraded else "Patched", path, ", ".join(added), backup,
+          " and %s.pre_runoutremain_v3.bak" % path if upgraded else ""))
 
 if __name__ == "__main__":
     main()

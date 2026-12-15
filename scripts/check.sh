@@ -23,6 +23,8 @@ grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 
 if grep -q 'runout_use_remaining (port of q2-offload patch 0009)' "$HH_DIR/mmu.py" 2>/dev/null; then
     grep -q 'patch 0009) v2 print-end' "$HH_DIR/mmu.py" 2>/dev/null
     mark $? "D  fim do print: empurra a sobra se a box ja esvaziou (falta: ./ultima.sh install runout)"
+    grep -q 'patch 0009) v3 recovery' "$HH_DIR/mmu.py" 2>/dev/null
+    mark $? "D  v3: recuperacao do filamento remanescente (cancelamento, boot, limite de 1 m) (falta: ./ultima.sh install runout)"
 fi
 grep -q 'ultima orca_gate_temp (patch F)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "F  temperatura so do Orca (opcional)"
 grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; mark $? "G  ejetar gate livre (opcional)"
