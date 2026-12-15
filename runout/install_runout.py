@@ -12,6 +12,7 @@ INCLUDE = "[include mmu/addons/runout_remains.cfg]"
 PARAM_LINES = ("runout_use_remaining: 1\t\t# runout_remains patch: print the filament left in the path after a spool runout\n"
                "runout_remains_speed: 3\t\t# mm/s through the nozzle when pushing the remains out\n"
                "runout_remains_chunk: 100\t\t# mm pushed between two wipes over the chute\n")
+STAGE_LINE = "runout_remains_stage_max: 1000\t# mm pushed waiting for each sensor (box, then toolhead) to clear before asking for help\n"
 
 def die(msg): sys.exit("ERRO: " + msg + "\nNada mais foi alterado depois deste ponto.")
 
@@ -21,7 +22,7 @@ for p in (PRINTER, PARAMS):
 if "--revert" in sys.argv:
     # Undo in reverse order: parameters, include, then the Python patch (only its own edits)
     txt = open(PARAMS).read()
-    new = re.sub(r"^runout_(use_remaining|remains_speed|remains_chunk)\s*:.*\n", "", txt, flags=re.M)
+    new = re.sub(r"^runout_(use_remaining|remains_speed|remains_chunk|remains_stage_max)\s*:.*\n", "", txt, flags=re.M)
     if new != txt:
         shutil.copy2(PARAMS, PARAMS + ".pre_runoutrevert.bak")
         open(PARAMS, "w").write(new)
@@ -75,5 +76,17 @@ else:
     txt = txt[:m.end()] + PARAM_LINES + txt[m.end():]
     open(PARAMS, "w").write(txt)
     print("Parametros adicionados ao mmu_parameters.cfg (backup .pre_runoutremain.bak)")
+
+# 5) v3: the remaining-filament recovery limit, after runout_remains_chunk (also on printers installed before v3)
+txt = open(PARAMS).read()
+if re.search(r"^runout_remains_stage_max\s*:", txt, re.M):
+    print("mmu_parameters.cfg ja tem runout_remains_stage_max")
+else:
+    m = re.search(r"^runout_remains_chunk\s*:.*\n", txt, re.M)
+    if not m: die("nao achei 'runout_remains_chunk' em %s" % PARAMS)
+    shutil.copy2(PARAMS, PARAMS + ".pre_runoutremain_v3.bak")
+    txt = txt[:m.end()] + STAGE_LINE + txt[m.end():]
+    open(PARAMS, "w").write(txt)
+    print("runout_remains_stage_max adicionado ao mmu_parameters.cfg (backup .pre_runoutremain_v3.bak)")
 
 print("\nOK. Agora reinicie o Klipper:  sudo systemctl restart klipper")
