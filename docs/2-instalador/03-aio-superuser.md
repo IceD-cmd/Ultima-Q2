@@ -50,6 +50,10 @@ URLs absolutas na configuração da câmera:
 - `~/printer_data/config/mmu/base/mmu_parameters.cfg` — `gate_homing_endstop: mmu_gate`
 - código em `~/Happy-Hare/`
 
+## Prefixos `## AIO_DISABLED: ` numa instalação nova são normais
+
+Ao instalar o BunnyBox (opção 1), o próprio AIO comenta com `## AIO_DISABLED: ` as macros que o Happy Hare também registra: T0–T3 e UNLOAD_T0–T3 do `box1.cfg`, `EXTRUSION_AND_FLUSH` do `gcode_macro.cfg`, `TOOL_CHANGE_START/END` do `bunnybox_macros.cfg` e cópias duplicadas de `BED_MESH_CALIBRATE` (função `fix_known_klipper_conflicts` do `aio_menu.sh`). Sem isso, o Klipper não sobe (`already registered`). **Não remova esses prefixos com o BunnyBox instalado.** O `ultima.sh` (1.10.1+) só sugere o `aio-fix` quando o Happy Hare não está instalado, e o `aio-fix` se recusa a rodar com ele instalado (a não ser com `--force`).
+
 ## Cuidado com a opção 5 (Revert)
 
 Na RC3.04, o Revert:
@@ -57,7 +61,7 @@ Na RC3.04, o Revert:
 - restaura um snapshot **antigo** (`~/aio_config_backup`, tirado na primeira execução);
 - deixa as macros T0–T3 de `box1.cfg` e linhas do `KAMP_Settings.cfg` **comentadas** com o prefixo `## AIO_DISABLED: `.
 
-Correção usada (com backup):
+Depois do Revert (sem o Happy Hare), a correção é `ultima.sh aio-fix`, ou à mão (com backup):
 
 ```bash
 cd ~/printer_data/config

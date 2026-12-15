@@ -11,6 +11,7 @@ Lição principal: **diagnosticar sempre a partir da instalação limpa**, sem t
 | `MMU_CHECK_GATES` procura encoder; T0 purga na mesa (out/2026) | AIO antigo entregou configs genéricas do Happy Hare | configs Q2 do Wazzup77/Bunny-Box ([2.3](../2-instalador/03-aio-superuser.md)) |
 | Sensor do hub parecia travado | instalação anterior ruim | Revert + reinstalação limpa; pino original `^!mmu:PB1` funciona |
 | Revert deixou T0–T3 comentados | bug do Revert RC3.04 | remover `## AIO_DISABLED: ` ([2.3](../2-instalador/03-aio-superuser.md)) |
+| `doctor`/`setup` mandava rodar `aio-fix` logo depois de instalar o BunnyBox (até a 1.10.0) | o check via `## AIO_DISABLED: ` e não diferenciava os prefixos postos pelo AIO na instalação (necessários) dos que sobram do Revert | corrigido na 1.10.1: com o Happy Hare instalado é só informação, e o `aio-fix` recusa ([2.3](../2-instalador/03-aio-superuser.md)) |
 | `MMU_SENSORS` derruba o Klipper | bug no BunnyBox | [patch A](../2-instalador/04-patches-obrigatorios.md) |
 | Orca: gate `UNKNOWN`/sem cor | `lane_data` gravado antes dos dados do Spoolman | [patch B](../2-instalador/04-patches-obrigatorios.md) |
 | Orca: "Failed to send the print job", erro 0 | Klipper da QIDI só abre `.temp/` | [patch C](../2-instalador/04-patches-obrigatorios.md) |

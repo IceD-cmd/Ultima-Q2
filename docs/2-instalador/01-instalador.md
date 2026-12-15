@@ -65,7 +65,7 @@ Se parar em qualquer passo (erro, calibração ou cancelamento), rodar `ultima.s
 | `status` | não | módulos (instalado / parcial / não instalado), opções gravadas, serviços e gates |
 | `base` | sim (sudo) | `/etc/apt/sources.list`, `apt-get update`, git, `/etc/hosts` |
 | `aio` | sim | prepara o AIO da cópia fixa (`third_party/qidi-q2-superuser`, RC3.04) e executa |
-| `aio-fix` | sim | remove os `## AIO_DISABLED: ` que o Revert do AIO RC3.04 deixa |
+| `aio-fix` | sim | remove os `## AIO_DISABLED: ` que o Revert do AIO RC3.04 deixa. Com o Happy Hare instalado, recusa (os prefixos são do próprio AIO e são necessários); `--force` para insistir |
 | `install MÓDULOS` | sim | `core rfid runout printstart orcatemp eject fluidd nivelar`, ou `recommended`, ou `all` |
 | `revert MÓDULOS` | sim | remove `rfid runout printstart orcatemp eject fluidd nivelar` (o `core` não tem remoção) |
 | `reapply` | sim | reinstala tudo o que você escolheu antes |

@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.10.0"
+ULTIMA_VERSION="1.10.1"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -867,6 +867,13 @@ cmd_aio_fix() {
     done
     [ "${#files[@]}" -gt 0 ] || { ok "nenhum prefixo encontrado"; return 0; }
     for f in "${files[@]}"; do say "  - $f ($(grep -c '^## AIO_DISABLED: ' "$f") linha(s))"; done
+    if [ -f "$HH_DIR/mmu.py" ]; then
+        warn "o Happy Hare (BunnyBox) está instalado: esses prefixos foram postos pelo próprio AIO na instalação,"
+        warn "porque o Happy Hare registra as mesmas macros. Reativá-las derruba o Klipper com 'already registered'."
+        dim "O 'aio-fix' é só para depois do Revert do AIO (opção 5), sem o Happy Hare (docs/2-instalador/03-aio-superuser.md)."
+        [ "$FORCE" -eq 1 ] || { info "nada alterado (use --force só se tiver certeza)"; return 0; }
+        warn "--force: removendo mesmo assim"
+    fi
     ask "Remover os prefixos?" s || return 0
     for f in "${files[@]}"; do cp -p "$f" "$f.aio_disabled.bak"; sed -i 's/^## AIO_DISABLED: //' "$f"; ok "$f"; done
     NEED_FIRMWARE=1; CHANGED=1
@@ -996,7 +1003,16 @@ cmd_doctor_quiet() {
             dim "Spoolman: não configurado (opcional). 'spoolman <URL>' para usar, 'spoolman off' para não ser mais lembrado."
         fi
     fi
-    if grep -qs '^## AIO_DISABLED: ' "$CFG_DIR/box1.cfg" "$CFG_DIR/KAMP_Settings.cfg"; then warn "há linhas '## AIO_DISABLED: ' (rode 'aio-fix')"; fi
+    if grep -qs '^## AIO_DISABLED: ' "$CFG_DIR/box1.cfg" "$CFG_DIR/KAMP_Settings.cfg"; then
+        # Com o BunnyBox instalado, o próprio AIO comenta de propósito as macros que o Happy Hare
+        # também registra (T0-T3, UNLOAD_T0-T3, BED_MESH_CALIBRATE duplicado): é o esperado.
+        # Só depois de um Revert (sem Happy Hare) os prefixos sobram e precisam do 'aio-fix'.
+        if [ -f "$HH_DIR/mmu.py" ]; then
+            dim "macros duplicadas desativadas pelo AIO ('## AIO_DISABLED: '): normal com o BunnyBox, não rode 'aio-fix'"
+        else
+            warn "há linhas '## AIO_DISABLED: ' sem o Happy Hare instalado (sobra do Revert: rode 'aio-fix')"
+        fi
+    fi
     if grep -qs '^\[update_manager happy-hare\]' "$CFG_DIR/moonraker.conf"; then
         warn "o Fluidd/Mainsail oferece atualizar o Happy Hare: NÃO atualize (troca o fork BunnyBox e apaga os patches)"
     fi
