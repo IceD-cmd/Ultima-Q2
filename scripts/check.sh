@@ -32,6 +32,7 @@ if grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null; then
     grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null
     mark $? "G  v2: imprimindo, ejeta no proximo infill (v1: reinstale com ./ultima.sh install eject)"
 fi
+grep -q 'ultima flowguard_onesided_arming (patch H)' "$HH_DIR/mmu_sync_controller.py" 2>/dev/null; mark $? "H  FlowGuard arma com o buffer parado no extremo (opcional)"
 
 echo "Print start (patch E, opcional)"
 grep -q '^\[include ultima_print_start.cfg\]' "$CFG_DIR/printer.cfg" 2>/dev/null; mark $? "E  include ultima_print_start.cfg"

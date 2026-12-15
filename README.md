@@ -76,7 +76,7 @@ Depois: [uso no dia a dia](docs/4-uso/01-uso-diario.md).
 | **1. Downgrade** | [1.1 Por que a 1.1.1; ganhos e custos](docs/1-downgrade/01-por-que-1.1.1.md) · [1.2 Downgrade por Windows](docs/1-downgrade/02-downgrade-windows.md) · [1.2 Downgrade por Linux](docs/1-downgrade/02-downgrade-linux.md) |
 | **2. Instalador** | [2.1 O instalador `ultima.sh`](docs/2-instalador/01-instalador.md) |
 | | [2.2 Base: apt e bloqueio da nuvem](docs/2-instalador/02-base.md) · [2.3 AIO do superuser](docs/2-instalador/03-aio-superuser.md) · [2.4 Patches obrigatórios A, B, C](docs/2-instalador/04-patches-obrigatorios.md) · [2.5 Calibração](docs/2-instalador/05-calibracao.md) · [2.6 Spoolman (opcional)](docs/2-instalador/06-spoolman.md) |
-| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) · [2.12 Fluidd oficial em paralelo](docs/2-instalador/12-fluidd.md) · [2.13 Nivelamento da mesa](docs/2-instalador/13-nivelar.md) · [2.14 Macros no Fluidd](docs/2-instalador/14-macros.md) · [2.15 Acelerômetro do cabeçote (experimental)](docs/2-instalador/15-acelerometro.md) |
+| | Opcionais: [2.7 Print start, troca, fim do print e secagem (E)](docs/2-instalador/07-print-start.md) · [2.8 Temperatura só do Orca (F)](docs/2-instalador/08-temperatura-orca.md) · [2.9 Fim de spool (D)](docs/2-instalador/09-fim-de-spool.md) · [2.10 Ejetar gate livre (G)](docs/2-instalador/10-ejetar-gate-livre.md) · [2.11 RFID](docs/2-instalador/11-rfid.md) · [2.12 Fluidd oficial em paralelo](docs/2-instalador/12-fluidd.md) · [2.13 Nivelamento da mesa](docs/2-instalador/13-nivelar.md) · [2.14 Macros no Fluidd](docs/2-instalador/14-macros.md) · [2.15 Acelerômetro do cabeçote (experimental)](docs/2-instalador/15-acelerometro.md) · [2.16 FlowGuard com o buffer parado (H, experimental)](docs/2-instalador/16-flowguard.md) |
 | **3. OrcaSlicer** | [3.1 Preset, conexão e sincronização](docs/3-orcaslicer/01-orcaslicer.md) |
 | **Uso** | [4.1 Uso no dia a dia e manutenção](docs/4-uso/01-uso-diario.md) · [4.2 Problemas e soluções](docs/4-uso/02-problemas.md) |
 
@@ -118,6 +118,7 @@ fluidd/      macros_layout.json (organização das macros no Fluidd)
 orca/        preset de impressora do OrcaSlicer
 tests/       test_macros.py: renderiza as macros e passa cada linha pelo parser de comandos do Klipper
              test_runout_recovery.py: lógica do patch D v3 (recuperação do filamento remanescente) num caminho simulado
+             test_flowguard_arming.py: patch H em casos sintéticos e reproduzindo o mmu.log real
 third_party/ código de terceiros em versão fixa (AIO, Happy Hare, configs da Q2, Mainsail): ver VERSIONS.md
 ```
 

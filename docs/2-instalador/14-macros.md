@@ -68,4 +68,4 @@ Para que ele vire o padrão do Ultima-Q2, use esse arquivo no lugar do `fluidd/m
 
 Se a organização já foi aplicada (passo 7 ou `ultima.sh macros`, registrado em `~/.ultima-q2/macros`), o `ultima.sh update` a **reaplica** quando uma versão nova muda o `fluidd/macros_layout.json`: isso desfaz ajustes feitos só pela tela, por isso o `--export` acima. Se você recusou no passo 7, o `update` só avisa.
 
-Próximo: [2.15 Acelerômetro do cabeçote](15-acelerometro.md) (opcional, experimental) ou [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).
+Próximo: [2.15 Acelerômetro do cabeçote](15-acelerometro.md) (opcional, experimental), [2.16 FlowGuard com o buffer parado](16-flowguard.md) (opcional, experimental) ou [parte 3, OrcaSlicer](../3-orcaslicer/01-orcaslicer.md).

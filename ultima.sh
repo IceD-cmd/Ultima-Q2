@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 shopt -s nullglob
 
-ULTIMA_VERSION="1.9.0"
+ULTIMA_VERSION="1.10.0"
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # --- caminhos (os ULTIMA_* só existem para testes fora da impressora) ---------
@@ -38,7 +38,7 @@ NGINX_DIR="${ULTIMA_NGINX_DIR:-/etc/nginx}"
 KEEP_BACKUPS=10
 
 
-MODULES=(core rfid runout printstart orcatemp eject fluidd nivelar)
+MODULES=(core rfid runout printstart orcatemp eject flowguard fluidd nivelar)
 RECOMMENDED=(core printstart orcatemp)
 
 # --- estado da execução --------------------------------------------------------
@@ -178,6 +178,7 @@ mod_title() {
         printstart) echo "Patch E: print start, troca, fim do print e secagem da box" ;;
         orcatemp)   echo "Patch F: temperatura só do OrcaSlicer" ;;
         eject)      echo "Patch G: ejetar gate livre com outro carregado (imprimindo: no próximo infill)" ;;
+        flowguard)  echo "Patch H: FlowGuard arma também com o sensor do buffer parado no extremo" ;;
         fluidd)     echo "Fluidd oficial em paralelo (porta $(fluidd_port)), com o painel do Happy Hare" ;;
         nivelar)    echo "Assistente de nivelamento da mesa (ULTIMA_NIVELAR, janela no Fluidd/Mainsail)" ;;
     esac
@@ -187,6 +188,7 @@ mod_doc() {
         core) echo docs/2-instalador/04-patches-obrigatorios.md ;; rfid) echo docs/2-instalador/11-rfid.md ;; runout) echo docs/2-instalador/09-fim-de-spool.md ;;
         printstart) echo docs/2-instalador/07-print-start.md ;; orcatemp) echo docs/2-instalador/08-temperatura-orca.md ;;
         eject) echo docs/2-instalador/10-ejetar-gate-livre.md ;;
+        flowguard) echo docs/2-instalador/16-flowguard.md ;;
         fluidd) echo docs/2-instalador/12-fluidd.md ;;
         nivelar) echo docs/2-instalador/13-nivelar.md ;;
     esac
@@ -225,6 +227,9 @@ mod_state() {
             t=2
             grep -q 'ultima eject_free_gate (patch G)' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1))
             grep -q 'ultima eject_free_gate (patch G) v2' "$HH_DIR/mmu.py" 2>/dev/null && n=$((n+1)) ;;
+        flowguard)
+            t=1
+            grep -q 'ultima flowguard_onesided_arming (patch H)' "$HH_DIR/mmu_sync_controller.py" 2>/dev/null && n=$((n+1)) ;;
         fluidd)
             t=2
             [ -f "$HOME/fluidd-upstream/index.html" ] && n=$((n+1))
@@ -253,7 +258,7 @@ state_del() {
 
 # Módulos com código que ainda não rodou numa impressão real (ver o "Estado" de cada doc).
 # O setup não os instala por padrão; 'install <módulo>' instala normalmente.
-EXPERIMENTAL=(runout eject fluidd nivelar)
+EXPERIMENTAL=(runout eject flowguard fluidd nivelar)
 is_experimental() { local m; for m in "${EXPERIMENTAL[@]}"; do [ "$m" = "$1" ] && return 0; done; return 1; }
 
 valid_module() { local m; for m in "${MODULES[@]}"; do [ "$m" = "$1" ] && return 0; done; return 1; }
@@ -361,6 +366,10 @@ install_module() {
             require_hh
             run bash "$REPO_DIR/scripts/install_eject.sh" || rc=$?
             NEED_KLIPPER=1 ;;
+        flowguard)
+            require_hh
+            run bash "$REPO_DIR/scripts/install_flowguard.sh" || rc=$?
+            NEED_KLIPPER=1 ;;
         fluidd)
             # não mexe no Klipper nem no Moonraker: só arquivos estáticos + um site no nginx
             run bash "$REPO_DIR/scripts/install_fluidd.sh" || rc=$? ;;
@@ -401,6 +410,9 @@ revert_module() {
             NEED_KLIPPER=1 ;;
         eject)
             run bash "$REPO_DIR/scripts/install_eject.sh" --revert || rc=$?
+            NEED_KLIPPER=1 ;;
+        flowguard)
+            run bash "$REPO_DIR/scripts/install_flowguard.sh" --revert || rc=$?
             NEED_KLIPPER=1 ;;
         fluidd)
             run bash "$REPO_DIR/scripts/install_fluidd.sh" --revert || rc=$? ;;
@@ -467,6 +479,7 @@ preflight_modules() {
             printstart) targets+=("$CFG_DIR/gcode_macro.cfg") ;;
             orcatemp) targets+=("$HH_DIR/mmu.py" "$HH_DIR" "$CFG_DIR/mmu/base/mmu_parameters.cfg") ;;
             eject) targets+=("$HH_DIR/mmu.py" "$HH_DIR") ;;
+            flowguard) targets+=("$HH_DIR/mmu_sync_controller.py" "$HH_DIR") ;;
         esac
     done
     for f in "${targets[@]}"; do
@@ -478,7 +491,7 @@ preflight_modules() {
     fi
     for m in "$@"; do
         case $m in
-            core|rfid|runout|orcatemp|eject) require_hh ;;
+            core|rfid|runout|orcatemp|eject|flowguard) require_hh ;;
             printstart)
                 if ! grep -qs '^\[gcode_macro G29\]' "$CFG_DIR/gcode_macro.cfg"; then
                     die "não achei o [gcode_macro G29] do AIO em $CFG_DIR/gcode_macro.cfg (o AIO foi instalado?)."
@@ -508,7 +521,7 @@ cmd_install() {
 }
 
 cmd_revert() {
-    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, fluidd, nivelar"
+    [ "$#" -gt 0 ] || die "diga o que remover: rfid, runout, printstart, orcatemp, eject, flowguard, fluidd, nivelar"
     SELECT_FOR=revert; select_modules "$@"; SELECT_FOR=install; local mods=("${SELECTED[@]}")
     require_safe
     step "Plano"
@@ -564,6 +577,7 @@ mods_for_files() {
             printstart/*|scripts/install_printstart.sh) echo printstart ;;
             orcatemp/*|scripts/install_orcatemp.sh) echo orcatemp ;;
             eject/*|scripts/install_eject.sh) echo eject ;;
+            flowguard/*|scripts/install_flowguard.sh) echo flowguard ;;
             scripts/install_fluidd.sh) echo fluidd ;;
             nivelar/*|scripts/install_nivelar.sh) echo nivelar ;;
         esac
@@ -580,6 +594,10 @@ revert_from() {
         runout)   run python3 "$src/runout/hh_runout_remaining.py" --revert ;;
         orcatemp) run python3 "$src/orcatemp/hh_orca_temp.py" --revert ;;
         eject)    run python3 "$src/eject/hh_eject_free_gate.py" --revert ;;
+        flowguard)
+            # versões anteriores à 1.10.0 não têm o patch H: nada a tirar
+            [ -f "$src/flowguard/hh_flowguard_arming.py" ] || return 0
+            run python3 "$src/flowguard/hh_flowguard_arming.py" --revert ;;
         *) return 0 ;;
     esac
 }
@@ -591,7 +609,7 @@ revert_from() {
 refresh_module() {
     local m=$1 old=$2
     case $m in
-        runout|orcatemp|eject)
+        runout|orcatemp|eject|flowguard)
             step "Atualizar: $(mod_title "$m")"
             dim "tirando o código da versão anterior antes de pôr o novo"
             if [ -n "$old" ] && [ -d "$old" ] && revert_from "$m" "$old"; then
@@ -1109,7 +1127,7 @@ cmd_setup() {
 
     setup_title 6 "módulos opcionais"
     local want=() pend=() m
-    for m in printstart orcatemp runout eject rfid fluidd nivelar; do
+    for m in printstart orcatemp runout eject flowguard rfid fluidd nivelar; do
         st=0; mod_state "$m" || st=$?
         if [ "$st" -eq 0 ]; then ok "$(mod_title "$m"): já instalado"; state_add "$m"; continue; fi
         if [ "$m" = rfid ] && ! spoolman_configured; then dim "$(mod_title "$m"): pulado (precisa do Spoolman)"; continue; fi
@@ -1236,8 +1254,8 @@ Uso: ./ultima.sh [comando] [opções]
   base                     apt (Debian 11 sem suporte) + bloqueio da nuvem da QIDI
   aio                      abre o AIO do Qidi-Q2-superuser (cópia fixa em third_party/)
   aio-fix                  remove os '## AIO_DISABLED: ' deixados pelo Revert do AIO
-  install MÓDULOS          instala: core rfid runout printstart orcatemp eject fluidd nivelar | recommended | all
-  revert MÓDULOS           remove: rfid runout printstart orcatemp eject fluidd nivelar
+  install MÓDULOS          instala: core rfid runout printstart orcatemp eject flowguard fluidd nivelar | recommended | all
+  revert MÓDULOS           remove: rfid runout printstart orcatemp eject flowguard fluidd nivelar
   reapply                  reaplica o que estava instalado (depois de atualizar o Happy Hare/AIO)
   update                   baixa a versão nova do Ultima-Q2 e atualiza só os módulos cujos arquivos mudaram
   update --check           mostra o que mudou (commits, arquivos, módulos) sem alterar nada
@@ -1258,6 +1276,7 @@ Módulos:
   orcatemp    patch F: temperatura só do OrcaSlicer       2.8
   runout      patch D: imprimir a sobra do tubo           2.9   (experimental: parte nova)
   eject       patch G: ejetar gate livre, até imprimindo  2.10  (experimental)
+  flowguard   patch H: FlowGuard com o buffer parado      2.16  (experimental)
   rfid        RFID na box (precisa do Spoolman)           2.11
   fluidd      Fluidd oficial em paralelo (porta 81)       2.12  (experimental)
   nivelar     Assistente de nivelamento da mesa           2.13  (experimental)
